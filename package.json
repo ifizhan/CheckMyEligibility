@@ -1,0 +1,25 @@
+{
+  "name": "check-my-eligibility",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server.mjs",
+    "db:check": "node --env-file-if-exists=.env db/setup.mjs",
+    "db:init": "node --env-file-if-exists=.env db/setup.mjs --init",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@ionic/core": "^8.0.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "express": "^5.0.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.0.0",
+    "undici": "^7.30.2",
+    "vite": "^7.0.0"
+  },
+  "devDependencies": {
+    "csv-parse": "^7.0.3",
+    "tldts": "^7.6.2"
+  }
+}

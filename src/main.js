@@ -1,0 +1,244 @@
+import { defineCustomElements } from '@ionic/core/loader';
+import '@ionic/core/css/core.css';
+import './style.css';
+import { eligibilityCopy, eligibilitySection, showEligibility } from './eligibility.js';
+import { accountRequest, accountScreen, accountWords, bindAccountScreen } from './account.js';
+import { bindCatalog, catalogSection } from './opportunities.js';
+import { bindYuva, yuvaSection } from './yuva-nidhi.js';
+import { bindGuide, guideSection } from './guide.js';
+import { adminSection, bindAdmin } from './admin.js';
+
+defineCustomElements(window);
+const app = document.querySelector('#app');
+const copy = {
+  en: {
+    home: 'Home', explore: 'Explore', scam: 'Scam Check', security: 'Scholarship scam detector',
+    title: 'Check Before You Click', intro: 'Received a scholarship link? Check for potential scams before sharing your personal information.',
+    url: 'Check a link', message: 'Check a message', linkLabel: 'Scholarship URL', messageLabel: 'Scholarship message',
+    placeholder: 'https://example.org/scholarship', messagePlaceholder: 'Paste the announcement. Remove any private information first.',
+    analyze: 'Analyze Link', analyzeMessage: 'Analyze Message', busy: 'Checking…', privacy: 'Submitted links are analyzed without opening them.',
+    discovery: 'Explore official sources', discoveryIntro: 'Visit official portals to find opportunities and confirm current application details.',
+    scholarships: 'National Scholarship Portal', scholarshipInfo: 'Browse scholarships and announcements published by the Government of India.',
+    schemes: 'Karnataka Government Schemes', schemeInfo: 'Explore government services through Karnataka’s official Seva Sindhu portal.',
+    open: 'Open official portal', error: 'The checker is unavailable. Please try again.', report: 'Security assessment',
+    warnings: 'Warning signs', checks: 'Checks performed', precautions: 'Recommended precautions'
+  },
+  kn: {
+    home: 'ಮುಖಪುಟ', explore: 'ಅನ್ವೇಷಿಸಿ', scam: 'ವಂಚನೆ ಪರಿಶೀಲನೆ', security: 'ವಿದ್ಯಾರ್ಥಿವೇತನ ವಂಚನೆ ಪರಿಶೀಲಕ',
+    title: 'ಕ್ಲಿಕ್ ಮಾಡುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ', intro: 'ವಿದ್ಯಾರ್ಥಿವೇತನದ ಲಿಂಕ್ ಸಿಕ್ಕಿದೆಯೇ? ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ ಹಂಚಿಕೊಳ್ಳುವ ಮೊದಲು ವಂಚನೆಯ ಸಾಧ್ಯತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    url: 'ಲಿಂಕ್ ಪರಿಶೀಲಿಸಿ', message: 'ಸಂದೇಶ ಪರಿಶೀಲಿಸಿ', linkLabel: 'ವಿದ್ಯಾರ್ಥಿವೇತನದ ಲಿಂಕ್', messageLabel: 'ವಿದ್ಯಾರ್ಥಿವೇತನದ ಸಂದೇಶ',
+    placeholder: 'https://example.org/scholarship', messagePlaceholder: 'ವೈಯಕ್ತಿಕ ಮಾಹಿತಿಯನ್ನು ತೆಗೆದುಹಾಕಿ, ಪ್ರಕಟಣೆಯನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ.',
+    analyze: 'ಲಿಂಕ್ ಪರಿಶೀಲಿಸಿ', analyzeMessage: 'ಸಂದೇಶ ಪರಿಶೀಲಿಸಿ', busy: 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…', privacy: 'ಲಿಂಕ್ ತೆರೆಯದೆಯೇ ಅದನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತದೆ.',
+    discovery: 'ಅಧಿಕೃತ ಮೂಲಗಳನ್ನು ನೋಡಿ', discoveryIntro: 'ಅವಕಾಶಗಳು ಮತ್ತು ಅರ್ಜಿಗಳ ಪ್ರಸ್ತುತ ವಿವರಗಳಿಗಾಗಿ ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ಗಳನ್ನು ನೋಡಿ.',
+    scholarships: 'ರಾಷ್ಟ್ರೀಯ ವಿದ್ಯಾರ್ಥಿವೇತನ ಪೋರ್ಟಲ್', scholarshipInfo: 'ಭಾರತ ಸರ್ಕಾರದ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಪ್ರಕಟಣೆಗಳನ್ನು ನೋಡಿ.',
+    schemes: 'ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು', schemeInfo: 'ಕರ್ನಾಟಕದ ಅಧಿಕೃತ ಸೇವಾ ಸಿಂಧು ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಸರ್ಕಾರಿ ಸೇವೆಗಳನ್ನು ನೋಡಿ.',
+    open: 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ತೆರೆಯಿರಿ', error: 'ಪರಿಶೀಲನೆ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', report: 'ಸುರಕ್ಷತಾ ವರದಿ',
+    warnings: 'ಎಚ್ಚರಿಕೆಗಳು', checks: 'ಮಾಡಿದ ಪರಿಶೀಲನೆಗಳು', precautions: 'ಮುನ್ನೆಚ್ಚರಿಕೆಗಳು'
+  }
+};
+let language = localStorage.getItem('language') === 'kn' ? 'kn' : 'en';
+let mode = 'url';
+let dark = localStorage.getItem('theme') === 'dark';
+let draft = '';
+let assessment;
+let eligibilityAnswers = {};
+let hasEligibilityResult = false;
+let account = null;
+
+function updateAccount(next, route) {
+  account = next;
+  if (route && location.hash !== route) location.hash = route;
+  else if (route) render();
+}
+
+function render() {
+  const t = copy[language];
+  const e = eligibilityCopy[language];
+  const a = accountWords(language);
+  const route = location.hash || (account ? '#home' : '#login');
+  const library = route === '#library' && Boolean(account);
+  const admin = route === '#admin' && account?.admin;
+  const accountRoute = ['#profile', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email'].includes(route.split('/')[0]) || route === '#library' && !account;
+  const screen = !account && ['#profile', '#library'].includes(route) ? '#login' : route;
+  document.documentElement.lang = language;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  app.innerHTML = `
+    <header><div class="header-inner">
+      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✓</span> Check My Eligibility</a>
+      <nav aria-label="Primary"><a href="#home">${t.home}</a><a href="#explore">${t.explore}</a><a href="#eligibility">${e.action}</a>${account ? `<a href="#library">${language === 'kn' ? 'ನನ್ನ ಸಂಗ್ರಹ' : 'My library'}</a>` : `<a href="#scam">${t.scam}</a>`}<a href="${account ? '#profile' : '#login'}">${account ? a.profile : a.signIn}</a></nav>
+      <div class="preferences"><button id="language" aria-label="Switch language">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
+      <button id="theme" aria-label="Toggle dark mode" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
+    </div></header>
+    ${admin ? adminSection(language) : accountRoute ? accountScreen(language, screen) : library ? `<main>${catalogSection(language, true)}</main>` : `<main id="home">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy"><p id="greeting"></p><h1 id="hero-title">${e.title}</h1><p>${e.intro}</p>
+          <div class="hero-actions"><a class="action" href="#eligibility">${e.action}</a><a href="#explore">${t.explore} →</a><a href="#scam">${t.scam} →</a><a href="#guide">${language === 'kn' ? 'ಅವಕಾಶಗಳ ಮಾರ್ಗದರ್ಶಿ' : 'Opportunity guide'} →</a></div>
+        </div>
+        <aside class="checker"><span class="eyebrow">${e.fresh}</span><h2>${e.name}</h2><p>${e.documents}</p><a href="#eligibility">${e.action} →</a></aside>
+      </section>
+      <section id="explore" class="discovery">
+        <h2>${t.discovery}</h2><p>${t.discoveryIntro}</p>
+        <div class="sources">
+          <article><h3>${t.scholarships}</h3><p>${t.scholarshipInfo}</p><a href="https://scholarships.gov.in/" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></article>
+          <article><h3>${t.schemes}</h3><p>${t.schemeInfo}</p><a href="https://sevasindhu.karnataka.gov.in/" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></article>
+        </div>
+      </section>
+      ${catalogSection(language)}
+      ${eligibilitySection(language)}
+      ${yuvaSection(language)}
+      ${guideSection(language)}
+      <section id="scam" class="discovery" aria-labelledby="scam-title">
+        <span class="eyebrow">${t.security}</span><h2 id="scam-title">${t.title}</h2><p>${t.intro}</p>
+        <div class="checker">
+          <div class="modes" aria-label="${t.security}">
+            <button data-mode="url" aria-pressed="${mode === 'url'}">${t.url}</button>
+            <button data-mode="message" aria-pressed="${mode === 'message'}">${t.message}</button>
+          </div>
+          <form id="check-form">
+            <label for="value">${mode === 'url' ? t.linkLabel : t.messageLabel}</label>
+            ${mode === 'url'
+              ? `<input id="value" type="url" maxlength="2048" required placeholder="${t.placeholder}" autocomplete="off" spellcheck="false">`
+              : `<textarea id="value" maxlength="6000" rows="4" required placeholder="${t.messagePlaceholder}"></textarea>`}
+            <ion-button id="analyze" type="submit" expand="block">${mode === 'url' ? t.analyze : t.analyzeMessage}</ion-button>
+          </form>
+          <p class="privacy">${t.privacy}</p>
+        </div>
+        <div id="result" aria-live="polite"></div>
+      </section>
+    </main>`}`;
+  document.querySelector('#language').onclick = () => {
+    language = language === 'en' ? 'kn' : 'en';
+    localStorage.setItem('language', language);
+    render();
+  };
+  document.querySelector('#theme').onclick = () => {
+    dark = !dark;
+    localStorage.setItem('theme', dark ? 'dark' : 'light');
+    render();
+  };
+  if (admin) {
+    bindAdmin(language);
+    return;
+  }
+  if (route === '#profile' && account?.admin) {
+    const link = document.createElement('a');
+    link.href = '#admin';
+    link.textContent = language === 'kn' ? 'ಅವಕಾಶಗಳ ನಿರ್ವಹಣೆ' : 'Catalog administration';
+    document.querySelector('.profile-page article').append(link);
+  }
+  if (accountRoute) {
+    bindAccountScreen(language, screen, account, updateAccount);
+    return;
+  }
+  bindCatalog(language, account, library);
+  if (library) return;
+  bindYuva(language);
+  bindGuide(language, account);
+  if (account) document.querySelector('#greeting').textContent = language === 'kn' ? `ನಮಸ್ಕಾರ, ${account.name}` : `Welcome, ${account.name}`;
+  const field = document.querySelector('#value');
+  field.value = draft;
+  field.addEventListener('input', () => { draft = field.value; });
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    button.onclick = () => {
+      if (mode === button.dataset.mode) return;
+      mode = button.dataset.mode;
+      draft = '';
+      assessment = undefined;
+      render();
+      document.querySelector('#value').focus();
+    };
+  }
+  document.querySelector('#check-form').onsubmit = submit;
+  if (assessment) showAssessment();
+  const eligibilityForm = document.querySelector('#eligibility-form');
+  for (const field of eligibilityForm.elements) {
+    if (field.name) field.value = eligibilityAnswers[field.name] ?? '';
+  }
+  eligibilityForm.onchange = () => {
+    eligibilityAnswers = Object.fromEntries(new FormData(eligibilityForm));
+    if (hasEligibilityResult) showEligibility(language, eligibilityAnswers);
+  };
+  eligibilityForm.onsubmit = event => {
+    event.preventDefault();
+    eligibilityAnswers = Object.fromEntries(new FormData(eligibilityForm));
+    hasEligibilityResult = true;
+    showEligibility(language, eligibilityAnswers);
+  };
+  if (hasEligibilityResult) showEligibility(language, eligibilityAnswers);
+}
+
+function showAssessment() {
+  const report = document.querySelector('#result');
+  report.replaceChildren();
+  if (!assessment) return;
+  const t = copy[language];
+  const card = document.createElement('section');
+  card.className = 'report';
+  function add(tag, value, parent = card) {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    parent.append(element);
+    return element;
+  }
+  if (assessment.error) {
+    add('p', assessment.error);
+  } else {
+    add('h2', t.report);
+    const badge = add('p', assessment.category);
+    badge.className = assessment.category.startsWith('High') ? 'high' : assessment.category.startsWith('Suspicious') ? 'caution' : assessment.category.startsWith('No Known') ? 'clear' : 'unknown';
+    if (assessment.host) add('p', assessment.host);
+    add('p', assessment.explanation);
+    for (const [label, items] of [[t.warnings, assessment.warnings], [t.checks, assessment.checks], [t.precautions, assessment.precautions]]) {
+      if (!items.length) continue;
+      add('h3', label);
+      const list = add('ul', '');
+      for (const item of items) add('li', item, list);
+    }
+  }
+  report.append(card);
+}
+
+async function submit(event) {
+  event.preventDefault();
+  const currentForm = event.currentTarget;
+  const button = document.querySelector('#analyze');
+  if (button.disabled) return;
+  const t = copy[language];
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = t.busy;
+  assessment = undefined;
+  showAssessment();
+  try {
+    const response = await fetch('/api/scam', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: mode, value: draft })
+    });
+    const data = await response.json();
+    if (currentForm.isConnected) assessment = response.ok ? data : { error: data.error || t.error };
+  } catch {
+    if (currentForm.isConnected) assessment = { error: t.error };
+  } finally {
+    if (currentForm.isConnected) {
+      button.disabled = false;
+      button.textContent = original;
+      showAssessment();
+    }
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  render();
+  const section = document.getElementById(location.hash.slice(1));
+  if (section) section.scrollIntoView();
+  else window.scrollTo(0, 0);
+});
+
+render();
+accountRequest().then(saved => {
+  if (!saved || account) return;
+  account = saved;
+  if (['#login', '#register'].includes(location.hash)) updateAccount(saved, '#home');
+  else render();
+}).catch(() => {});
