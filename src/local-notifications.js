@@ -89,6 +89,22 @@ export async function syncLocalNotifications(reminders, language = 'en') {
   return { enabled: true, scheduled: notifications.length };
 }
 
+export async function sendLocalNotificationTest(language = 'en') {
+  if (!localNotificationsEnabled()) return false;
+  await createReminderChannel();
+  const id = stableId('check-my-eligibility:notification-test');
+  await LocalNotifications.cancel({ notifications: [{ id }] });
+  await LocalNotifications.schedule({ notifications: [{
+    id,
+    title: language === 'kn' ? 'ಚೆಕ್ ಮೈ ಎಲಿಜಿಬಿಲಿಟಿ ಪರೀಕ್ಷೆ' : 'Check My Eligibility test',
+    body: language === 'kn' ? 'ಆಂಡ್ರಾಯ್ಡ್ ಜ್ಞಾಪನೆಗಳು ಸರಿಯಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತಿವೆ.' : 'Android deadline reminders are working.',
+    schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
+    channelId,
+    extra: { source: 'check-my-eligibility', route: '#library' }
+  }] });
+  return true;
+}
+
 export async function bindLocalNotificationNavigation() {
   if (!localNotificationsAvailable()) return;
   await LocalNotifications.addListener('localNotificationActionPerformed', event => {

@@ -1,7 +1,7 @@
 import { documents } from './documents.js';
 import { daadDeadlines } from './daad-eligibility.js';
 import { applicationStatuses } from './application-status.js';
-import { enableLocalNotifications, localNotificationsAvailable, localNotificationsEnabled, syncLocalNotifications } from './local-notifications.js';
+import { enableLocalNotifications, localNotificationsAvailable, localNotificationsEnabled, sendLocalNotificationTest, syncLocalNotifications } from './local-notifications.js';
 
 const copy = {
   en: { catalog: 'Opportunity catalog', library: 'My library', search: 'Search by name or provider', all: 'All opportunities',
@@ -429,12 +429,28 @@ export function bindCatalog(language, account, library = false) {
         const enable = add(panel, 'button', language === 'kn' ? 'ಆಂಡ್ರಾಯ್ಡ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable Android reminders');
         enable.type = 'button';
         enable.className = 'secondary-action';
+        const testLocal = add(panel, 'button', language === 'kn' ? 'ಆಂಡ್ರಾಯ್ಡ್ ಅಧಿಸೂಚನೆಯನ್ನು ಪರೀಕ್ಷಿಸಿ' : 'Test Android notification');
+        testLocal.type = 'button';
+        testLocal.className = 'secondary-action';
+        testLocal.hidden = !localNotificationsEnabled();
+        testLocal.onclick = async () => {
+          testLocal.disabled = true;
+          try {
+            await sendLocalNotificationTest(language);
+            localStatus.textContent = language === 'kn' ? 'ಪರೀಕ್ಷಾ ಅಧಿಸೂಚನೆ ಐದು ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಬರುತ್ತದೆ.' : 'A test notification will appear in five seconds.';
+          } catch {
+            localStatus.textContent = language === 'kn' ? 'ಪರೀಕ್ಷಾ ಅಧಿಸೂಚನೆಯನ್ನು ನಿಗದಿಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Unable to schedule the test notification.';
+          } finally {
+            testLocal.disabled = false;
+          }
+        };
         const updateLocalSchedule = async () => {
           const result = await syncLocalNotifications(reminders, language);
           localStatus.textContent = language === 'kn'
             ? `${result.scheduled} ಆಂಡ್ರಾಯ್ಡ್ ಜ್ಞಾಪನೆಗಳನ್ನು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.`
             : `${result.scheduled} Android reminders scheduled.`;
           enable.hidden = result.enabled;
+          testLocal.hidden = !result.enabled;
         };
         enable.onclick = async () => {
           enable.disabled = true;
