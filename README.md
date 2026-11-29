@@ -10,7 +10,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the 42-feature release checklist.
 - The pre-check uses published Ministry of Education guidelines and the 2025–26 FAQ. It runs in the browser and keeps answers in memory. Consult the official portal for current application rules and deadlines.
 - The catalog includes PM-USP CSSS, Yuva Nidhi, and DAAD EPOS. Each has a bilingual pre-check. The Yuva Nidhi check covers the published 2022–23 cohort. DAAD dates and additional conditions vary by course.
 - Sign-in and email verification precede the dashboard. New accounts confirm the terms and privacy notice, then choose a profile category. Verify a Resend sending domain before inviting users outside the test inbox.
-- Email verification and password reset are implemented. Live email delivery requires a configured Resend sender. Google sign-in, provider-delivered reminders, document uploads, public deployment, and Android packaging are still pending.
+- Email verification and password reset are implemented. Live email delivery requires a configured Resend sender. Google sign-in remains optional. Email and web push reminders, private document uploads, Android local reminders, and a debug APK are implemented; public deployment, physical-device verification, and release signing remain.
 
 ## Account email
 
@@ -34,7 +34,7 @@ Run `npm run db:init` before starting the updated server. My documents accepts r
 Supabase stores files and Neon stores account-scoped metadata. Delete documents from the vault before deleting the account so linked files are removed from storage. Cloud deployment and runtime packaging require a separate smoke test.
 | Resend | Reuse local sender settings for account-owner testing. Use a verified sending domain for other recipients. | Verification and recovery were tested with the owner inbox. Rotate the key previously shared in chat. |
 
-Remaining service setup includes a Firebase project and server credential file for push, approved MSG91 DLT credentials for SMS, Neo4j connection details for GraphRAG, and Vercel plus Android build and signing access for release. Optional VirusTotal and cloud speech are only needed if those providers are selected. The existing phishing dataset is documented below. Recommendation and retrieval evaluation still need verified records and labeled judgments.
+Remaining service setup includes approved MSG91 DLT credentials for optional SMS, Neo4j connection details for GraphRAG, and Android release signing. Firebase web push and the Android local-reminder plugin are configured. Optional VirusTotal and cloud speech are only needed if those providers are selected. The existing phishing dataset is documented below. Recommendation and retrieval evaluation still need verified records and labeled judgments.
 
 ## Local development
 
@@ -48,6 +48,12 @@ npm run build
 ```
 
 Open http://127.0.0.1:5173/#login. The Vite build writes the website to `dist`. Express serves the API alongside the frontend in development.
+
+## Android development
+
+The Capacitor Android project uses application ID `org.checkmyeligibility.app`, Java 21, Android API 36 and the local-notifications plugin. The pilot debug app loads `https://checkmyeligibility-six.vercel.app` over HTTPS so the same secure cookies and REST APIs work on web and Android. My Library asks for notification permission on Android and schedules English or Kannada notifications at 9:00 AM for automatic five-day and two-day dates plus personal reminder dates. Each synchronization cancels the previous local schedule before applying current Neon dates, so removed opportunities and changed deadlines do not leave stale local notifications.
+
+Run `npm run android:debug` after native configuration changes. The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Because this pilot shell loads the deployed application, ordinary web releases appear without repackaging; native plugin or configuration changes still require a new APK. A debug APK is for device testing only; Play Store distribution should replace the remote pilot shell with a release-reviewed mobile architecture and still requires a protected signing key, a signed AAB, store assets, and a physical-device acceptance test. Do not commit `android/local.properties`, signing keys, or `google-services.json`.
 
 ## Scam screening
 
@@ -63,7 +69,7 @@ On 44,662 held-out samples, phishing precision was 100%, recall was 62.1%, and F
 
 ## Library, guidance and catalog administration
 
-- Users can update application status, review recent changes, keep private notes, record submission dates, mark known documents ready, and set reminder dates. Download the calendar file and import it into a compatible calendar to receive alerts. This version does not send SMS or push notifications.
+- Users can update application status, review recent changes, keep private notes, record submission dates, mark known documents ready, and set reminder dates. They can download calendar events, receive in-app reminders, enable Firebase web push, and enable local Android deadline notifications. SMS remains optional and disabled pending valid DLT registration.
 - The guide links to official references with verification dates. Browser voice recognition and read-aloud require language support on the device. Verified users can create, rename, and delete conversations. Gemini uses matched reference notes and up to three recent turns. The existing OpenAI settings remain a fallback if Gemini is unconfigured.
 - Set `ADMIN_ACCOUNT_ID` to the UUID of an existing administrator account. Its profile shows the catalog administration page. Only that account can change publication status, deadlines, and verification dates.
 
@@ -71,8 +77,8 @@ On 44,662 held-out samples, phishing precision was 100%, recall was 62.1%, and F
 
 - Verified opportunity records need official rule citations, verification dates and a review process before publishing an eligibility assessment.
 - Screenshot text extraction needs an OCR integration. Expand the guide's verified reference notes for additional opportunities. Live URL inspection requires an isolated service with validated DNS and redirects.
-- Accounts and cross-device features need an identity provider, verified email delivery and per-user access controls in Neon. Document storage needs private object storage and file validation. Reminders need a scheduler, SMS and push providers, consent and delivery testing.
-- A Vercel release needs a linked project and a production smoke test of the frontend and API. An Android release needs a Capacitor project, an HTTPS API origin, Android tooling and signing credentials.
+- Accounts and cross-device features use Neon sessions and ownership checks. Document storage uses private Supabase storage with server-side validation. Email and Firebase web push passed pilot delivery tests; Android local notifications compile but still need a physical-device delivery test. SMS remains optional pending DLT registration.
+- A Vercel release needs a linked project and a production smoke test of the frontend and API. The Capacitor Android debug build works; a public Android release still needs a reachable HTTPS production API, signing credentials, a signed AAB and Play Store preparation.
 
 GraphRAG, graph neural networks, autoencoders, advanced OCR, autofill, application and essay assistance, scholarship planning and conflict detection, eligibility gap analysis, document expiry automation, and expanded language and geographic coverage are future enhancements.
 
@@ -105,6 +111,6 @@ Run `node --env-file=.env scripts/check-reminder-delivery.mjs sms --check` and `
 
 Windows tasks Check My Eligibility - Reminder sms and Check My Eligibility - Reminder push run at 10:00 AM India time when the configured Windows user is signed in. The worker sends only reminders due that day and requires a verified pilot account, explicit consent via REMINDER_PILOT_CONSENT=yes, and channel credentials. Remove the consent value to disable sending. Test destinations must belong to the consenting pilot. Provider acceptance is logged separately from receipt. Uncertain attempts are retained for review and never automatically resent. Keep all real values out of Git.
 
-SMS is optional and disabled by default while DLT registration is pending. Resend email and Firebase push share the Neon due-date schedule for the consenting pilot account. Set REMINDER_PILOT_LANGUAGE to en or kn. Windows schedules email and push at 10:00 AM while the configured user is signed in. Resend delivery requires an authorized sender and recipient. Android local notification scheduling is pending the native integration.
+SMS is optional and disabled by default while DLT registration is pending. Resend email and Firebase push share the Neon due-date schedule for the consenting pilot account. Set REMINDER_PILOT_LANGUAGE to en or kn. Windows schedules email and push at 10:00 AM while the configured user is signed in. Resend delivery requires an authorized sender and recipient. Android local notification scheduling is integrated for English and Kannada and resynchronizes from current reminder dates whenever My Library loads.
 
 The Firebase Chrome pilot completed on 29 November 2026. A verified account granted notification permission, registered its FCM token in Neon, and received a live Windows notification. Keep the service-account file outside the repository. SMS remains disabled until valid DLT registration is available.

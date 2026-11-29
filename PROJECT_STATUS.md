@@ -1,6 +1,6 @@
 # Check My Eligibility project status
 
-Status as of 28 November 2026. This release index groups the requirements into 42 features. A feature can have verified subflows and still be In progress.
+Status as of 29 November 2026. This release index groups the requirements into 42 features. A feature can have verified subflows and still be In progress.
 
 | # | Initial-release feature | Status | Evidence or remaining work |
 |---|---|---|---|
@@ -26,8 +26,8 @@ Status as of 28 November 2026. This release index groups the requirements into 4
 | 20 | Scholarship comparison and conflict detection | In progress | Catalogue and library compare provider, deadline, checklist and verification date for up to three entries. Funding, coverage, renewal and conflict rules remain. |
 | 21 | Deadline calendar | In progress | Catalogue and library month views with clickable dates and opportunities, saved reminders and ICS export. Opening dates and provider-delivered reminders remain. |
 | 22 | SMS reminders, consent, phone verification and delivery | Blocked | One-account worker and Windows schedule are in place. Approved DLT template, MSG91 credentials, recipient enrollment and live receipt remain. |
-| 23 | Web and Android push notifications | In progress | Firebase service credentials, Chrome opt-in, Neon device enrollment and a live Windows notification passed on 29 November 2026. Multi-user preferences, cloud scheduling and Android delivery remain. |
-| 24 | Notification centre, alerts and expiry reminders | In progress | My Library reads automatic two- and five-day in-app dates and custom dates from Neon. Deadline edits reschedule them. Delivery ledger and expiry alerts remain. |
+| 23 | Web and Android push notifications | In progress | Firebase service credentials, Chrome opt-in, Neon device enrollment and a live Windows notification passed on 29 November 2026. Capacitor local notifications compile into the Android APK with bilingual scheduling. Native FCM enrollment and a physical-device receipt test remain. |
+| 24 | Notification centre, alerts and expiry reminders | In progress | My Library reads automatic two- and five-day dates and custom dates from Neon. Android synchronization cancels its previous schedule and applies current dates in English or Kannada. Physical-device delivery and expiry alerts remain. |
 | 25 | Check a Link URL and message detector | Tested | `api/scam.mjs`. Parser, rule and request-handling tests exist. History, localization and reporting remain. |
 | 26 | Phishing ML and evaluation | In progress | Domain-held-out logistic baseline and reproducible metrics. Requested XGBoost/Random Forest and SHAP remain. |
 | 27 | Reputation checks and private-URL safeguards | Tested | Live Safe Browsing v4 lookup passed for a public example host. An app API test confirmed that a link carrying a token was skipped. Threat-match handling was tested with a mocked response. |
@@ -44,8 +44,8 @@ Status as of 28 November 2026. This release index groups the requirements into 4
 | 38 | Offline data and cross-platform synchronization | In progress | Neon backs web sessions. Offline cache, safe logout cleanup and Android sync remain. |
 | 39 | Account settings, personal export and privacy controls | In progress | Profile, sign-out, deletion and profile/library JSON download exist. Conversation and vault export, preferences and support remain. |
 | 40 | Security, privacy and integration acceptance | In progress | Hashed credentials, sessions, token expiry, input checks and ownership predicates. End-to-end audit remains. |
-| 41 | Vercel release, repository and deployment guides | In progress | Protected CLI preview in `iffah8/checkmyeligibility` passed Neon and vault checks. Automatic GitHub linking failed. Public release remains pending. |
-| 42 | Capacitor Android, signed APK/AAB and Play Store materials | Blocked | Requires Android tooling, signing, a reachable HTTPS backend and release approval. |
+| 41 | Vercel release, repository and deployment guides | In progress | Public production deployment `checkmyeligibility-six.vercel.app` passed frontend, Safe Browsing configuration and nine-record opportunity API checks on 29 November 2026. GitHub automatic deployment and broader production acceptance testing remain. |
+| 42 | Capacitor Android, signed APK/AAB and Play Store materials | In progress | Capacitor 8, Java 21, API 36 and local notifications compile successfully. The 4.35 MB pilot debug APK uses the public HTTPS deployment. Physical-device testing, release architecture review, signing, signed AAB and Play Store materials remain. |
 
 ## Verified dataset expansion
 

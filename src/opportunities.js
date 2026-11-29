@@ -1,6 +1,7 @@
 import { documents } from './documents.js';
 import { daadDeadlines } from './daad-eligibility.js';
 import { applicationStatuses } from './application-status.js';
+import { enableLocalNotifications, localNotificationsAvailable, localNotificationsEnabled, syncLocalNotifications } from './local-notifications.js';
 
 const copy = {
   en: { catalog: 'Opportunity catalog', library: 'My library', search: 'Search by name or provider', all: 'All opportunities',
@@ -422,6 +423,36 @@ export function bindCatalog(language, account, library = false) {
     add(panel, 'h2', t.reminderSchedule);
     try {
       const { reminders } = await request(accountUrl + '?view=reminders');
+      if (localNotificationsAvailable()) {
+        const localStatus = add(panel, 'p', '');
+        localStatus.setAttribute('role', 'status');
+        const enable = add(panel, 'button', language === 'kn' ? 'ಆಂಡ್ರಾಯ್ಡ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable Android reminders');
+        enable.type = 'button';
+        enable.className = 'secondary-action';
+        const updateLocalSchedule = async () => {
+          const result = await syncLocalNotifications(reminders, language);
+          localStatus.textContent = language === 'kn'
+            ? `${result.scheduled} ಆಂಡ್ರಾಯ್ಡ್ ಜ್ಞಾಪನೆಗಳನ್ನು ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.`
+            : `${result.scheduled} Android reminders scheduled.`;
+          enable.hidden = result.enabled;
+        };
+        enable.onclick = async () => {
+          enable.disabled = true;
+          try {
+            const allowed = await enableLocalNotifications();
+            if (!allowed) {
+              localStatus.textContent = language === 'kn' ? 'ಅಧಿಸೂಚನೆ ಅನುಮತಿ ನೀಡಲಾಗಿಲ್ಲ.' : 'Notification permission was not granted.';
+              enable.disabled = false;
+              return;
+            }
+            await updateLocalSchedule();
+          } catch {
+            localStatus.textContent = language === 'kn' ? 'ಆಂಡ್ರಾಯ್ಡ್ ಜ್ಞಾಪನೆಗಳನ್ನು ನಿಗದಿಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Unable to schedule Android reminders.';
+            enable.disabled = false;
+          }
+        };
+        if (localNotificationsEnabled()) await updateLocalSchedule();
+      }
       if (!reminders.length) {
         add(panel, 'p', t.noDates);
         return;

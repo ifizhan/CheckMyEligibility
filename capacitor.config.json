@@ -1,0 +1,15 @@
+{
+  "appId": "org.checkmyeligibility.app",
+  "appName": "Check My Eligibility",
+  "webDir": "dist",
+  "server": {
+    "url": "https://checkmyeligibility-six.vercel.app",
+    "cleartext": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#0F766E"
+    }
+  }
+}

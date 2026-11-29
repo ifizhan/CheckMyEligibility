@@ -11,8 +11,10 @@ import { resolveScreen } from './navigation.js';
 import { bindVault, vaultScreen, vaultTitle } from './vault.js';
 import { profileCompletion } from './profile-fields.js';
 import { bindPostgraduateChecks, daadSection, erasmusSection } from './daad-eligibility.js';
+import { bindLocalNotificationNavigation } from './local-notifications.js';
 
 defineCustomElements(window);
+bindLocalNotificationNavigation();
 const app = document.querySelector('#app');
 const copy = {
   en: {
