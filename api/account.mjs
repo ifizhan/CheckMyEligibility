@@ -5,19 +5,24 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { connectDatabase } from '../db/neon.mjs';
 import { documents } from '../src/documents.js';
-import { guideAnswer } from '../integrations/guide-answer.mjs';
+import { guideAnswer, guideConfigured } from '../integrations/guide-answer.mjs';
 import { consumeEmailToken, emailConfigured, sendAccountEmail } from '../integrations/account-email.mjs';
+import { profileDetails } from '../src/profile-fields.js';
+import { isApplicationStatus } from '../src/application-status.js';
+import { beginGoogle, finishGoogle, googleConfigured } from '../integrations/google-auth.mjs';
+import { changeConversation, listConversations, loadConversation, saveGuideTurn, validConversationId } from '../db/conversations.mjs';
 
 const derive = promisify(scrypt);
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 const cookieName = isProduction ? '__Host-cme_session' : 'cme_session';
+const oauthCookie = isProduction ? '__Host-cme_oauth' : 'cme_oauth';
 const cookie = { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' };
 const duration = 7 * 86400_000;
-const categories = new Set(['student', 'farmer', 'woman', 'senior', 'disability', 'entrepreneur', 'unemployed', 'citizen']);
+const categories = new Set(['student', 'farmer', 'woman', 'senior', 'disability', 'entrepreneur', 'unemployed', 'low-income', 'citizen']);
 const dummyHash = '0'.repeat(32) + ':' + '0'.repeat(128);
 const hashToken = token => createHash('sha256').update(token).digest('hex');
-const isAdmin = account => Boolean(account && process.env.ADMIN_ACCOUNT_ID === account.id);
+const isAdmin = account => Boolean(account?.email_verified_at && process.env.ADMIN_ACCOUNT_ID === account.id);
 
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= '2000-01-01' &&
@@ -29,31 +34,36 @@ async function passwordHash(password, salt) {
   return digest.toString('hex');
 }
 
+function readCookie(req, name) {
+  return req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(name + '='))?.slice(name.length + 1);
+}
+
 function sessionHash(req) {
-  const token = req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
+  const token = readCookie(req, cookieName);
   return /^[a-f0-9]{64}$/.test(token ?? '') ? hashToken(token) : null;
 }
 
-async function readAccount(req) {
+export async function readAccount(req) {
   const token = sessionHash(req);
   if (!token) return null;
   const sql = connectDatabase();
   const [account] = await sql`
-    SELECT a.id, a.email, a.name, a.categories, a.state, a.district, a.email_verified_at
+    SELECT a.id, a.email, a.name, a.categories, a.state, a.district, a.email_verified_at, a.details,
+           a.google_subject IS NOT NULL AS google_linked
     FROM public.app_sessions s JOIN public.app_accounts a ON a.id = s.account_id
     WHERE s.token_hash = ${token} AND s.expires_at > now()
   `;
   return account ?? null;
 }
 
-async function startSession(res, accountId) {
+async function startSession(res, accountId, remember = false) {
   const token = randomBytes(32).toString('hex');
   const sql = connectDatabase();
   await sql`
     INSERT INTO public.app_sessions (token_hash, account_id, expires_at)
-    VALUES (${hashToken(token)}, ${accountId}, ${new Date(Date.now() + duration).toISOString()})
+    VALUES (${hashToken(token)}, ${accountId}, ${new Date(Date.now() + (remember ? duration : 12 * 3600_000)).toISOString()})
   `;
-  res.cookie(cookieName, token, { ...cookie, maxAge: duration });
+  res.cookie(cookieName, token, remember ? { ...cookie, maxAge: duration } : cookie);
 }
 
 app.disable('x-powered-by');
@@ -73,6 +83,69 @@ app.use(express.json({ limit: '4kb' }));
 const limit = rateLimit({ windowMs: 15 * 60_000, limit: 25, standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'try_later' } });
 
+const isGoogleFlow = req => req.query.view === 'google-start' || req.query.code !== undefined || req.query.error !== undefined;
+app.get(['/api/account', '/'], (req, res, next) => {
+  if (isGoogleFlow(req)) return limit(req, res, next);
+  next();
+}, async (req, res, next) => {
+  const view = req.query.view;
+  if (view === 'google-config') return res.json({ enabled: googleConfigured() });
+  const beginning = view === 'google-start';
+  if (!isGoogleFlow(req)) return next();
+  if (!googleConfigured()) return res.redirect(303, '/#google-unavailable');
+  if (beginning) {
+    const intent = req.query.intent;
+    if (!['login', 'register'].includes(intent) || (intent === 'register' && req.query.consent !== '1')) {
+      return res.redirect(303, '/#google-unavailable');
+    }
+    const { attempt, destination } = beginGoogle(intent);
+    res.cookie(oauthCookie, attempt, { ...cookie, maxAge: 10 * 60_000 });
+    return res.redirect(303, destination.href);
+  }
+  res.set('Referrer-Policy', 'no-referrer');
+  res.clearCookie(oauthCookie, cookie);
+  try {
+    const identity = await finishGoogle(req.query, readCookie(req, oauthCookie));
+    const sql = connectDatabase();
+    if (identity.intent === 'link' || identity.intent === 'delete') {
+      const current = await readAccount(req);
+      if (!current || current.id !== identity.accountId || !current.email_verified_at || current.email !== identity.email) {
+        return res.redirect(303, '/#google-unavailable');
+      }
+      if (identity.intent === 'delete') {
+        const [deleted] = await sql`
+          DELETE FROM public.app_accounts WHERE id = ${current.id} AND google_subject = ${identity.subject} RETURNING id
+        `;
+        if (!deleted) return res.redirect(303, '/#google-unavailable');
+        res.clearCookie(cookieName, cookie);
+        return res.redirect(303, '/#login');
+      }
+      const [linked] = await sql`
+        UPDATE public.app_accounts SET google_subject = ${identity.subject}
+        WHERE id = ${current.id} AND google_subject IS NULL RETURNING id
+      `;
+      return res.redirect(303, linked ? '/#profile' : '/#google-unavailable');
+    }
+    const [existing] = await sql`SELECT id FROM public.app_accounts WHERE google_subject = ${identity.subject}`;
+    if (existing) {
+      await startSession(res, existing.id);
+      return res.redirect(303, '/#home');
+    }
+    if (identity.intent !== 'register') return res.redirect(303, '/#google-register-first');
+    const [created] = await sql`
+      INSERT INTO public.app_accounts (id, email, name, password_hash, consent_at, email_verified_at, google_subject)
+      VALUES (${randomUUID()}, ${identity.email}, ${identity.name}, ${'0'.repeat(32) + ':' + randomBytes(64).toString('hex')},
+        now(), now(), ${identity.subject})
+      ON CONFLICT DO NOTHING RETURNING id
+    `;
+    if (!created) return res.redirect(303, '/#google-existing-account');
+    await startSession(res, created.id);
+    return res.redirect(303, '/#home');
+  } catch {
+    return res.redirect(303, '/#google-unavailable');
+  }
+});
+
 app.get(['/api/account', '/'], async (req, res) => {
   const account = await readAccount(req);
   if (req.query.view === 'admin') {
@@ -84,14 +157,31 @@ app.get(['/api/account', '/'], async (req, res) => {
     return res.json({ opportunities });
   }
   if (req.query.view === 'guide') {
-    return res.json({ enabled: Boolean(account && process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL) });
+    return res.json({ enabled: Boolean(account?.email_verified_at && guideConfigured()) });
+  }
+  if (['conversations', 'conversation'].includes(req.query.view)) {
+    if (!account?.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+    if (req.query.view === 'conversations') return res.json({ conversations: await listConversations(account.id) });
+    if (!validConversationId(req.query.id)) return res.status(400).json({ error: 'invalid_request' });
+    const conversation = await loadConversation(account.id, req.query.id);
+    if (!conversation) return res.status(404).json({ error: 'invalid_request' });
+    return res.json({ conversation });
   }
   if (req.query.view !== 'library') return res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
+  if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
   const entries = await connectDatabase()`
-    SELECT s.slug, s.status, s.documents, s.reminder_on::text, o.title, o.provider,
-           o.summary, o.kind, o.source_url, o.deadline::text, o.last_verified_on::text
+    SELECT s.slug, s.status, s.documents, s.reminder_on::text, s.notes, s.submitted_on::text, o.title, o.provider,
+           o.summary, o.kind, o.source_url, o.international, o.deadline::text, o.last_verified_on::text,
+           COALESCE(history.items, '[]'::jsonb) AS history
     FROM public.saved_opportunities s JOIN public.opportunities o ON o.slug = s.slug
+    LEFT JOIN LATERAL (
+      SELECT jsonb_agg(jsonb_build_object('status', events.status, 'at', events.changed_at) ORDER BY events.id DESC) AS items
+      FROM (
+        SELECT id, status, changed_at FROM public.application_status_history
+        WHERE account_id = s.account_id AND slug = s.slug ORDER BY id DESC LIMIT 20
+      ) events
+    ) history ON true
     WHERE s.account_id = ${account.id} AND o.published AND o.last_verified_on <= CURRENT_DATE
     ORDER BY o.deadline NULLS LAST, o.title
   `;
@@ -101,12 +191,23 @@ app.get(['/api/account', '/'], async (req, res) => {
 async function updateLibrary(req, res) {
   const account = await readAccount(req);
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
-  const { action, slug, status, document: documentId, ready, reminder } = req.body;
+  if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+  const { action, slug, status, document: documentId, ready, reminder, notes, submitted } = req.body;
   if (typeof slug !== 'string' || !/^[a-z0-9-]{1,100}$/.test(slug) ||
-      (action === 'track' && !['saved', 'preparing', 'submitted', 'closed'].includes(status))) {
+      (action === 'track' && !isApplicationStatus(status))) {
     return res.status(400).json({ error: 'invalid_request' });
   }
   const sql = connectDatabase();
+  if (action === 'application-notes') {
+    if (typeof notes !== 'string' || notes.length > 750 || (submitted !== null && !validDate(submitted))) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+    await sql`
+      UPDATE public.saved_opportunities SET notes = ${notes.trim()}, submitted_on = ${submitted}::date
+      WHERE account_id = ${account.id} AND slug = ${slug}
+    `;
+    return res.json({ updated: true });
+  }
   if (action === 'document') {
     if (typeof ready !== 'boolean' || !Object.hasOwn(documents, slug) || !documents[slug].some(([key]) => key === documentId)) {
       return res.status(400).json({ error: 'invalid_request' });
@@ -138,8 +239,13 @@ async function updateLibrary(req, res) {
     `;
   } else {
     await sql`
-      UPDATE public.saved_opportunities SET status = ${status}
-      WHERE account_id = ${account.id} AND slug = ${slug}
+      WITH changed AS (
+        UPDATE public.saved_opportunities SET status = ${status}
+        WHERE account_id = ${account.id} AND slug = ${slug} AND status <> ${status}
+        RETURNING account_id, slug, status
+      )
+      INSERT INTO public.application_status_history (account_id, slug, status)
+      SELECT account_id, slug, status FROM changed
     `;
   }
   res.json({ updated: true });
@@ -147,6 +253,17 @@ async function updateLibrary(req, res) {
 
 app.post(['/api/account', '/'], limit, async (req, res) => {
   const { action, email: rawEmail, password, name: rawName, confirmPassword } = req.body ?? {};
+  if (action === 'google-manage') {
+    const current = await readAccount(req);
+    const intent = req.body.intent;
+    if (!current?.email_verified_at || !googleConfigured() ||
+        !(intent === 'link' && !current.google_linked || intent === 'delete' && current.google_linked)) {
+      return res.status(403).json({ error: 'invalid_request' });
+    }
+    const { attempt, destination } = beginGoogle(intent, current.id);
+    res.cookie(oauthCookie, attempt, { ...cookie, maxAge: 10 * 60_000 });
+    return res.json({ url: destination.href });
+  }
   if (action === 'forgot-password' || action === 'send-verification') {
     if (!emailConfigured()) return res.status(503).json({ error: 'email_unavailable' });
     if (action === 'send-verification') {
@@ -181,12 +298,37 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     return res.json({ accepted: true });
   }
   if (action === 'guide') {
-    if (!await readAccount(req)) return res.status(401).json({ error: 'sign_in_required' });
-    const { question, language } = req.body;
+    const account = await readAccount(req);
+    if (!account) return res.status(401).json({ error: 'sign_in_required' });
+    if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+    const { question, language, conversationId } = req.body;
     if (typeof question !== 'string' || !question.trim() || question.length > 300 || !['en', 'kn'].includes(language)) {
       return res.status(400).json({ error: 'invalid_request' });
     }
-    return res.json(await guideAnswer(question, language));
+    let conversation;
+    if (conversationId !== undefined) {
+      if (!validConversationId(conversationId)) return res.status(400).json({ error: 'invalid_request' });
+      conversation = await loadConversation(account.id, conversationId);
+      if (!conversation) return res.status(404).json({ error: 'invalid_request' });
+    }
+    const result = await guideAnswer(question, language, conversation?.turns);
+    if (conversation && result.answer) {
+      const saved = await saveGuideTurn(account.id, conversation.id, question, result);
+      if (!saved) return res.status(409).json({ error: 'invalid_request' });
+    }
+    return res.json(result);
+  }
+  if (['guide-create', 'guide-rename', 'guide-delete'].includes(action)) {
+    const account = await readAccount(req);
+    if (!account?.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+    const { id, title: rawTitle } = req.body;
+    const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
+    if ((action !== 'guide-create' && !validConversationId(id)) || (action !== 'guide-delete' && (!title || title.length > 80))) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+    const conversation = await changeConversation(account.id, action, id, title);
+    if (!conversation) return res.status(404).json({ error: 'invalid_request' });
+    return res.json({ conversation });
   }
   if (action === 'logout') {
     const token = sessionHash(req);
@@ -201,16 +343,17 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   }
   const sql = connectDatabase();
   if (action === 'register') {
+    if (req.body.consent !== true) return res.status(400).json({ error: 'invalid_request' });
     const name = typeof rawName === 'string' ? rawName.trim() : '';
     if (!name || name.length > 100 || password.length < 12 || password !== confirmPassword) {
       return res.status(400).json({ error: 'invalid_registration' });
     }
     const salt = randomBytes(16).toString('hex');
     const [account] = await sql`
-      INSERT INTO public.app_accounts (id, email, name, password_hash)
-      VALUES (${randomUUID()}, ${email}, ${name}, ${salt + ':' + await passwordHash(password, salt)})
+      INSERT INTO public.app_accounts (id, email, name, password_hash, consent_at)
+      VALUES (${randomUUID()}, ${email}, ${name}, ${salt + ':' + await passwordHash(password, salt)}, now())
       ON CONFLICT (email) DO NOTHING
-      RETURNING id, email, name, categories, state, district, email_verified_at
+      RETURNING id, email, name, categories, state, district, email_verified_at, details
     `;
     if (!account) return res.status(409).json({ error: 'registration_failed' });
     await startSession(res, account.id);
@@ -219,7 +362,8 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   const current = action === 'delete' ? await readAccount(req) : null;
   if (action === 'delete' && !current) return res.status(401).json({ error: 'sign_in_required' });
   const [account] = await sql`
-    SELECT id, email, name, categories, state, district, email_verified_at, password_hash FROM public.app_accounts
+    SELECT id, email, name, categories, state, district, email_verified_at, details, password_hash,
+           google_subject IS NOT NULL AS google_linked FROM public.app_accounts
     WHERE CASE WHEN ${action} = 'delete' THEN id = ${current?.id ?? null}::uuid ELSE email = ${email} END
   `;
   const [salt, stored] = (account?.password_hash ?? dummyHash).split(':');
@@ -227,19 +371,25 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   const matches = timingSafeEqual(Buffer.from(digest, 'hex'), Buffer.from(stored, 'hex'));
   if (!account || !matches) return res.status(401).json({ error: 'invalid_credentials' });
   if (action === 'delete') {
-    await sql`DELETE FROM public.app_accounts WHERE id = ${account.id}`;
+    try {
+      await sql`DELETE FROM public.app_accounts WHERE id = ${account.id}`;
+    } catch (error) {
+      if (error.code === '23503') return res.status(409).json({ error: 'documents_remaining' });
+      throw error;
+    }
     res.clearCookie(cookieName, cookie);
     return res.json({ account: null });
   }
   delete account.password_hash;
-  await startSession(res, account.id);
+  await startSession(res, account.id, req.body.remember === true);
   res.json({ account: { ...account, admin: isAdmin(account) } });
 });
 
 app.put(['/api/account', '/'], async (req, res) => {
-  if (['save', 'remove', 'track', 'document', 'reminder'].includes(req.body?.action)) return updateLibrary(req, res);
+  if (['save', 'remove', 'track', 'document', 'reminder', 'application-notes'].includes(req.body?.action)) return updateLibrary(req, res);
   const current = await readAccount(req);
   if (!current) return res.status(401).json({ error: 'sign_in_required' });
+  if (!current.email_verified_at) return res.status(403).json({ error: 'verification_required' });
   if (req.body?.action === 'admin-update') {
     if (!isAdmin(current)) return res.status(403).json({ error: 'sign_in_required' });
     const { slug, published, deadline, verified } = req.body;
@@ -257,16 +407,19 @@ app.put(['/api/account', '/'], async (req, res) => {
     if (!updated) return res.status(422).json({ error: 'invalid_request' });
     return res.json({ updated: true });
   }
-  const { name, state, district, categories: selected } = req.body ?? {};
+  const { name, state, district, categories: selected, details = current.details } = req.body ?? {};
   if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
       typeof state !== 'string' || state.length > 80 || typeof district !== 'string' || district.length > 80 ||
-      !Array.isArray(selected) || selected.length > categories.size || !selected.every(category => categories.has(category))) {
+      !Array.isArray(selected) || !selected.length || selected.length > categories.size || !selected.every(category => categories.has(category))) {
     return res.status(400).json({ error: 'invalid_request' });
   }
+  const normalized = profileDetails(details, selected);
+  if (!normalized) return res.status(400).json({ error: 'invalid_request' });
   const [account] = await connectDatabase()`
     UPDATE public.app_accounts SET name = ${name.trim()}, state = ${state.trim()}, district = ${district.trim()},
-      categories = ${[...new Set(selected)]}
-    WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at
+      categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb
+    WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at, details,
+      google_subject IS NOT NULL AS google_linked
   `;
   res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
 });

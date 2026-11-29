@@ -4,14 +4,37 @@ Check My Eligibility has a responsive Ionic dashboard, a scholarship eligibility
 
 ## Development progress
 
+See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the 42-feature release checklist.
+
 - Implemented the light dashboard, bilingual login and registration, Neon-backed sessions and profiles, a searchable opportunity catalog and saved library with application tracking. The PM-USP CSSS fresh application pre-check and URL and message scam screening are also available.
 - The pre-check uses published Ministry of Education guidelines and the 2025–26 FAQ. It runs in the browser and keeps answers in memory. Consult the official portal for current application rules and deadlines.
-- The catalog starts with PM-USP CSSS and Yuva Nidhi. Both have bilingual pre-checks. The Yuva Nidhi check covers the published 2022–23 cohort and directs users to the official portal to verify current conditions. Expand the catalog with verified records and criteria before offering broader coverage.
+- The catalog includes PM-USP CSSS, Yuva Nidhi, and DAAD EPOS. Each has a bilingual pre-check. The Yuva Nidhi check covers the published 2022–23 cohort. DAAD dates and additional conditions vary by course.
+- Sign-in and email verification precede the dashboard. New accounts confirm the terms and privacy notice, then choose a profile category. Verify a Resend sending domain before inviting users outside the test inbox.
 - Email verification and password reset are implemented. Live email delivery requires a configured Resend sender. Google sign-in, provider-delivered reminders, document uploads, public deployment, and Android packaging are still pending.
 
 ## Account email
 
 Set `RESEND_API_KEY`, `RESEND_FROM` (an address on a domain verified in Resend), and `APP_URL` (the origin users open). Run `npm run db:init` and restart the server. Users can request a verification email from their profile and request password recovery from the sign-in screen. Recovery is available once the account email is verified.
+
+## External service setup
+
+Keep credentials in the local `.env` or the deployment's server-only environment. Run `npm run services:check` to check configuration without printing secrets or sending email. Restart the server after changing settings.
+
+| Service | What to configure | Verification |
+|---|---|---|
+| Gemini | Create an API key in [Google AI Studio](https://aistudio.google.com/apikey). Set `GEMINI_API_KEY` and the ID of a model with content generation in `GEMINI_MODEL`. | The app can show an AI answer for verified users. Ask about DAAD and check the cited provider source. |
+| Google sign-in (optional) | Email and password is the release sign-in method. To enable the optional integration later, register `http://localhost:5173/api/account` for local tests and set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. | Use a permitted test Google account. Existing users sign in normally first, then link Google from My profile. |
+| Google Safe Browsing | Enable the API in a Google Cloud project and set an API-restricted `GOOGLE_SAFE_BROWSING_API_KEY`. | Opt in from Check a Link. Only the site address is submitted. Private hosts and links with query strings, fragments, credentials, or custom ports are skipped. This service is for non-commercial use. |
+| Supabase Storage | Create a hosted Supabase project and a **private** bucket. Set `SUPABASE_URL`, server-only `SUPABASE_SECRET_KEY`, and `SUPABASE_STORAGE_BUCKET`. | Run the setup check, then use My documents in a verified account. |
+
+### Private document vault
+
+Run `npm run db:init` before starting the updated server. My documents accepts readable PDF, JPG, and PNG files up to 3 MB. PDFs can contain up to three pages. Screening runs on the app server using PDF.js and local Tesseract English and Kannada models. It checks readable document text and rejects detected banking indicators or unreadable documents. It does not retain OCR text or send documents to an AI provider. Do not upload banking documents.
+
+Supabase stores files and Neon stores account-scoped metadata. Delete documents from the vault before deleting the account so linked files are removed from storage. Cloud deployment and runtime packaging require a separate smoke test.
+| Resend | Reuse local sender settings for account-owner testing. Use a verified sending domain for other recipients. | Verification and recovery were tested with the owner inbox. Rotate the key previously shared in chat. |
+
+Remaining service setup includes a Firebase project and server credential file for push, approved MSG91 DLT credentials for SMS, Neo4j connection details for GraphRAG, and Vercel plus Android build and signing access for release. Optional VirusTotal and cloud speech are only needed if those providers are selected. The existing phishing dataset is documented below. Recommendation and retrieval evaluation still need verified records and labeled judgments.
 
 ## Local development
 
@@ -40,8 +63,8 @@ On 44,662 held-out samples, phishing precision was 100%, recall was 62.1%, and F
 
 ## Library, guidance and catalog administration
 
-- Saved users can update application status, mark known documents ready, and set reminder dates. Download the calendar file and import it into a compatible calendar to receive alerts. This version does not send SMS or push notifications.
-- The guide links to official references. Browser voice recognition and read-aloud require language support on the device. Set server-side `OPENAI_API_KEY` and `OPENAI_MODEL` to enable optional generative answers for signed-in users. The guide can search its reference notes without these settings.
+- Users can update application status, review recent changes, keep private notes, record submission dates, mark known documents ready, and set reminder dates. Download the calendar file and import it into a compatible calendar to receive alerts. This version does not send SMS or push notifications.
+- The guide links to official references with verification dates. Browser voice recognition and read-aloud require language support on the device. Verified users can create, rename, and delete conversations. Gemini uses matched reference notes and up to three recent turns. The existing OpenAI settings remain a fallback if Gemini is unconfigured.
 - Set `ADMIN_ACCOUNT_ID` to the UUID of an existing administrator account. Its profile shows the catalog administration page. Only that account can change publication status, deadlines, and verification dates.
 
 ## Release dependencies

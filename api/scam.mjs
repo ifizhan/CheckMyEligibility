@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { isIP } from 'node:net';
 import model from '../ml/model.json' with { type: 'json' };
 import { phishingScore, urlFeatures } from '../ml/url-features.mjs';
+import { lookupReputation } from '../integrations/url-reputation.mjs';
 
 const official = new Set(['scholarships.gov.in', 'nsp.gov.in', 'ssp.postmatric.karnataka.gov.in']);
 const messageRules = [
@@ -66,14 +67,34 @@ app.disable('x-powered-by');
 app.use(helmet());
 app.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many checks. Try again in a minute.' } }));
 app.use(express.json({ limit: '32kb' }));
-app.post(['/api/scam', '/'], (req, res) => {
+app.get(['/api/scam', '/'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ reputationEnabled: Boolean(process.env.GOOGLE_SAFE_BROWSING_API_KEY) });
+});
+app.post(['/api/scam', '/'], async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const { kind, value } = req.body ?? {};
   if (!['url', 'message'].includes(kind) || typeof value !== 'string' || !value.trim() || value.length > (kind === 'url' ? 2048 : 6000)) {
     return res.status(400).json({ error: 'Enter a URL of up to 2,048 characters or a message of up to 6,000 characters.' });
   }
   try {
-    return res.json(analyze(kind, value));
+    const report = analyze(kind, value);
+    if (kind === 'url' && req.body.checkReputation === true) {
+      const { status } = await lookupReputation(value.trim());
+      if (status === 'matched') {
+        report.category = 'High Risk — Potential Scam';
+        report.warnings.push('Google Safe Browsing reported a possible threat for this site.');
+        report.explanation = 'Review the warning signs and avoid entering personal information on the site.';
+      }
+      const check = {
+        matched: 'Advisory provided by Google Safe Browsing.',
+        clear: 'Google Safe Browsing reported no known threat for the site address. The full link was not sent.',
+        skipped: 'External lookup was skipped because the link was private, contained extra URL data, or the service was disabled.',
+        unavailable: 'Google Safe Browsing was temporarily unavailable.'
+      }[status];
+      report.checks.push(check);
+    }
+    return res.json(report);
   } catch {
     return res.status(400).json({ error: 'Enter a complete HTTP or HTTPS URL.' });
   }

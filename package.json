@@ -6,20 +6,27 @@
     "dev": "node --env-file-if-exists=.env server.mjs",
     "db:check": "node --env-file-if-exists=.env db/setup.mjs",
     "db:init": "node --env-file-if-exists=.env db/setup.mjs --init",
+    "services:check": "node --env-file-if-exists=.env scripts/check-services.mjs",
     "build": "vite build",
     "test": "node --test"
   },
   "dependencies": {
     "@ionic/core": "^8.0.0",
+    "@napi-rs/canvas": "^1.2.1",
     "@neondatabase/serverless": "^1.2.2",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/kan": "^1.0.0",
     "express": "^5.0.0",
     "express-rate-limit": "^8.0.0",
     "helmet": "^8.0.0",
+    "jose": "^6.2.18",
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0",
+    "tldts": "^7.6.2",
     "undici": "^7.30.2",
     "vite": "^7.0.0"
   },
   "devDependencies": {
-    "csv-parse": "^7.0.3",
-    "tldts": "^7.6.2"
+    "csv-parse": "^7.0.3"
   }
 }

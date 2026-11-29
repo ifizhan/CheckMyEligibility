@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateEligibility } from '../src/eligibility.js';
+import { evaluateRules } from '../src/eligibility-rules.js';
+import { daadRules } from '../src/daad-eligibility.js';
 
 const qualifying = {
   board: 'yes', recent: 'yes', degree: 'yes', recognized: 'yes', income: 'yes', other: 'no'
 };
+
+test('DAAD screening distinguishes missing and unmet experience from matching criteria', () => {
+  const answers = { country: 'yes', degree: 'yes', results: 'yes' };
+  assert.equal(evaluateRules(daadRules.conditions, answers).status, 'missing');
+  assert.equal(evaluateRules(daadRules.conditions, { ...answers, experience: 'no' }).status, 'unmet');
+  assert.equal(evaluateRules(daadRules.conditions, { ...answers, experience: 'yes' }).status, 'met');
+});
 
 test('all fresh application rules must match for a positive pre-check', () => {
   assert.deepEqual(evaluateEligibility(qualifying), {

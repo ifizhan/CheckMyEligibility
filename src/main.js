@@ -7,6 +7,10 @@ import { bindCatalog, catalogSection } from './opportunities.js';
 import { bindYuva, yuvaSection } from './yuva-nidhi.js';
 import { bindGuide, guideSection } from './guide.js';
 import { adminSection, bindAdmin } from './admin.js';
+import { resolveScreen } from './navigation.js';
+import { bindVault, vaultScreen, vaultTitle } from './vault.js';
+import { profileCompletion } from './profile-fields.js';
+import { bindDaad, daadSection } from './daad-eligibility.js';
 
 defineCustomElements(window);
 const app = document.querySelector('#app');
@@ -41,12 +45,21 @@ let mode = 'url';
 let dark = localStorage.getItem('theme') === 'dark';
 let draft = '';
 let assessment;
+let reputationEnabled = false;
+let googleEnabled = false;
 let eligibilityAnswers = {};
 let hasEligibilityResult = false;
 let account = null;
 
 function updateAccount(next, route) {
+  if (!next) {
+    draft = '';
+    assessment = undefined;
+    eligibilityAnswers = {};
+    hasEligibilityResult = false;
+  }
   account = next;
+  if (route) route = resolveScreen(route, account);
   if (route && location.hash !== route) location.hash = route;
   else if (route) render();
 }
@@ -55,26 +68,33 @@ function render() {
   const t = copy[language];
   const e = eligibilityCopy[language];
   const a = accountWords(language);
-  const route = location.hash || (account ? '#home' : '#login');
+  const route = resolveScreen(location.hash, account);
   const library = route === '#library' && Boolean(account);
   const admin = route === '#admin' && account?.admin;
-  const accountRoute = ['#profile', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email'].includes(route.split('/')[0]) || route === '#library' && !account;
-  const screen = !account && ['#profile', '#library'].includes(route) ? '#login' : route;
+  const vault = route === '#docs';
+  const accountRoute = route.startsWith('#google-') || ['#profile', '#onboarding', '#verify-account', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email', '#privacy', '#terms'].includes(route.split('/')[0]);
+  const showNavigation = account?.email_verified_at && account.categories.length;
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   app.innerHTML = `
     <header><div class="header-inner">
       <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✓</span> Check My Eligibility</a>
-      <nav aria-label="Primary"><a href="#home">${t.home}</a><a href="#explore">${t.explore}</a><a href="#eligibility">${e.action}</a>${account ? `<a href="#library">${language === 'kn' ? 'ನನ್ನ ಸಂಗ್ರಹ' : 'My library'}</a>` : `<a href="#scam">${t.scam}</a>`}<a href="${account ? '#profile' : '#login'}">${account ? a.profile : a.signIn}</a></nav>
+      ${showNavigation ? `<nav aria-label="Primary"><a href="#home">${t.home}</a><a href="#explore">${t.explore}</a><a href="#eligibility">${e.action}</a><a href="#library">${language === 'kn' ? 'ನನ್ನ ಸಂಗ್ರಹ' : 'My library'}</a><a href="#profile">${a.profile}</a></nav>` : ''}
       <div class="preferences"><button id="language" aria-label="Switch language">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
       <button id="theme" aria-label="Toggle dark mode" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
     </div></header>
-    ${admin ? adminSection(language) : accountRoute ? accountScreen(language, screen) : library ? `<main>${catalogSection(language, true)}</main>` : `<main id="home">
+    ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true)}</main>` : `<main id="home">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy"><p id="greeting"></p><h1 id="hero-title">${e.title}</h1><p>${e.intro}</p>
           <div class="hero-actions"><a class="action" href="#eligibility">${e.action}</a><a href="#explore">${t.explore} →</a><a href="#scam">${t.scam} →</a><a href="#guide">${language === 'kn' ? 'ಅವಕಾಶಗಳ ಮಾರ್ಗದರ್ಶಿ' : 'Opportunity guide'} →</a></div>
         </div>
-        <aside class="checker"><span class="eyebrow">${e.fresh}</span><h2>${e.name}</h2><p>${e.documents}</p><a href="#eligibility">${e.action} →</a></aside>
+        <aside class="checker"><span class="eyebrow">${e.fresh}</span><h2>${e.name}</h2><p>${e.documents}</p>
+          <a href="#eligibility">${e.action} →</a>
+          <p><a href="#profile">${a.profile}</a> · <span id="profile-progress"></span></p><p><a href="#docs">${vaultTitle(language)} →</a></p></aside>
+      </section>
+      <section class="discovery" id="dashboard-summary" hidden aria-live="polite">
+        <h2>${language === 'kn' ? 'ನಿಮ್ಮ ಅರ್ಜಿ ಪ್ರಗತಿ' : 'Your application progress'}</h2>
+        <div class="sources" id="dashboard-metrics"></div>
       </section>
       <section id="explore" class="discovery">
         <h2>${t.discovery}</h2><p>${t.discoveryIntro}</p>
@@ -86,6 +106,7 @@ function render() {
       ${catalogSection(language)}
       ${eligibilitySection(language)}
       ${yuvaSection(language)}
+      ${daadSection(language)}
       ${guideSection(language)}
       <section id="scam" class="discovery" aria-labelledby="scam-title">
         <span class="eyebrow">${t.security}</span><h2 id="scam-title">${t.title}</h2><p>${t.intro}</p>
@@ -100,6 +121,8 @@ function render() {
               ? `<input id="value" type="url" maxlength="2048" required placeholder="${t.placeholder}" autocomplete="off" spellcheck="false">`
               : `<textarea id="value" maxlength="6000" rows="4" required placeholder="${t.messagePlaceholder}"></textarea>`}
             <ion-button id="analyze" type="submit" expand="block">${mode === 'url' ? t.analyze : t.analyzeMessage}</ion-button>
+            ${mode === 'url' && reputationEnabled ? `<label class="inline-check"><input id="reputation-opt-in" type="checkbox">
+            ${language === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸವನ್ನು Google Safe Browsing ಮೂಲಕ ಪರಿಶೀಲಿಸಿ' : 'Also check the site address with Google Safe Browsing'}</label>` : ''}
           </form>
           <p class="privacy">${t.privacy}</p>
         </div>
@@ -120,6 +143,10 @@ function render() {
     bindAdmin(language);
     return;
   }
+  if (vault) {
+    bindVault(language);
+    return;
+  }
   if (route === '#profile' && account?.admin) {
     const link = document.createElement('a');
     link.href = '#admin';
@@ -127,14 +154,17 @@ function render() {
     document.querySelector('.profile-page article').append(link);
   }
   if (accountRoute) {
-    bindAccountScreen(language, screen, account, updateAccount);
+    bindAccountScreen(language, route, account, updateAccount);
     return;
   }
   bindCatalog(language, account, library);
   if (library) return;
   bindYuva(language);
+  bindDaad(language);
   bindGuide(language, account);
   if (account) document.querySelector('#greeting').textContent = language === 'kn' ? `ನಮಸ್ಕಾರ, ${account.name}` : `Welcome, ${account.name}`;
+  const complete = profileCompletion(account);
+  document.querySelector('#profile-progress').textContent = language === 'kn' ? `${complete}% ಪೂರ್ಣ` : `${complete}% complete`;
   const field = document.querySelector('#value');
   field.value = draft;
   field.addEventListener('input', () => { draft = field.value; });
@@ -213,7 +243,7 @@ async function submit(event) {
     const response = await fetch('/api/scam', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: mode, value: draft })
+      body: JSON.stringify({ kind: mode, value: draft, checkReputation: Boolean(document.querySelector('#reputation-opt-in')?.checked) })
     });
     const data = await response.json();
     if (currentForm.isConnected) assessment = response.ok ? data : { error: data.error || t.error };
@@ -235,10 +265,11 @@ window.addEventListener('hashchange', () => {
   else window.scrollTo(0, 0);
 });
 
-render();
-accountRequest().then(saved => {
-  if (!saved || account) return;
-  account = saved;
-  if (['#login', '#register'].includes(location.hash)) updateAccount(saved, '#home');
-  else render();
-}).catch(() => {});
+app.innerHTML = '<main class="profile-page"><h1>Check My Eligibility</h1><p role="status">Checking your session…</p></main>';
+Promise.all([
+  accountRequest().then(saved => { account = saved; }).catch(() => {}),
+  fetch('/api/account?view=google-config', { signal: AbortSignal.timeout(3000) }).then(response => response.json())
+    .then(data => { googleEnabled = data.enabled === true; }).catch(() => {}),
+  fetch('/api/scam', { signal: AbortSignal.timeout(3000) }).then(response => response.json())
+    .then(data => { reputationEnabled = data.reputationEnabled === true; }).catch(() => {})
+]).finally(render);

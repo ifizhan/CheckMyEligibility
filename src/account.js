@@ -1,6 +1,16 @@
+import { profileFields } from './profile-fields.js';
+
 const words = {
   en: {
-    signIn: 'Sign in', register: 'Create an account', profile: 'My profile', guest: 'Continue as guest',
+    signIn: 'Sign in', register: 'Create an account', profile: 'My profile', setup: 'Set up your profile', continue: 'Continue',
+    remember: 'Remember me', consent: 'I agree to the terms and have read the privacy notice.', privacy: 'Privacy notice', terms: 'Terms of use',
+    google: 'Continue with Google', googleError: 'Google sign-in could not be completed. Please try again.',
+    googleExisting: 'This email already has an account. Sign in with its existing password.',
+    googleRegisterFirst: 'Create an account with Google first.',
+    googleLink: 'Link your Google account', googleDelete: 'Delete account with Google', googleConfirmDelete: 'Permanently delete this account and its saved data?',
+    verifyFirst: 'Verify your email to finish setting up your account.', chooseCategory: 'Choose at least one category.',
+    privacyBody: 'We store your account email, profile and saved activity so you can use your account across devices. Resend delivers account emails. Delete your account from your profile. Never share banking details or passwords in forms outside sign-in and account settings.',
+    termsBody: 'This independent project helps you find opportunities and check published criteria. Confirm rules and deadlines with the official provider before applying. Providers decide awards and benefits.',
     name: 'Full name', email: 'Email address', password: 'Password', confirm: 'Confirm password',
     show: 'Show password', hide: 'Hide password', tagline: 'Find support for your next step.',
     description: 'Explore scholarships and Karnataka government schemes, check requirements, and keep your profile in one place.',
@@ -13,16 +23,25 @@ const words = {
     recoverySent: 'If this email belongs to a verified account, a reset link may arrive shortly.',
     email_unavailable: 'Email delivery is not configured yet.', bad_email_link: 'This link is invalid or has expired.',
     resetDone: 'Password updated. You can now sign in.',
+    documents_remaining: 'Delete your files from My documents before deleting your account.',
     busy: 'Please wait…', unavailable: 'The account service is unavailable. Try again.',
     api_missing: 'This preview is missing the account API. Open the address printed by npm run dev.',
     invalid_request: 'Check the form fields and try again.', invalid_registration: 'Enter your name and matching passwords of at least 12 characters.',
     invalid_credentials: 'Check your sign-in details or password and try again.',
     registration_failed: 'Unable to create the account with those details. Try signing in.',
     try_later: 'Too many requests. Try again later.', sign_in_required: 'Sign in to continue.',
-    categories: ['Student', 'Farmer', 'Woman', 'Senior citizen', 'Person with disability', 'Entrepreneur', 'Unemployed', 'General citizen']
+    categories: ['Student', 'Farmer', 'Woman', 'Senior citizen', 'Person with disability', 'Entrepreneur', 'Unemployed', 'Low-income household', 'General citizen']
   },
   kn: {
-    signIn: 'ಲಾಗಿನ್ ಮಾಡಿ', register: 'ಖಾತೆ ತೆರೆಯಿರಿ', profile: 'ನನ್ನ ಪ್ರೊಫೈಲ್', guest: 'ಅತಿಥಿಯಾಗಿ ಮುಂದುವರಿಯಿರಿ',
+    signIn: 'ಲಾಗಿನ್ ಮಾಡಿ', register: 'ಖಾತೆ ತೆರೆಯಿರಿ', profile: 'ನನ್ನ ಪ್ರೊಫೈಲ್', setup: 'ಪ್ರೊಫೈಲ್ ಸಿದ್ಧಪಡಿಸಿ', continue: 'ಮುಂದುವರಿಯಿರಿ',
+    remember: 'ನನ್ನನ್ನು ನೆನಪಿಡಿ', consent: 'ನಾನು ಬಳಕೆಯ ನಿಯಮಗಳಿಗೆ ಒಪ್ಪುತ್ತೇನೆ ಮತ್ತು ಗೌಪ್ಯತಾ ಸೂಚನೆಯನ್ನು ಓದಿದ್ದೇನೆ.', privacy: 'ಗೌಪ್ಯತಾ ಸೂಚನೆ', terms: 'ಬಳಕೆಯ ನಿಯಮಗಳು',
+    google: 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ', googleError: 'Google ಲಾಗಿನ್ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    googleExisting: 'ಈ ಇಮೇಲ್‌ಗೆ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಅದರ ಗುಪ್ತಪದ ಬಳಸಿ ಲಾಗಿನ್ ಮಾಡಿ.',
+    googleRegisterFirst: 'ಮೊದಲು Google ಮೂಲಕ ಖಾತೆ ತೆರೆಯಿರಿ.',
+    googleLink: 'Google ಖಾತೆಯನ್ನು ಸಂಪರ್ಕಿಸಿ', googleDelete: 'Google ಮೂಲಕ ಖಾತೆ ಅಳಿಸಿ', googleConfirmDelete: 'ಈ ಖಾತೆ ಮತ್ತು ಉಳಿಸಿದ ಡೇಟಾವನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೇ?',
+    verifyFirst: 'ಖಾತೆಯ ಸೆಟಪ್ ಮುಗಿಸಲು ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ.', chooseCategory: 'ಕನಿಷ್ಠ ಒಂದು ವರ್ಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.',
+    privacyBody: 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ವಿವಿಧ ಸಾಧನಗಳಲ್ಲಿ ಬಳಸಲು ಇಮೇಲ್, ಪ್ರೊಫೈಲ್ ಮತ್ತು ಉಳಿಸಿದ ಚಟುವಟಿಕೆಯನ್ನು ಸಂಗ್ರಹಿಸುತ್ತೇವೆ. Resend ಖಾತೆಯ ಇಮೇಲ್‌ಗಳನ್ನು ತಲುಪಿಸುತ್ತದೆ. ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ಖಾತೆ ಅಳಿಸಬಹುದು. ಬ್ಯಾಂಕಿಂಗ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.',
+    termsBody: 'ಈ ಸ್ವತಂತ್ರ ಯೋಜನೆ ಅವಕಾಶಗಳನ್ನು ಮತ್ತು ಪ್ರಕಟಿತ ಅರ್ಹತಾ ನಿಯಮಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಅಧಿಕೃತ ಮೂಲದಲ್ಲಿ ನಿಯಮಗಳು ಮತ್ತು ದಿನಾಂಕಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
     name: 'ಪೂರ್ಣ ಹೆಸರು', email: 'ಇಮೇಲ್ ವಿಳಾಸ', password: 'ಗುಪ್ತಪದ', confirm: 'ಗುಪ್ತಪದವನ್ನು ದೃಢೀಕರಿಸಿ',
     show: 'ಗುಪ್ತಪದ ತೋರಿಸಿ', hide: 'ಗುಪ್ತಪದ ಮರೆಮಾಡಿ', tagline: 'ನಿಮ್ಮ ಮುಂದಿನ ಹೆಜ್ಜೆಗೆ ನೆರವು ಹುಡುಕಿ.',
     description: 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಕರ್ನಾಟಕದ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ, ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ನಿರ್ವಹಿಸಿ.',
@@ -35,16 +54,17 @@ const words = {
     recoverySent: 'ಈ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿದ ಖಾತೆಗೆ ಸೇರಿದ್ದರೆ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಬರಬಹುದು.',
     email_unavailable: 'ಇಮೇಲ್ ಸೇವೆಯನ್ನು ಇನ್ನೂ ಹೊಂದಿಸಲಾಗಿಲ್ಲ.', bad_email_link: 'ಈ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
     resetDone: 'ಗುಪ್ತಪದ ಬದಲಾಗಿದೆ. ಈಗ ಲಾಗಿನ್ ಮಾಡಬಹುದು.',
+    documents_remaining: 'ಖಾತೆಯನ್ನು ಅಳಿಸುವ ಮೊದಲು ನನ್ನ ದಾಖಲೆಗಳಿಂದ ನಿಮ್ಮ ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಿ.',
     busy: 'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…', unavailable: 'ಖಾತೆ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     api_missing: 'ಈ ಪೂರ್ವವೀಕ್ಷಣೆಯಲ್ಲಿ ಖಾತೆ ಸೇವೆ ಇಲ್ಲ. npm run dev ತೋರಿಸುವ ವಿಳಾಸವನ್ನು ತೆರೆಯಿರಿ.',
     invalid_request: 'ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', invalid_registration: 'ಹೆಸರು ಮತ್ತು ಹೊಂದಾಣಿಕೆಯಾಗುವ ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದಗಳನ್ನು ನಮೂದಿಸಿ.',
     invalid_credentials: 'ಇಮೇಲ್ ಅಥವಾ ಗುಪ್ತಪದ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     registration_failed: 'ಖಾತೆ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಲಾಗಿನ್ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿ.',
     try_later: 'ಹಲವು ವಿನಂತಿಗಳು ಬಂದಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.', sign_in_required: 'ಮುಂದುವರಿಯಲು ಲಾಗಿನ್ ಮಾಡಿ.',
-    categories: ['ವಿದ್ಯಾರ್ಥಿ', 'ರೈತ', 'ಮಹಿಳೆ', 'ಹಿರಿಯ ನಾಗರಿಕ', 'ಅಂಗವೈಕಲ್ಯ ಹೊಂದಿರುವವರು', 'ಉದ್ಯಮಿ', 'ನಿರುದ್ಯೋಗಿ', 'ಸಾಮಾನ್ಯ ನಾಗರಿಕ']
+    categories: ['ವಿದ್ಯಾರ್ಥಿ', 'ರೈತ', 'ಮಹಿಳೆ', 'ಹಿರಿಯ ನಾಗರಿಕ', 'ಅಂಗವೈಕಲ್ಯ ಹೊಂದಿರುವವರು', 'ಉದ್ಯಮಿ', 'ನಿರುದ್ಯೋಗಿ', 'ಕಡಿಮೆ ಆದಾಯದ ಕುಟುಂಬ', 'ಸಾಮಾನ್ಯ ನಾಗರಿಕ']
   }
 };
-const categories = ['student', 'farmer', 'woman', 'senior', 'disability', 'entrepreneur', 'unemployed', 'citizen'];
+const categories = ['student', 'farmer', 'woman', 'senior', 'disability', 'entrepreneur', 'unemployed', 'low-income', 'citizen'];
 
 export const accountWords = language => words[language];
 
@@ -66,9 +86,18 @@ export async function accountRequest(method, body) {
   return (await accountResponse(method, body)).account;
 }
 
-export function accountScreen(language, route) {
+export function accountScreen(language, route, googleEnabled, account) {
   const t = words[language];
   const action = route.split('/')[0];
+  if (route.startsWith('#google-')) {
+    const message = route === '#google-existing-account' ? t.googleExisting : route === '#google-register-first' ? t.googleRegisterFirst : t.googleError;
+    const next = route === '#google-register-first' ? '#register' : '#login';
+    return `<main class="profile-page"><article><h1>${t.google}</h1><p>${message}</p><a href="${next}">${t.continue}</a></article></main>`;
+  }
+  if (route === '#privacy' || route === '#terms') {
+    const privacy = route === '#privacy';
+    return `<main class="profile-page"><article><h1>${privacy ? t.privacy : t.terms}</h1><p>${privacy ? t.privacyBody : t.termsBody}</p><a href="#login">${t.continue}</a></article></main>`;
+  }
   if (['#forgot-password', '#reset-password', '#verify-email'].includes(action)) {
     const reset = action === '#reset-password';
     const verify = action === '#verify-email';
@@ -77,13 +106,15 @@ export function accountScreen(language, route) {
       ${verify ? '' : reset ? `<div class="account-field"><label for="new-password">${t.password}</label><input id="new-password" name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></div>
       <div class="account-field"><label for="confirm-password">${t.confirm}</label><input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></div>`
         : `<div class="account-field"><label for="recovery-email">${t.email}</label><input id="recovery-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>`}
-      <button class="action" type="submit">${title}</button></form><p id="account-status" role="status"></p><a href="#login">${t.signIn}</a></article></main>`;
+      <button class="action" type="submit">${title}</button></form><p id="account-status" role="status"></p><a href="${verify ? '#home' : '#login'}">${verify ? t.continue : t.signIn}</a></article></main>`;
   }
-  if (route === '#profile') {
+  if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
+    const verify = route === '#verify-account';
     return `<main class="profile-page"><article>
-      <h1>${t.profile}</h1><p id="account-email"></p>
+      <h1>${verify ? t.verify : route === '#onboarding' ? t.setup : t.profile}</h1><p id="account-email"></p>
+      ${verify ? `<p>${t.verifyFirst}</p>` : ''}
       <form id="email-verification-form"><button class="secondary-action" type="submit">${t.sendVerification}</button></form>
-      <form id="profile-form">
+      ${verify ? '' : `<form id="profile-form">
         <div class="account-field"><label for="name">${t.name}</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
         <fieldset><legend>${t.preferences}</legend><div class="category-grid">${categories.map((key, index) =>
           `<label><input type="checkbox" name="categories" value="${key}"> ${t.categories[index]}</label>`).join('')}</div></fieldset>
@@ -91,19 +122,22 @@ export function accountScreen(language, route) {
           <div><label for="state">${t.state}</label><input id="state" name="state" maxlength="80"></div>
           <div><label for="district">${t.district}</label><input id="district" name="district" maxlength="80"></div>
         </div>
+        <div class="questions" id="dynamic-profile"></div>
         <button class="action" type="submit">${t.save}</button>
-      </form>
+      </form>`}
       <p id="account-status" role="status"></p>
       <button class="secondary-action" id="logout" type="button">${t.logout}</button>
+      ${googleEnabled && !verify && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
       <details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
         <form id="delete-form"><label for="remove-password">${t.password}</label><input id="remove-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
         <button type="submit" class="secondary-action">${t.remove}</button></form>
+        ${googleEnabled && account.google_linked ? `<button class="secondary-action" id="google-delete" type="button">${t.googleDelete}</button>` : ''}
       </details>
     </article></main>`;
   }
   const register = route === '#register';
   return `<main class="auth-page"><section class="auth-intro">
-    <h1>${t.tagline}</h1><p>${t.description}</p><a href="#home">${t.guest} →</a>
+    <h1>${t.tagline}</h1><p>${t.description}</p>
   </section><article class="auth-card"><h2>${register ? t.register : t.signIn}</h2>
     <p>${register ? t.createDescription : t.formDescription}</p>
     <form id="auth-form">
@@ -112,15 +146,19 @@ export function accountScreen(language, route) {
       <div class="account-field"><label for="password">${t.password}</label><input id="password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" ${register ? 'minlength="12"' : ''} maxlength="128" required></div>
       ${register ? `<div class="account-field"><label for="confirm">${t.confirm}</label><input id="confirm" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>` : ''}
       <button class="secondary-action" type="button" id="toggle-password" aria-pressed="false">${t.show}</button>
+      ${register ? `<label class="inline-check"><input type="checkbox" name="consent" required> ${t.consent}</label>`
+        : `<label class="inline-check"><input type="checkbox" name="remember"> ${t.remember}</label>`}
       <button class="action account-submit" type="submit">${register ? t.register : t.signIn}</button>
+      ${googleEnabled ? `<button class="secondary-action account-submit" id="google-sign-in" type="button">${t.google}</button>` : ''}
       <p id="account-status" role="status"></p>
     </form>
     <div class="source-links"><a href="${register ? '#login' : '#register'}">${register ? t.signIn : t.register}</a>
-    ${register ? '' : `<a href="#forgot-password">${t.forgot}</a>`}</div>
+    ${register ? '' : `<a href="#forgot-password">${t.forgot}</a>`}<a href="#privacy">${t.privacy}</a><a href="#terms">${t.terms}</a></div>
   </article></main>`;
 }
 
 export function bindAccountScreen(language, route, account, update) {
+  if (route === '#privacy' || route === '#terms' || route.startsWith('#google-')) return;
   const t = words[language];
   const status = document.querySelector('#account-status');
   function bind(form, perform) {
@@ -149,7 +187,7 @@ export function bindAccountScreen(language, route, account, update) {
       status.textContent = action === 'verify-email' ? t.verified : action === 'reset-password' ? t.resetDone : t.recoverySent;
       emailForm.hidden = true;
     });
-  } else if (route === '#profile') {
+  } else if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
     document.querySelector('#account-email').textContent = account.email;
     const verification = document.querySelector('#email-verification-form');
     if (account.email_verified_at) {
@@ -162,16 +200,57 @@ export function bindAccountScreen(language, route, account, update) {
       });
     }
     const form = document.querySelector('#profile-form');
-    for (const key of ['name', 'state', 'district']) form.elements.namedItem(key).value = account[key];
-    for (const option of form.querySelectorAll('[type=checkbox]')) option.checked = account.categories.includes(option.value);
-    bind(form, async data => {
-      const profile = { ...Object.fromEntries(data), categories: data.getAll('categories') };
-      update(await accountRequest('PUT', profile));
-      status.textContent = t.saved;
-    });
+    if (form) {
+      for (const key of ['name', 'state', 'district']) form.elements.namedItem(key).value = account[key];
+      for (const option of form.querySelectorAll('[type=checkbox]')) option.checked = account.categories.includes(option.value);
+      const container = form.querySelector('#dynamic-profile');
+      const draft = { ...account.details };
+      function showCategoryFields() {
+        for (const field of container.querySelectorAll('input')) draft[field.name] = field.value;
+        container.replaceChildren();
+        for (const field of profileFields(new FormData(form).getAll('categories'), language)) {
+          const label = document.createElement('label');
+          const input = document.createElement('input');
+          label.textContent = field.label;
+          input.name = field.key;
+          input.maxLength = field.max;
+          input.value = draft[field.key] ?? '';
+          label.append(input);
+          container.append(label);
+        }
+      }
+      for (const option of form.querySelectorAll('[type=checkbox]')) option.onchange = showCategoryFields;
+      showCategoryFields();
+      bind(form, async data => {
+        const categories = data.getAll('categories');
+        if (!categories.length) {
+          status.textContent = t.chooseCategory;
+          return;
+        }
+        const details = Object.fromEntries([...container.querySelectorAll('input')].map(field => [field.name, field.value]));
+        const profile = { name: data.get('name'), state: data.get('state'), district: data.get('district'), categories, details };
+        update(await accountRequest('PUT', profile), route === '#onboarding' ? '#home' : undefined);
+        status.textContent = t.saved;
+      });
+    }
     bind(document.querySelector('#delete-form'), async data => {
       update(await accountRequest('POST', { action: 'delete', password: data.get('password') }), '#login');
     });
+    for (const intent of ['link', 'delete']) {
+      const button = document.querySelector('#google-' + intent);
+      if (!button) continue;
+      button.onclick = async () => {
+        if (intent === 'delete' && !window.confirm(t.googleConfirmDelete)) return;
+        button.disabled = true;
+        try {
+          const { url } = await accountResponse('POST', { action: 'google-manage', intent });
+          location.assign(url);
+        } catch {
+          status.textContent = t.googleError;
+          button.disabled = false;
+        }
+      };
+    }
     document.querySelector('#logout').onclick = async () => {
       try {
         update(await accountRequest('POST', { action: 'logout' }), '#login');
@@ -181,6 +260,13 @@ export function bindAccountScreen(language, route, account, update) {
     };
   } else {
     const form = document.querySelector('#auth-form');
+    const google = document.querySelector('#google-sign-in');
+    if (google) google.onclick = () => {
+      const register = route === '#register';
+      const consent = form.elements.namedItem('consent');
+      if (register && !consent.reportValidity()) return;
+      location.href = '/api/account?view=google-start&intent=' + (register ? 'register&consent=1' : 'login');
+    };
     const toggle = document.querySelector('#toggle-password');
     toggle.onclick = () => {
       const visible = toggle.getAttribute('aria-pressed') === 'true';
@@ -190,8 +276,9 @@ export function bindAccountScreen(language, route, account, update) {
     };
     bind(form, async data => {
       const register = route === '#register';
-      const next = await accountRequest('POST', { ...Object.fromEntries(data), action: register ? 'register' : 'login' });
-      update(next, register ? '#profile' : '#home');
+      const next = await accountRequest('POST', { ...Object.fromEntries(data), consent: data.has('consent'),
+        remember: data.has('remember'), action: register ? 'register' : 'login' });
+      update(next, '#home');
     });
   }
 }

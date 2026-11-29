@@ -67,6 +67,8 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .auth-intro p { max-width: 34ch; line-height: 1.65; color: var(--muted); }
 .auth-intro a { margin-top: 10px; }
 .account-field { margin-bottom: 14px; }
+.inline-check { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.inline-check input { width: 18px; min-height: 18px; }
 .account-submit { display: flex; justify-content: center; width: 100%; margin-top: 14px; }
 .secondary-action { min-height: 44px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); padding: 8px 12px; cursor: pointer; }
 .profile-page { max-width: 790px; }
@@ -84,7 +86,17 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .catalog-filters select, #catalog-results select { padding: 8px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .catalog-category { margin-top: 0; font-size: .9rem; font-weight: 600; }
 #catalog-results fieldset { margin: 14px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+#catalog-results details { margin-top: 14px; }
+#catalog-results details form { margin: 12px 0; }
 #library-calendar { margin-top: 24px; }
 #library-calendar li { margin-block: 8px; }
 #admin-catalog article { margin: 14px 0; }
 #admin-catalog input[type=checkbox] { width: auto; min-height: auto; }
+.dashboard-number { margin: 8px 0; font-size: 1.75rem; font-weight: 700; }
+#guide-history article { margin: 12px 0; }
+.vault-list article { margin: 14px 0; }
+.vault-list details { margin-top: 12px; }
+.vault-list img { display: block; max-width: 100%; height: auto; margin-top: 16px; }
+.vault-list img[hidden] { display: none; }
+#docs form select { width: 100%; min-height: 44px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+@media (min-width: 760px) { #dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

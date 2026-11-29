@@ -1,3 +1,5 @@
+import { evaluateRules } from './eligibility-rules.js';
+
 export const guidelines = 'https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/PM_USP_CSSS_guidelines_updated.pdf';
 export const faq = 'https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/FAQs_PM_USP2526.pdf';
 
@@ -11,11 +13,7 @@ const checks = [
 ];
 
 export function evaluateEligibility(answers) {
-  const outcomes = checks.map(([key, expected]) => {
-    const answer = answers[key];
-    return answer !== 'yes' && answer !== 'no' ? 'missing' : answer === expected ? 'met' : 'unmet';
-  });
-  return { outcomes, status: outcomes.includes('unmet') ? 'unmet' : outcomes.includes('missing') ? 'missing' : 'met' };
+  return evaluateRules(checks, answers);
 }
 
 export const eligibilityCopy = {

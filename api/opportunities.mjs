@@ -8,7 +8,7 @@ app.get(['/api/opportunities', '/'], async (req, res) => {
   try {
     const sql = connectDatabase();
     const opportunities = await sql`
-      SELECT slug, kind, title, provider, summary, source_url,
+      SELECT slug, kind, title, provider, summary, source_url, international,
              last_verified_on::text, deadline::text
       FROM public.opportunities
       WHERE published AND last_verified_on <= CURRENT_DATE
