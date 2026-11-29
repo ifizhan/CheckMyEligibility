@@ -4,25 +4,29 @@ import { applicationStatuses } from './application-status.js';
 
 const copy = {
   en: { catalog: 'Opportunity catalog', library: 'My library', search: 'Search by name or provider', all: 'All opportunities',
-    scholarship: 'Scholarships', scheme: 'Karnataka schemes', loading: 'Loading opportunities…', none: 'No opportunities to show.',
+    scholarship: 'Scholarships', scheme: 'Government schemes available in Karnataka', loading: 'Loading opportunities…', none: 'No opportunities to show.',
     error: 'Unable to load opportunities. Try again.', retry: 'Retry', source: 'Official source',
-    checked: 'Last verified', deadline: 'Deadline', save: 'Save to library', saved: 'Saved', remove: 'Remove',
+    checked: 'Last verified', deadline: 'Deadline', cycleClosed: 'Applications closed for this cycle', deadlineHistory: 'Deadline changes', dateUnavailable: 'No published date', save: 'Save to library', saved: 'Saved', remove: 'Remove',
     signIn: 'Sign in to save opportunities', eligibility: 'Check eligibility', status: 'Application status',
     checklist: 'Document checklist', notes: 'Private notes', submittedOn: 'Submission date', saveNotes: 'Save application details',
     history: 'Status history',
-    calendar: 'Deadline calendar', reminder: 'Reminder date', exportCalendar: 'Download calendar events',
+    compare: 'Compare opportunities', addComparison: 'Add to comparison', removeComparison: 'Remove from comparison', compareLimit: 'Select up to three opportunities.', details: 'Details', provider: 'Provider', unavailable: 'See the official source',
+    readReminders: 'Read reminders aloud', stopReading: 'Stop reading', reminderSchedule: 'Upcoming in-app reminders', fiveDays: 'Five days before deadline', twoDays: 'Two days before deadline', personalReminder: 'Personal reminder',
+    radar: 'Scholarship Radar', radarDescription: 'Recently verified opportunities and deadline changes.', calendar: 'Deadline calendar', prev: 'Previous month', next: 'Next month', today: 'This month', monthEmpty: 'No events this month.', reminder: 'Reminder date', exportCalendar: 'Download calendar events',
     noDates: 'No deadlines or reminders saved.', recommended: 'Matches a category in your profile',
     international: 'International scholarships', sort: 'Sort results', newest: 'Recently verified', soonest: 'Soonest deadline',
     alphabetical: 'Name A–Z', courses: 'Official courses and deadlines', noDeadline: 'Check the official source for dates',
     savedCount: 'Saved opportunities', submittedCount: 'Submitted applications', upcomingCount: 'Upcoming saved deadlines', view: 'Open library' },
   kn: { catalog: 'ಅವಕಾಶಗಳ ಪಟ್ಟಿ', library: 'ನನ್ನ ಸಂಗ್ರಹ', search: 'ಹೆಸರು ಅಥವಾ ಸಂಸ್ಥೆಯಿಂದ ಹುಡುಕಿ', all: 'ಎಲ್ಲ ಅವಕಾಶಗಳು',
-    scholarship: 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು', scheme: 'ಕರ್ನಾಟಕ ಯೋಜನೆಗಳು', loading: 'ಅವಕಾಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…', none: 'ತೋರಿಸಲು ಅವಕಾಶಗಳಿಲ್ಲ.',
+    scholarship: 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು', scheme: 'ಕರ್ನಾಟಕದಲ್ಲಿ ಲಭ್ಯವಿರುವ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು', loading: 'ಅವಕಾಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…', none: 'ತೋರಿಸಲು ಅವಕಾಶಗಳಿಲ್ಲ.',
     error: 'ಅವಕಾಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', retry: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', source: 'ಅಧಿಕೃತ ಮೂಲ',
-    checked: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ', deadline: 'ಕೊನೆಯ ದಿನಾಂಕ', save: 'ಸಂಗ್ರಹಕ್ಕೆ ಸೇರಿಸಿ', saved: 'ಉಳಿಸಲಾಗಿದೆ', remove: 'ತೆಗೆದುಹಾಕಿ',
+    checked: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ', deadline: 'ಕೊನೆಯ ದಿನಾಂಕ', cycleClosed: 'ಈ ಅವಧಿಗೆ ಅರ್ಜಿಗಳು ಮುಕ್ತಾಯಗೊಂಡಿವೆ', deadlineHistory: 'ಕೊನೆಯ ದಿನಾಂಕದ ಬದಲಾವಣೆಗಳು', dateUnavailable: 'ಪ್ರಕಟಿತ ದಿನಾಂಕ ಇಲ್ಲ', save: 'ಸಂಗ್ರಹಕ್ಕೆ ಸೇರಿಸಿ', saved: 'ಉಳಿಸಲಾಗಿದೆ', remove: 'ತೆಗೆದುಹಾಕಿ',
     signIn: 'ಅವಕಾಶಗಳನ್ನು ಉಳಿಸಲು ಲಾಗಿನ್ ಮಾಡಿ', eligibility: 'ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ', status: 'ಅರ್ಜಿಯ ಸ್ಥಿತಿ',
     checklist: 'ದಾಖಲೆಗಳ ಪಟ್ಟಿ', notes: 'ಖಾಸಗಿ ಟಿಪ್ಪಣಿಗಳು', submittedOn: 'ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ದಿನಾಂಕ', saveNotes: 'ಅರ್ಜಿ ವಿವರಗಳನ್ನು ಉಳಿಸಿ',
     history: 'ಸ್ಥಿತಿ ಇತಿಹಾಸ',
-    calendar: 'ಕೊನೆಯ ದಿನಾಂಕಗಳ ಕ್ಯಾಲೆಂಡರ್', reminder: 'ಜ್ಞಾಪನೆ ದಿನಾಂಕ', exportCalendar: 'ಕ್ಯಾಲೆಂಡರ್ ಘಟನೆಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ',
+    compare: 'ಅವಕಾಶಗಳನ್ನು ಹೋಲಿಸಿ', addComparison: 'ಹೋಲಿಕೆಗೆ ಸೇರಿಸಿ', removeComparison: 'ಹೋಲಿಕೆಯಿಂದ ತೆಗೆಯಿರಿ', compareLimit: 'ಮೂರು ಅವಕಾಶಗಳವರೆಗೆ ಆಯ್ಕೆ ಮಾಡಿ.', details: 'ವಿವರಗಳು', provider: 'ಒದಗಿಸುವ ಸಂಸ್ಥೆ', unavailable: 'ಅಧಿಕೃತ ಮೂಲವನ್ನು ನೋಡಿ',
+    readReminders: 'ಜ್ಞಾಪನೆಗಳನ್ನು ಓದಿ', stopReading: 'ಓದುವುದನ್ನು ನಿಲ್ಲಿಸಿ', reminderSchedule: 'ಮುಂಬರುವ ಆ್ಯಪ್ ಜ್ಞಾಪನೆಗಳು', fiveDays: 'ಕೊನೆಯ ದಿನಾಂಕಕ್ಕೆ ಐದು ದಿನ ಮೊದಲು', twoDays: 'ಕೊನೆಯ ದಿನಾಂಕಕ್ಕೆ ಎರಡು ದಿನ ಮೊದಲು', personalReminder: 'ವೈಯಕ್ತಿಕ ಜ್ಞಾಪನೆ',
+    radar: 'ವಿದ್ಯಾರ್ಥಿವೇತನ ರೇಡಾರ್', radarDescription: 'ಇತ್ತೀಚೆಗೆ ಪರಿಶೀಲಿಸಿದ ಅವಕಾಶಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕದ ಬದಲಾವಣೆಗಳು.', calendar: 'ಕೊನೆಯ ದಿನಾಂಕಗಳ ಕ್ಯಾಲೆಂಡರ್', prev: 'ಹಿಂದಿನ ತಿಂಗಳು', next: 'ಮುಂದಿನ ತಿಂಗಳು', today: 'ಈ ತಿಂಗಳು', monthEmpty: 'ಈ ತಿಂಗಳಲ್ಲಿ ಯಾವುದೇ ಘಟನೆಗಳಿಲ್ಲ.', reminder: 'ಜ್ಞಾಪನೆ ದಿನಾಂಕ', exportCalendar: 'ಕ್ಯಾಲೆಂಡರ್ ಘಟನೆಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ',
     noDates: 'ಉಳಿಸಿದ ಕೊನೆಯ ದಿನಾಂಕಗಳು ಅಥವಾ ಜ್ಞಾಪನೆಗಳಿಲ್ಲ.', recommended: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ನ ಒಂದು ವರ್ಗಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ',
     international: 'ಅಂತರರಾಷ್ಟ್ರೀಯ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು', sort: 'ಫಲಿತಾಂಶಗಳ ಕ್ರಮ', newest: 'ಇತ್ತೀಚೆಗೆ ಪರಿಶೀಲಿಸಿದವು',
     soonest: 'ಹತ್ತಿರದ ಕೊನೆಯ ದಿನಾಂಕ', alphabetical: 'ಹೆಸರಿನ ಕ್ರಮ', courses: 'ಅಧಿಕೃತ ಕೋರ್ಸ್‌ಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕಗಳು',
@@ -46,7 +50,10 @@ export function catalogSection(language, library = false) {
     </div>
     <p id="catalog-status" role="status"></p>
     <div id="catalog-results" class="sources"></div>
-    ${library ? '<div id="library-calendar"></div>' : ''}
+    ${library ? '' : '<section id="catalog-radar"></section>'}
+    <section id="catalog-comparison" hidden></section>
+    <div id="library-calendar"></div>
+    ${library ? '<section id="library-reminders"></section>' : ''}
   </section>`;
 }
 
@@ -84,7 +91,10 @@ export function bindCatalog(language, account, library = false) {
   const metrics = document.querySelector('#dashboard-metrics');
   let entries = [];
   let records = [];
+  const currentMonth = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(0, 7);
+  let month = new Date(currentMonth + '-01T00:00:00Z');
   const noteDrafts = new Map();
+  const comparison = new Set();
   const statusLabel = value => applicationStatuses[value]?.[language === 'kn' ? 1 : 0] ?? value;
   const accountUrl = '/api/account';
   function add(parent, tag, label) {
@@ -102,7 +112,7 @@ export function bindCatalog(language, account, library = false) {
     output.replaceChildren();
     const query = search.value.trim().toLowerCase();
     const visible = records.filter(record => (!kind.value || (kind.value === 'international' ? record.international : record.kind === kind.value)) &&
-      [record.title, record.provider, record.summary].some(value => value.toLowerCase().includes(query)));
+      [record.title, record.provider, record.summary, record.summary_kn].some(value => value?.toLowerCase().includes(query)));
     visible.sort((a, b) => {
       if (sort.value === 'soonest') return (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31');
       if (sort.value === 'name') return a.title.localeCompare(b.title, language);
@@ -112,12 +122,25 @@ export function bindCatalog(language, account, library = false) {
     for (const record of visible) {
       const card = add(output, 'article', '');
       add(card, 'p', record.international ? t.international : record.kind === 'scheme' ? t.scheme : t.scholarship).className = 'catalog-category';
-      add(card, 'h3', record.title);
+      const heading = add(card, 'h3', record.title);
+      heading.id = 'opportunity-' + record.slug;
+      heading.tabIndex = -1;
       const suggested = record.slug === 'pm-usp-csss' ? 'student' : record.slug === 'yuva-nidhi' ? 'unemployed' : null;
-      if (!library && account?.categories.includes(suggested)) add(card, 'p', t.recommended).className = 'clear';
+      if (!library && account?.categories.some(category => category === suggested || record.category_tags?.includes(category))) add(card, 'p', t.recommended).className = 'clear';
       add(card, 'p', record.provider);
-      add(card, 'p', record.summary);
+      add(card, 'p', language === 'kn' ? record.summary_kn ?? record.summary : record.summary);
+      if (record.application_status === 'closed') add(card, 'p', t.cycleClosed + (record.cycle ? ' · ' + record.cycle : ''));
       add(card, 'p', [t.checked + ' ' + record.last_verified_on, record.deadline ? t.deadline + ' ' + record.deadline : t.noDeadline].join(' · '));
+      if (record.deadline_history?.length) {
+        const details = add(card, 'details', '');
+        add(details, 'summary', t.deadlineHistory);
+        const list = add(details, 'ul', '');
+        const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
+        for (const change of record.deadline_history) {
+          add(list, 'li', format.format(new Date(change.recorded_at)) + ' · ' +
+            (change.previous_deadline ?? t.dateUnavailable) + ' → ' + (change.current_deadline ?? t.dateUnavailable));
+        }
+      }
       const actions = add(card, 'div', '');
       actions.className = 'source-links';
       if (/^https:\/\//i.test(record.source_url)) {
@@ -127,12 +150,25 @@ export function bindCatalog(language, account, library = false) {
       }
       if (record.slug === 'pm-usp-csss') link(actions, t.eligibility + ' →', '#eligibility');
       if (record.slug === 'yuva-nidhi') link(actions, t.eligibility + ' →', '#yuva-eligibility');
+      if (record.slug === 'erasmus-mundus') link(actions, t.eligibility + ' →', '#erasmus-eligibility');
       if (record.slug === 'daad-epos') {
         link(actions, t.eligibility + ' →', '#daad-eligibility');
         const schedule = link(actions, t.courses + ' ↗', daadDeadlines);
         schedule.target = '_blank';
         schedule.rel = 'noopener noreferrer';
       }
+      const compare = add(actions, 'button', comparison.has(record.slug) ? t.removeComparison : t.addComparison);
+      compare.type = 'button';
+      compare.className = 'secondary-action';
+      compare.setAttribute('aria-pressed', String(comparison.has(record.slug)));
+      compare.setAttribute('aria-label', compare.textContent + ' — ' + record.title);
+      compare.disabled = comparison.size >= 3 && !comparison.has(record.slug);
+      compare.onclick = () => {
+        if (!comparison.delete(record.slug)) comparison.add(record.slug);
+        paint();
+        document.getElementById(compare.id)?.focus();
+      };
+      compare.id = 'compare-' + record.slug;
       const entry = entries.find(item => item.slug === record.slug);
       if (!account) {
         link(actions, t.signIn, '#login');
@@ -202,31 +238,144 @@ export function bindCatalog(language, account, library = false) {
       button.disabled = !library && Boolean(entry);
       button.onclick = () => mutate(button, { action: library ? 'remove' : 'save', slug: record.slug });
     }
-    if (library) {
-      const calendar = document.querySelector('#library-calendar');
-      if (!calendar) return;
-      calendar.replaceChildren();
-      add(calendar, 'h2', t.calendar);
-      const events = entries.flatMap(entry => [
-        { slug: entry.slug, type: 'deadline', date: entry.deadline, title: t.deadline + ' — ' + entry.title },
-        { slug: entry.slug, type: 'reminder', date: entry.reminder_on, title: t.reminder + ' — ' + entry.title }
-      ]).filter(event => event.date).sort((a, b) => a.date.localeCompare(b.date));
-      if (!events.length) {
-        add(calendar, 'p', t.noDates);
-        return;
-      }
-      const list = add(calendar, 'ul', '');
-      for (const event of events) add(list, 'li', event.date + ' · ' + event.title);
-      const download = add(calendar, 'button', t.exportCalendar);
-      download.className = 'secondary-action';
-      download.onclick = () => {
-        const url = URL.createObjectURL(calendarFile(events));
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = 'eligibility-calendar.ics';
-        anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!library) paintRadar();
+    paintComparison();
+    paintCalendar();
+  }
+  function paintComparison() {
+    const panel = document.querySelector('#catalog-comparison');
+    const selected = records.filter(record => comparison.has(record.slug));
+    panel.replaceChildren();
+    panel.hidden = selected.length === 0;
+    if (panel.hidden) return;
+    add(panel, 'h2', t.compare);
+    add(panel, 'p', t.compareLimit);
+    const wrapper = add(panel, 'div', '');
+    wrapper.className = 'comparison-scroll';
+    wrapper.tabIndex = 0;
+    const table = add(wrapper, 'table', '');
+    const header = add(add(table, 'thead', ''), 'tr', '');
+    add(header, 'th', t.details).scope = 'col';
+    for (const record of selected) {
+      const cell = add(header, 'th', record.title);
+      cell.scope = 'col';
+      const remove = add(cell, 'button', t.removeComparison);
+      remove.type = 'button';
+      remove.className = 'secondary-action';
+      remove.onclick = () => {
+        comparison.delete(record.slug);
+        paint();
+        (document.getElementById('compare-' + record.slug) ?? search).focus();
       };
+    }
+    const data = add(table, 'tbody', '');
+    for (const [label, value] of [
+      [t.provider, record => record.provider],
+      [t.deadline, record => record.deadline ?? t.noDeadline],
+      [t.checklist, record => documents[record.slug]?.map(item => item[language === 'kn' ? 2 : 1]).join(', ') ?? t.unavailable],
+      [t.checked, record => record.last_verified_on]
+    ]) {
+      const row = add(data, 'tr', '');
+      add(row, 'th', label).scope = 'row';
+      for (const record of selected) add(row, 'td', value(record));
+    }
+  }
+  function paintCalendar() {
+    const calendar = document.querySelector('#library-calendar');
+    calendar.replaceChildren();
+    add(calendar, 'h2', t.calendar);
+    const events = records.flatMap(record => [
+      { slug: record.slug, type: 'deadline', date: record.deadline, title: t.deadline + ' — ' + record.title },
+      { slug: record.slug, type: 'reminder', date: library ? record.reminder_on : null, title: t.reminder + ' — ' + record.title }
+    ]).filter(event => event.date).sort((a, b) => a.date.localeCompare(b.date));
+    const nav = add(calendar, 'div', '');
+    nav.className = 'calendar-nav';
+    for (const [id, label, offset] of [['previous', t.prev, -1], ['today', t.today, 0], ['next', t.next, 1]]) {
+      const button = add(nav, 'button', label);
+      button.type = 'button';
+      button.id = 'calendar-' + id;
+      button.className = 'secondary-action';
+      button.onclick = () => {
+        month = offset ? new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + offset, 1)) : new Date(currentMonth + '-01T00:00:00Z');
+        paintCalendar();
+        document.getElementById(button.id).focus();
+      };
+    }
+    const monthName = add(calendar, 'h3', new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(month));
+    monthName.setAttribute('aria-live', 'polite');
+    const key = month.toISOString().slice(0, 7);
+    const monthlyEvents = events.filter(event => event.date.startsWith(key));
+    const grid = add(calendar, 'div', '');
+    grid.className = 'calendar-grid';
+    const weekday = new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' });
+    for (let day = 1; day <= 7; day++) add(grid, 'strong', weekday.format(new Date(Date.UTC(2024, 8, day))));
+    for (let index = 0; index < month.getUTCDay(); index++) add(grid, 'span', '').setAttribute('aria-hidden', 'true');
+    const days = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate();
+    const dayNumber = new Intl.NumberFormat(language);
+    for (let day = 1; day <= days; day++) {
+      const date = key + '-' + String(day).padStart(2, '0');
+      const hasEvents = monthlyEvents.some(event => event.date === date);
+      const cell = add(grid, hasEvents ? 'button' : 'span', dayNumber.format(day));
+      if (hasEvents) {
+        cell.type = 'button';
+        cell.setAttribute('aria-label', new Intl.DateTimeFormat(language, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date)));
+        cell.onclick = () => document.getElementById('calendar-day-' + date).focus();
+      }
+    }
+    if (!monthlyEvents.length) add(calendar, 'p', events.length ? t.monthEmpty : t.noDates);
+    const list = add(calendar, 'ul', '');
+    for (const event of monthlyEvents) {
+      const item = add(list, 'li', '');
+      const button = add(item, 'button', event.date + ' · ' + event.title);
+      button.type = 'button';
+      button.className = 'secondary-action';
+      const dayId = 'calendar-day-' + event.date;
+      if (!document.getElementById(dayId)) button.id = dayId;
+      button.onclick = () => openOpportunity(event.slug);
+    }
+    if (!events.length) return;
+    const download = add(calendar, 'button', t.exportCalendar);
+    download.type = 'button';
+    download.className = 'secondary-action';
+    download.onclick = () => {
+      const url = URL.createObjectURL(calendarFile(events));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'eligibility-calendar.ics';
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+  }
+  function openOpportunity(slug) {
+    const id = 'opportunity-' + slug;
+    if (!document.getElementById(id)) {
+      search.value = '';
+      kind.value = '';
+      paint();
+    }
+    const heading = document.getElementById(id);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'center' });
+  }
+  function paintRadar() {
+    const panel = document.querySelector('#catalog-radar');
+    panel.replaceChildren();
+    if (!records.length) return;
+    add(panel, 'h2', t.radar);
+    add(panel, 'p', t.radarDescription);
+    const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
+    const recent = records.map(record => {
+      const change = record.deadline_history?.[0];
+      const changed = change && new Date(change.recorded_at) >= new Date(record.last_verified_on);
+      return { record, changed, date: changed ? change.recorded_at : record.last_verified_on };
+    }).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 5);
+    const list = add(panel, 'ul', '');
+    for (const { record, changed, date } of recent) {
+      const button = add(add(list, 'li', ''), 'button', record.title + ' · ' +
+        (changed ? t.deadlineHistory : t.checked) + ' ' + format.format(new Date(date)));
+      button.type = 'button';
+      button.className = 'secondary-action';
+      button.onclick = () => openOpportunity(record.slug);
     }
   }
   async function load() {
@@ -238,6 +387,9 @@ export function bindCatalog(language, account, library = false) {
       ]);
       entries = saved.entries;
       records = library ? entries : catalog.opportunities;
+      for (const slug of comparison) {
+        if (!records.some(record => record.slug === slug)) comparison.delete(slug);
+      }
       if (summary && account) {
         const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
         const counts = [
@@ -256,11 +408,48 @@ export function bindCatalog(language, account, library = false) {
       }
       search.disabled = kind.disabled = sort.disabled = false;
       paint();
+      if (library) await loadReminders();
     } catch {
       status.textContent = t.error + ' ';
       const retry = add(status, 'button', t.retry);
       retry.className = 'secondary-action';
       retry.onclick = load;
+    }
+  }
+  async function loadReminders() {
+    const panel = document.querySelector('#library-reminders');
+    panel.replaceChildren();
+    add(panel, 'h2', t.reminderSchedule);
+    try {
+      const { reminders } = await request(accountUrl + '?view=reminders');
+      if (!reminders.length) {
+        add(panel, 'p', t.noDates);
+        return;
+      }
+      const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
+      const labels = { 'deadline-five': t.fiveDays, 'deadline-two': t.twoDays, personal: t.personalReminder };
+      const list = add(panel, 'ul', '');
+      for (const reminder of reminders) {
+        add(list, 'li', format.format(new Date(reminder.reminder_on)) + ' · ' + reminder.title + ' · ' + labels[reminder.kind]);
+      }
+      if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
+        const read = add(panel, 'button', t.readReminders);
+        read.type = 'button';
+        read.onclick = () => {
+          window.speechSynthesis.cancel();
+          const speech = new SpeechSynthesisUtterance(Array.from(list.children, item => item.textContent).join('. '));
+          speech.lang = language === 'kn' ? 'kn-IN' : 'en-IN';
+          window.speechSynthesis.speak(speech);
+        };
+        const stop = add(panel, 'button', t.stopReading);
+        stop.type = 'button';
+        stop.onclick = () => window.speechSynthesis.cancel();
+      }
+    } catch {
+      const message = add(panel, 'p', t.error);
+      const retry = add(message, 'button', t.retry);
+      retry.type = 'button';
+      retry.onclick = loadReminders;
     }
   }
   async function mutate(control, body) {

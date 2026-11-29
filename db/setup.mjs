@@ -18,6 +18,34 @@ try {
       )
     `;
     await sql`
+      CREATE TABLE IF NOT EXISTS public.opportunity_deadline_history (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        slug text NOT NULL REFERENCES public.opportunities(slug) ON DELETE CASCADE,
+        previous_deadline date,
+        current_deadline date,
+        recorded_at timestamptz NOT NULL DEFAULT now(),
+        CHECK (previous_deadline IS DISTINCT FROM current_deadline)
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS opportunity_deadline_history_slug_id
+      ON public.opportunity_deadline_history (slug, id DESC)`;
+    await sql`
+      CREATE OR REPLACE FUNCTION public.record_opportunity_deadline_change() RETURNS trigger
+      LANGUAGE plpgsql AS $deadline$
+      BEGIN
+        INSERT INTO public.opportunity_deadline_history (slug, previous_deadline, current_deadline)
+        VALUES (NEW.slug, OLD.deadline, NEW.deadline);
+        RETURN NEW;
+      END;
+      $deadline$
+    `;
+    await sql`
+      CREATE OR REPLACE TRIGGER opportunity_deadline_changed
+      AFTER UPDATE OF deadline ON public.opportunities
+      FOR EACH ROW WHEN (OLD.deadline IS DISTINCT FROM NEW.deadline)
+      EXECUTE FUNCTION public.record_opportunity_deadline_change()
+    `;
+    await sql`
       CREATE TABLE IF NOT EXISTS public.app_accounts (
         id uuid PRIMARY KEY,
         email text UNIQUE NOT NULL,
@@ -30,7 +58,10 @@ try {
     `;
     await sql`
       ALTER TABLE public.opportunities
-      ADD COLUMN IF NOT EXISTS international boolean NOT NULL DEFAULT false
+      ADD COLUMN IF NOT EXISTS international boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS summary_kn text,
+      ADD COLUMN IF NOT EXISTS category_tags text[] NOT NULL DEFAULT '{}',
+      ADD COLUMN IF NOT EXISTS source_metadata jsonb NOT NULL DEFAULT '{}'
     `;
     await sql`
       CREATE TABLE IF NOT EXISTS public.app_sessions (
@@ -118,7 +149,11 @@ try {
       VALUES ('daad-epos', 'scholarship', 'DAAD Development-Related Postgraduate Courses (EPOS)', 'German Academic Exchange Service',
         'Scholarships for eligible graduates applying to selected development-related postgraduate programmes in Germany.',
         'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50076777',
-        '2026-11-28', true, true)
+        '2026-11-28', true, true),
+        ('erasmus-mundus', 'scholarship', 'Erasmus Mundus Joint Masters', 'European Commission',
+          'International joint master’s programmes. Participating programmes may offer full scholarships covering participation costs and contributing to travel, visas, and living costs.',
+          'https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters',
+          '2026-11-29', true, true)
       ON CONFLICT (slug) DO NOTHING
     `;
     await sql`
@@ -147,6 +182,61 @@ try {
     await sql`
       CREATE INDEX IF NOT EXISTS application_history_lookup
       ON public.application_status_history (account_id, slug, id DESC)
+    `;
+    await sql`
+      CREATE OR REPLACE VIEW public.upcoming_application_reminders AS
+      SELECT s.account_id, s.slug, o.title, event.kind, event.reminder_on
+      FROM public.saved_opportunities s
+      JOIN public.opportunities o ON o.slug = s.slug
+      CROSS JOIN LATERAL (VALUES
+        ('deadline-five', o.deadline - 5),
+        ('deadline-two', o.deadline - 2),
+        ('personal', s.reminder_on)
+      ) event(kind, reminder_on)
+      WHERE o.published AND o.last_verified_on <= CURRENT_DATE
+        AND event.reminder_on >= (now() AT TIME ZONE 'Asia/Kolkata')::date
+        AND (event.kind = 'personal' OR s.status IN ('saved', 'preparing', 'documents-pending', 'ready'))
+        AND (event.kind = 'personal' OR o.source_metadata->>'application_status' IS DISTINCT FROM 'closed')
+    `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.opportunity_source_checks (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        source_url text NOT NULL,
+        status text NOT NULL CHECK (status IN ('baseline','unchanged','review','failed','unsupported')),
+        http_status integer,
+        etag text,
+        last_modified text,
+        checked_at timestamptz NOT NULL DEFAULT now()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS opportunity_source_checks_lookup
+      ON public.opportunity_source_checks (source_url, id DESC)`;
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.reminder_delivery_attempts (
+        account_id uuid NOT NULL REFERENCES public.app_accounts(id) ON DELETE CASCADE,
+        slug text NOT NULL,
+        kind text NOT NULL,
+        reminder_on date NOT NULL,
+        channel text NOT NULL CHECK (channel IN ('sms', 'push', 'email')),
+        state text NOT NULL CHECK (state IN ('claimed', 'accepted', 'uncertain')),
+        attempted_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (account_id, slug, kind, reminder_on, channel)
+      )
+    `;
+    await sql`
+      ALTER TABLE public.reminder_delivery_attempts
+      DROP CONSTRAINT IF EXISTS reminder_delivery_attempts_channel_check,
+      ADD CONSTRAINT reminder_delivery_attempts_channel_check CHECK (channel IN ('sms', 'push', 'email'))
+    `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.push_devices (
+        account_id uuid NOT NULL REFERENCES public.app_accounts(id) ON DELETE CASCADE,
+        token_hash text NOT NULL,
+        token text NOT NULL CHECK (char_length(token) BETWEEN 20 AND 4096),
+        consented_at timestamptz NOT NULL,
+        last_seen_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (account_id, token_hash)
+      )
     `;
     console.log('Neon opportunity and account tables initialized.');
   } else {

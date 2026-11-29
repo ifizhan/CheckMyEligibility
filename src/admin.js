@@ -3,6 +3,11 @@ const text = {
   kn: ['ಅವಕಾಶಗಳ ನಿರ್ವಹಣೆ', 'ಪ್ರಕಟಿಸಲಾಗಿದೆ', 'ಕೊನೆಯ ದಿನಾಂಕ', 'ಕೊನೆಯ ಪರಿಶೀಲನೆ', 'ಉಳಿಸಿ', 'ಉಳಿಸಲಾಗಿದೆ.', 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.', 'ನಿರ್ವಹಣಾ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.']
 };
 
+const monitorLabels = {
+  en: { title: 'Official source checks', empty: 'No automated checks have been recorded.', baseline: 'First check', unchanged: 'No change reported', review: 'Change needs review', failed: 'Check failed', unsupported: 'Source provided no change indicators' },
+  kn: { title: 'ಅಧಿಕೃತ ಮೂಲಗಳ ಪರಿಶೀಲನೆ', empty: 'ಸ್ವಯಂಚಾಲಿತ ಪರಿಶೀಲನೆಗಳು ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ.', baseline: 'ಮೊದಲ ಪರಿಶೀಲನೆ', unchanged: 'ಬದಲಾವಣೆ ಕಂಡುಬಂದಿಲ್ಲ', review: 'ಬದಲಾವಣೆ ಪರಿಶೀಲಿಸಬೇಕು', failed: 'ಪರಿಶೀಲನೆ ವಿಫಲವಾಯಿತು', unsupported: 'ಬದಲಾವಣೆ ಸೂಚಕಗಳು ಲಭ್ಯವಿಲ್ಲ' }
+};
+
 export function adminSection(language) {
   return `<main class="profile-page"><h1>${text[language][0]}</h1><div id="admin-catalog"></div></main>`;
 }
@@ -13,7 +18,27 @@ export async function bindAdmin(language) {
   try {
     const response = await fetch('/api/account?view=admin');
     if (!response.ok) throw new Error();
-    const { opportunities } = await response.json();
+    const { opportunities, sourceChecks = [] } = await response.json();
+    const monitor = document.createElement('article');
+    const labels = monitorLabels[language];
+    const heading = document.createElement('h2');
+    heading.textContent = labels.title;
+    monitor.append(heading);
+    if (!sourceChecks.length) {
+      const empty = document.createElement('p');
+      empty.textContent = labels.empty;
+      monitor.append(empty);
+    } else {
+      const dates = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+      const list = document.createElement('ul');
+      for (const check of sourceChecks) {
+        const entry = document.createElement('li');
+        entry.textContent = [check.source_url, labels[check.status], dates.format(new Date(check.checked_at))].join(' · ');
+        list.append(entry);
+      }
+      monitor.append(list);
+    }
+    output.append(monitor);
     for (const record of opportunities) {
       const card = document.createElement('article');
       card.innerHTML = `<h2></h2><form><label><input name="published" type="checkbox"> ${t[1]}</label>

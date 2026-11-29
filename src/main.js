@@ -10,7 +10,7 @@ import { adminSection, bindAdmin } from './admin.js';
 import { resolveScreen } from './navigation.js';
 import { bindVault, vaultScreen, vaultTitle } from './vault.js';
 import { profileCompletion } from './profile-fields.js';
-import { bindDaad, daadSection } from './daad-eligibility.js';
+import { bindPostgraduateChecks, daadSection, erasmusSection } from './daad-eligibility.js';
 
 defineCustomElements(window);
 const app = document.querySelector('#app');
@@ -107,6 +107,7 @@ function render() {
       ${eligibilitySection(language)}
       ${yuvaSection(language)}
       ${daadSection(language)}
+      ${erasmusSection(language)}
       ${guideSection(language)}
       <section id="scam" class="discovery" aria-labelledby="scam-title">
         <span class="eyebrow">${t.security}</span><h2 id="scam-title">${t.title}</h2><p>${t.intro}</p>
@@ -160,7 +161,7 @@ function render() {
   bindCatalog(language, account, library);
   if (library) return;
   bindYuva(language);
-  bindDaad(language);
+  bindPostgraduateChecks(language);
   bindGuide(language, account);
   if (account) document.querySelector('#greeting').textContent = language === 'kn' ? `ನಮಸ್ಕಾರ, ${account.name}` : `Welcome, ${account.name}`;
   const complete = profileCompletion(account);

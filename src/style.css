@@ -100,3 +100,12 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .vault-list img[hidden] { display: none; }
 #docs form select { width: 100%; min-height: 44px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 @media (min-width: 760px) { #dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.calendar-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 500px; }
+.calendar-grid > * { display: grid; place-items: center; min-height: 44px; text-align: center; }
+.calendar-grid button { border-radius: 6px; border: 1px solid currentColor; color: inherit; background: transparent; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.comparison-scroll { overflow-x: auto; }
+.comparison-scroll table { width: 100%; border-collapse: collapse; }
+.comparison-scroll th, .comparison-scroll td { padding: 10px; vertical-align: top; text-align: start; }
+.comparison-scroll th .secondary-action { display: block; margin-top: 8px; }

@@ -1,0 +1,18 @@
+{
+  "scope": "Five manually verified expansion records. Four existing records are maintained by db/setup.mjs.",
+  "reviewed": 5,
+  "verified": 5,
+  "rejected": 0,
+  "duplicates_in_batch": 0,
+  "first_import_inserted": 3,
+  "repeat_import_existing": 5,
+  "repeat_import_inserted": 0,
+  "published_catalogue_after_import": 9,
+  "source_access": "Official public pages manually reviewed. No automated collection permissions established.",
+  "unknowns": [
+    "No exact application deadline was recorded for the five additions.",
+    "Source redistribution licences and automated access permissions have not been established."
+  ],
+  "scheduled_collection_enabled": false,
+  "last_expansion_inserted": 2
+}

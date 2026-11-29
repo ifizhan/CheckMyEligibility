@@ -14,36 +14,65 @@ export const daadRules = {
   ]
 };
 
+export const erasmusSource = 'https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters';
+export const erasmusRules = {
+  version: 'erasmus-mundus-v1',
+  verified: '2026-11-29',
+  conditions: [
+    ['degree', 'yes', 'You hold a bachelor’s degree, are in your final year, or have an officially recognised equivalent qualification.', 'ನೀವು ಸ್ನಾತಕ ಪದವಿ ಪಡೆದಿದ್ದೀರಿ, ಅಂತಿಮ ವರ್ಷದಲ್ಲಿದ್ದೀರಿ ಅಥವಾ ಅಧಿಕೃತವಾಗಿ ಮಾನ್ಯತೆ ಪಡೆದ ಸಮಾನ ಅರ್ಹತೆಯನ್ನು ಹೊಂದಿದ್ದೀರಿ.'],
+    ['completion', 'yes', 'You will meet the degree or recognised equivalent requirement before your chosen master’s programme starts.', 'ಆಯ್ದ ಸ್ನಾತಕೋತ್ತರ ಕಾರ್ಯಕ್ರಮ ಆರಂಭವಾಗುವ ಮೊದಲು ಪದವಿ ಅಥವಾ ಮಾನ್ಯತೆ ಪಡೆದ ಸಮಾನ ಅರ್ಹತೆಯನ್ನು ಪೂರೈಸುತ್ತೀರಿ.']
+  ]
+};
+
+export function erasmusSection(language) {
+  return postgraduateSection(language, 'erasmus', 'Erasmus Mundus Joint Masters', erasmusRules, erasmusSource, [
+    'Check your chosen programme for its application deadline, documents and scholarship availability.',
+    'ಅರ್ಜಿ ಕೊನೆಯ ದಿನಾಂಕ, ದಾಖಲೆಗಳು ಮತ್ತು ವಿದ್ಯಾರ್ಥಿವೇತನ ಲಭ್ಯತೆಗಾಗಿ ಆಯ್ದ ಕಾರ್ಯಕ್ರಮದ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.'
+  ]);
+}
+
 export function daadSection(language) {
+  return postgraduateSection(language, 'daad', 'DAAD EPOS', daadRules, daadSource, [
+    'Check the selected course’s language requirements and deadline in the DAAD listing.',
+    'ಆಯ್ದ ಕೋರ್ಸ್‌ನ ಭಾಷಾ ನಿಯಮಗಳು ಮತ್ತು ಅರ್ಜಿ ದಿನಾಂಕಗಳನ್ನು DAAD ಪಟ್ಟಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.'
+  ], daadDeadlines);
+}
+
+function postgraduateSection(language, id, title, rules, source, description, deadlines) {
   const t = eligibilityCopy[language];
   const kn = language === 'kn';
-  return `<section id="daad-eligibility" class="discovery eligibility"><h2>DAAD EPOS</h2><article>
-    <p>${kn ? 'ಆಯ್ದ ಕೋರ್ಸ್‌ನ ಭಾಷಾ ನಿಯಮಗಳು ಮತ್ತು ಅರ್ಜಿ ದಿನಾಂಕಗಳನ್ನು DAAD ಪಟ್ಟಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.' : 'Check the selected course’s language requirements and deadline in the DAAD listing.'}</p>
-    <form id="daad-form"><div class="questions">${daadRules.conditions.map(([key, , en, kannada]) =>
-      `<div><label for="daad-${key}">${kn ? kannada : en}</label><select id="daad-${key}" name="${key}">${['', 'yes', 'no'].map((value, i) =>
+  return `<section id="${id}-eligibility" class="discovery eligibility"><h2>${title}</h2><article>
+    <p>${description[kn ? 1 : 0]}</p>
+    <form id="${id}-form"><div class="questions">${rules.conditions.map(([key, , en, kannada]) =>
+      `<div><label for="${id}-${key}">${kn ? kannada : en}</label><select id="${id}-${key}" name="${key}">${['', 'yes', 'no'].map((value, i) =>
       `<option value="${value}">${t.options[i]}</option>`).join('')}</select></div>`).join('')}</div>
     <button class="action" type="submit">${t.action}</button></form>
-    <div id="daad-result" aria-live="polite"></div>
-    <div class="source-links"><a href="${daadSource}" target="_blank" rel="noopener noreferrer">${t.rules} ↗</a>
-    <a href="${daadDeadlines}" target="_blank" rel="noopener noreferrer">${kn ? 'ಕೋರ್ಸ್‌ಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕಗಳು' : 'Courses and deadlines'} ↗</a></div>
+    <div id="${id}-result" aria-live="polite"></div>
+    <div class="source-links"><a href="${source}" target="_blank" rel="noopener noreferrer">${t.rules} ↗</a>
+    ${deadlines ? `<a href="${deadlines}" target="_blank" rel="noopener noreferrer">${kn ? 'ಕೋರ್ಸ್‌ಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕಗಳು' : 'Courses and deadlines'} ↗</a>` : ''}</div>
   </article></section>`;
 }
 
-export function bindDaad(language) {
+export function bindPostgraduateChecks(language) {
+  bindPostgraduate(language, 'daad', daadRules);
+  bindPostgraduate(language, 'erasmus', erasmusRules);
+}
+
+function bindPostgraduate(language, id, rules) {
   const t = eligibilityCopy[language];
-  const form = document.querySelector('#daad-form');
+  const form = document.querySelector(`#${id}-form`);
   form.onsubmit = event => {
     event.preventDefault();
-    const result = evaluateRules(daadRules.conditions, Object.fromEntries(new FormData(form)));
+    const result = evaluateRules(rules.conditions, Object.fromEntries(new FormData(form)));
     const title = document.createElement('h3');
     title.className = { met: 'clear', unmet: 'high', missing: 'caution' }[result.status];
     title.textContent = result.status === 'met' ? (language === 'kn' ? 'ಕೋರ್ಸ್‌ನ ಅಧಿಕೃತ ಪರಿಶೀಲನೆ ಅಗತ್ಯ' : 'Course verification required') : t.result[result.status];
     const list = document.createElement('ul');
     result.outcomes.forEach((outcome, index) => {
       const item = document.createElement('li');
-      item.textContent = t.labels[outcome] + ' — ' + daadRules.conditions[index][language === 'kn' ? 3 : 2];
+      item.textContent = t.labels[outcome] + ' — ' + rules.conditions[index][language === 'kn' ? 3 : 2];
       list.append(item);
     });
-    document.querySelector('#daad-result').replaceChildren(title, list);
+    document.querySelector(`#${id}-result`).replaceChildren(title, list);
   };
 }

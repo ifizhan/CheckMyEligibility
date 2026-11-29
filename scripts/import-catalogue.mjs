@@ -1,0 +1,55 @@
+﻿import { readFile, writeFile } from 'node:fs/promises';
+import { connectDatabase } from '../db/neon.mjs';
+
+const directory = new URL('../datasets/', import.meta.url);
+const readJson = async name => JSON.parse((await readFile(new URL(name, directory), 'utf8')).replace(/^\uFEFF/, ''));
+const records = await readJson('master_opportunities.json');
+const sources = await readJson('source_registry.json');
+const hosts = new Set(sources.map(source => source.host));
+const slugs = new Set();
+const allowedDatasets = new Set(['private_scholarships_for_karnataka_students', 'international_scholarships', 'farmer_schemes', 'disability_support_schemes']);
+
+for (const item of records) {
+  const source = new URL(item.source_url);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug) || slugs.has(item.slug) ||
+      !hosts.has(source.hostname) || source.protocol !== 'https:' || source.username || source.password ||
+      !allowedDatasets.has(item.dataset) || !['scholarship', 'scheme'].includes(item.kind) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(item.last_verified_on) ||
+      new Date(item.last_verified_on).toISOString().slice(0, 10) !== item.last_verified_on ||
+      !item.title?.trim() || !item.provider?.trim() || !item.summary?.trim() || !item.summary_kn?.trim() ||
+      !Array.isArray(item.category_tags) || !item.category_tags.length || !item.category_tags.every(tag => /^[a-z-]+$/.test(tag)) ||
+      item.karnataka_applicable !== true) throw new Error('Invalid or duplicate catalogue record: ' + item.slug);
+  slugs.add(item.slug);
+}
+for (const dataset of new Set(records.map(item => item.dataset))) {
+  const selected = records.filter(item => item.dataset === dataset);
+  const columns = Object.keys(selected[0]);
+  const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+  await writeFile(new URL(dataset + '.csv', directory), [columns.join(','), ...selected.map(item =>
+    columns.map(key => cell(Array.isArray(item[key]) ? item[key].join('|') : item[key])).join(','))].join('\r\n') + '\r\n');
+}
+
+if (process.argv.includes('--import')) {
+  const sql = connectDatabase();
+  await sql`
+    ALTER TABLE public.opportunities
+      ADD COLUMN IF NOT EXISTS summary_kn text,
+      ADD COLUMN IF NOT EXISTS category_tags text[] NOT NULL DEFAULT '{}',
+      ADD COLUMN IF NOT EXISTS source_metadata jsonb NOT NULL DEFAULT '{}'
+  `;
+  const inserted = await sql`
+    INSERT INTO public.opportunities
+      (slug, kind, title, provider, summary, summary_kn, source_url, last_verified_on, international, category_tags, deadline, source_metadata, published)
+    SELECT slug, kind, title, provider, summary, summary_kn, source_url, last_verified_on, international, category_tags, deadline,
+      jsonb_build_object('cycle', cycle, 'application_status', application_status, 'karnataka_applicable', karnataka_applicable, 'collection_method', 'manual-review'), true
+    FROM jsonb_to_recordset(${JSON.stringify(records)}::jsonb) AS r(
+      slug text, kind text, title text, provider text, summary text, summary_kn text,
+      source_url text, last_verified_on date, international boolean, category_tags text[],
+      deadline date, cycle text, application_status text, karnataka_applicable boolean)
+    ON CONFLICT (slug) DO NOTHING
+    RETURNING slug
+  `;
+  console.log(JSON.stringify({ reviewed: records.length, inserted: inserted.length, existing: records.length - inserted.length }));
+} else {
+  console.log(JSON.stringify({ validated: records.length, sources: hosts.size }));
+}

@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { connectDatabase } from '../db/neon.mjs';
+import { studentReport } from '../src/student-report.js';
 import { documents } from '../src/documents.js';
 import { guideAnswer, guideConfigured } from '../integrations/guide-answer.mjs';
 import { consumeEmailToken, emailConfigured, sendAccountEmail } from '../integrations/account-email.mjs';
@@ -154,7 +155,11 @@ app.get(['/api/account', '/'], async (req, res) => {
       SELECT slug, title, published, deadline::text, last_verified_on::text
       FROM public.opportunities ORDER BY title LIMIT 200
     `;
-    return res.json({ opportunities });
+    const sourceChecks = await connectDatabase()`
+      SELECT source_url, status, http_status, checked_at
+      FROM public.opportunity_source_checks ORDER BY id DESC LIMIT 25
+    `;
+    return res.json({ opportunities, sourceChecks });
   }
   if (req.query.view === 'guide') {
     return res.json({ enabled: Boolean(account?.email_verified_at && guideConfigured()) });
@@ -167,12 +172,23 @@ app.get(['/api/account', '/'], async (req, res) => {
     if (!conversation) return res.status(404).json({ error: 'invalid_request' });
     return res.json({ conversation });
   }
-  if (req.query.view !== 'library') return res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
+  const report = req.query.view === 'report';
+  const exporting = report || req.query.view === 'export';
+  const reminders = req.query.view === 'reminders';
+  if (!exporting && !reminders && req.query.view !== 'library') return res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
   if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+  if (reminders) {
+    const upcoming = await connectDatabase()`
+      SELECT slug, title, kind, reminder_on::text FROM public.upcoming_application_reminders
+      WHERE account_id = ${account.id} ORDER BY reminder_on, title, kind LIMIT 100
+    `;
+    return res.json({ reminders: upcoming });
+  }
   const entries = await connectDatabase()`
     SELECT s.slug, s.status, s.documents, s.reminder_on::text, s.notes, s.submitted_on::text, o.title, o.provider,
-           o.summary, o.kind, o.source_url, o.international, o.deadline::text, o.last_verified_on::text,
+           o.summary, o.summary_kn, o.category_tags, o.kind, o.source_url, o.international,
+           o.source_metadata->>'cycle' AS cycle, o.source_metadata->>'application_status' AS application_status, o.deadline::text, o.last_verified_on::text,
            COALESCE(history.items, '[]'::jsonb) AS history
     FROM public.saved_opportunities s JOIN public.opportunities o ON o.slug = s.slug
     LEFT JOIN LATERAL (
@@ -182,9 +198,22 @@ app.get(['/api/account', '/'], async (req, res) => {
         WHERE account_id = s.account_id AND slug = s.slug ORDER BY id DESC LIMIT 20
       ) events
     ) history ON true
-    WHERE s.account_id = ${account.id} AND o.published AND o.last_verified_on <= CURRENT_DATE
+    WHERE s.account_id = ${account.id}
+      AND (${exporting} OR (o.published AND o.last_verified_on <= CURRENT_DATE))
     ORDER BY o.deadline NULLS LAST, o.title
   `;
+  if (exporting) {
+    const { name, email, state, district, categories, details, email_verified_at } = account;
+    const data = { exportedAt: new Date().toISOString(), profile: { name, email, state, district, categories, details, email_verified_at }, entries };
+    if (report) {
+      const nonce = randomBytes(18).toString('base64');
+      res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-" + nonce + "'; base-uri 'none'; frame-ancestors 'none'");
+      res.set('Referrer-Policy', 'no-referrer');
+      return res.type('html').send(studentReport(data, req.query.lang === 'kn' ? 'kn' : 'en').replace('nonce="REPORT_NONCE"', 'nonce="' + nonce + '"'));
+    }
+    res.attachment('check-my-eligibility-data.json');
+    return res.json(data);
+  }
   res.json({ entries });
 });
 
@@ -390,6 +419,19 @@ app.put(['/api/account', '/'], async (req, res) => {
   const current = await readAccount(req);
   if (!current) return res.status(401).json({ error: 'sign_in_required' });
   if (!current.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+  if (req.body?.action === 'register-push') {
+    const token = req.body.token;
+    if (typeof token !== 'string' || token.length < 20 || token.length > 4096 || /\s/.test(token) || req.body.consent !== true) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+    await connectDatabase()`
+      INSERT INTO public.push_devices (account_id, token_hash, token, consented_at)
+      VALUES (${current.id}, ${hashToken(token)}, ${token}, now())
+      ON CONFLICT (account_id, token_hash) DO UPDATE SET token = EXCLUDED.token,
+        consented_at = EXCLUDED.consented_at, last_seen_at = now()
+    `;
+    return res.json({ registered: true });
+  }
   if (req.body?.action === 'admin-update') {
     if (!isAdmin(current)) return res.status(403).json({ error: 'sign_in_required' });
     const { slug, published, deadline, verified } = req.body;

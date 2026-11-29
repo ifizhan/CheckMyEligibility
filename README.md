@@ -90,3 +90,21 @@ The initialization command creates the opportunity, account, session and saved o
 Set `DATABASE_URL` in the server environment when deploying. The account and library APIs require read and write access to their tables. Schema initialization requires a role with schema permissions. See the [Neon connection guide](https://neon.com/docs/connect/connect-from-any-app).
 
 If the local network cannot resolve the Neon SQL endpoint, set `NEON_DNS_SERVERS=1.1.1.1,8.8.8.8` in your local `.env`. This changes DNS resolution for Neon requests made by the app. TLS still verifies the Neon hostname.
+
+### Official source monitoring
+
+Run `npm run db:init` before running `node --env-file-if-exists=.env scripts/check-opportunity-sources.mjs`. The runner skips sources until the registry records approved HEAD monitoring, an exact HTTPS URL and a permission reference. It records validator changes for admin review and preserves published records. Use a single scheduler instance. The registry includes the GOV.UK Content API endpoint for the British High Commission Chevening India 2027?28 announcement. The Windows task named Check My Eligibility - Official Source Checks runs daily at 9:00 AM on the project computer when the configured user is signed in.
+
+### SMS and push delivery tests
+
+Add provider values from .env.example to the ignored local .env file. For SMS, use a MSG91 template linked to an approved DLT template and an opted-in test mobile in +91 format. Match the template variable names exactly in MSG91_TEST_VARIABLES. For Firebase, set GOOGLE_APPLICATION_CREDENTIALS to an absolute path to a private service account file outside the repository, and use an FCM token from a device registered to the same project.
+
+Run `node --env-file=.env scripts/check-reminder-delivery.mjs sms --check` and `node --env-file=.env scripts/check-reminder-delivery.mjs push --validate`. For a single real test message use `--send` with the intended channel. Confirm delivery on the device. Provider acceptance alone does not establish receipt. The smoke tests do not automatically send the in-app reminder schedule.
+
+### Scheduled reminder pilot
+
+Windows tasks Check My Eligibility - Reminder sms and Check My Eligibility - Reminder push run at 10:00 AM India time when the configured Windows user is signed in. The worker sends only reminders due that day and requires a verified pilot account, explicit consent via REMINDER_PILOT_CONSENT=yes, and channel credentials. Remove the consent value to disable sending. Test destinations must belong to the consenting pilot. Provider acceptance is logged separately from receipt. Uncertain attempts are retained for review and never automatically resent. Keep all real values out of Git.
+
+SMS is optional and disabled by default while DLT registration is pending. Resend email and Firebase push share the Neon due-date schedule for the consenting pilot account. Set REMINDER_PILOT_LANGUAGE to en or kn. Windows schedules email and push at 10:00 AM while the configured user is signed in. Resend delivery requires an authorized sender and recipient. Android local notification scheduling is pending the native integration.
+
+The Firebase Chrome pilot completed on 29 November 2026. A verified account granted notification permission, registered its FCM token in Neon, and received a live Windows notification. Keep the service-account file outside the repository. SMS remains disabled until valid DLT registration is available.

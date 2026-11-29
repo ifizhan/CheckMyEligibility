@@ -1,0 +1,46 @@
+[
+  {
+    "host": "scholarships.reliancefoundation.org",
+    "name": "Reliance Foundation",
+    "collection_method": "manual-review",
+    "automation_approved": false,
+    "license": null
+  },
+  {
+    "host": "www.chevening.org",
+    "name": "Chevening",
+    "collection_method": "manual-review",
+    "automation_approved": false,
+    "license": null
+  },
+  {
+    "host": "www.pmkisan.gov.in",
+    "name": "PM-KISAN",
+    "collection_method": "manual-review",
+    "automation_approved": false,
+    "license": null
+  },
+  {
+    "host": "ffe.org",
+    "name": "Foundation for Excellence",
+    "collection_method": "manual-review",
+    "automation_approved": false,
+    "license": null
+  },
+  {
+    "host": "nationaltrust.nic.in",
+    "name": "The National Trust",
+    "collection_method": "manual-review",
+    "automation_approved": false,
+    "license": null
+  },
+  {
+    "host": "www.gov.uk",
+    "name": "British High Commission New Delhi",
+    "collection_method": "head-monitor",
+    "automation_approved": true,
+    "permission_reference": "https://www.gov.uk/help/reuse-govuk-content",
+    "monitor_url": "https://www.gov.uk/api/content/government/news/applications-open-for-2027-to-2028-chevening-scholarships-to-study-in-the-uk",
+    "license": "Open Government Licence v3.0 where applicable"
+  }
+]

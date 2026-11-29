@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateEligibility } from '../src/eligibility.js';
 import { evaluateRules } from '../src/eligibility-rules.js';
-import { daadRules } from '../src/daad-eligibility.js';
+import { daadRules, erasmusRules, erasmusSection } from '../src/daad-eligibility.js';
 
 const qualifying = {
   board: 'yes', recent: 'yes', degree: 'yes', recognized: 'yes', income: 'yes', other: 'no'
@@ -31,4 +31,11 @@ test('another scholarship fails the pre-check even if another answer is missing'
   const result = evaluateEligibility({ ...qualifying, income: '', other: 'yes' });
   assert.equal(result.status, 'unmet');
   assert.deepEqual(result.outcomes.slice(-2), ['missing', 'unmet']);
+});
+
+test('Erasmus checks distinguish missing answers from unmet requirements and render Kannada', () => {
+  assert.equal(evaluateRules(erasmusRules.conditions, { degree: 'yes' }).status, 'missing');
+  assert.equal(evaluateRules(erasmusRules.conditions, { degree: 'yes', completion: 'no' }).status, 'unmet');
+  assert.equal(evaluateRules(erasmusRules.conditions, { degree: 'yes', completion: 'yes' }).status, 'met');
+  assert.match(erasmusSection('kn'), /[\u0C80-\u0CFF]/u);
 });

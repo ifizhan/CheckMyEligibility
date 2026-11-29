@@ -1,5 +1,13 @@
 export const guideTopics = [
   {
+    keywords: /erasmus|mundus|ಎರಾಸ್ಮಸ್/iu,
+    en: 'Erasmus Mundus Joint Masters may offer full scholarships. Apply through the institution running your chosen programme and check its deadline and scholarship availability.',
+    kn: 'ಎರಾಸ್ಮಸ್ ಮುಂಡಸ್ ಜಂಟಿ ಸ್ನಾತಕೋತ್ತರ ಕಾರ್ಯಕ್ರಮಗಳಲ್ಲಿ ಪೂರ್ಣ ವಿದ್ಯಾರ್ಥಿವೇತನ ದೊರೆಯಬಹುದು. ಆಯ್ದ ಕಾರ್ಯಕ್ರಮವನ್ನು ನಡೆಸುವ ಸಂಸ್ಥೆಯ ಮೂಲಕ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ. ಕೊನೆಯ ದಿನಾಂಕ ಮತ್ತು ವಿದ್ಯಾರ್ಥಿವೇತನ ಲಭ್ಯತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    source: 'https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters',
+    verifiedOn: '2026-11-29',
+    route: '#erasmus-eligibility'
+  },
+  {
     keywords: /daad|epos|german|ಜರ್ಮನಿ|ಡಿಎಎಡಿ/iu,
     en: 'DAAD EPOS supports selected development-related postgraduate programmes. Check your chosen programme’s language requirements, eligible-country guidance, work experience minimum, and course-specific deadline.',
     kn: 'DAAD EPOS ಆಯ್ದ ಅಭಿವೃದ್ಧಿ ಸಂಬಂಧಿತ ಸ್ನಾತಕೋತ್ತರ ಕಾರ್ಯಕ್ರಮಗಳಿಗೆ ನೆರವು ನೀಡುತ್ತದೆ. ಆಯ್ದ ಕೋರ್ಸ್‌ನ ಭಾಷೆ, ದೇಶ, ಕೆಲಸದ ಅನುಭವ ಮತ್ತು ಅರ್ಜಿ ದಿನಾಂಕದ ಷರತ್ತುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',

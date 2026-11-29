@@ -1,0 +1,99 @@
+[
+  {
+    "slug": "reliance-foundation-ug",
+    "kind": "scholarship",
+    "title": "Reliance Foundation Undergraduate Scholarships",
+    "provider": "Reliance Foundation",
+    "summary": "Merit-cum-means support for first-year undergraduates. Resident Indian citizens, including students from Karnataka, can apply if they meet the published course, marks, income and aptitude requirements.",
+    "summary_kn": "ಪದವಿಯ ಮೊದಲ ವರ್ಷದ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಪ್ರತಿಭೆ ಮತ್ತು ಆರ್ಥಿಕ ಅಗತ್ಯ ಆಧಾರಿತ ನೆರವು. ಅರ್ಹತೆಯ ಷರತ್ತುಗಳನ್ನು ಪೂರೈಸುವ ಕರ್ನಾಟಕದ ವಿದ್ಯಾರ್ಥಿಗಳೂ ಅರ್ಜಿ ಸಲ್ಲಿಸಬಹುದು.",
+    "source_url": "https://scholarships.reliancefoundation.org/UG_Scholarship.aspx",
+    "last_verified_on": "2026-11-29",
+    "international": false,
+    "category_tags": [
+      "student",
+      "low-income"
+    ],
+    "dataset": "private_scholarships_for_karnataka_students",
+    "cycle": "2026-27",
+    "application_status": "closed",
+    "deadline": null,
+    "karnataka_applicable": true
+  },
+  {
+    "slug": "chevening-india",
+    "kind": "scholarship",
+    "title": "Chevening Scholarships for India",
+    "provider": "UK Foreign, Commonwealth & Development Office",
+    "summary": "Scholarships for postgraduate study in the United Kingdom through the India award route. Consult Chevening for degree, work experience, course and return requirements.",
+    "summary_kn": "ಭಾರತದ ಅರ್ಜಿದಾರರಿಗೆ ಯುನೈಟೆಡ್ ಕಿಂಗ್‌ಡಮ್‌ನಲ್ಲಿ ಸ್ನಾತಕೋತ್ತರ ಅಧ್ಯಯನಕ್ಕಾಗಿ ವಿದ್ಯಾರ್ಥಿವೇತನ. ಪದವಿ, ಕೆಲಸದ ಅನುಭವ ಮತ್ತು ಕೋರ್ಸ್ ಷರತ್ತುಗಳನ್ನು ಅಧಿಕೃತ ಪುಟದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.",
+    "source_url": "https://www.chevening.org/scholarship/india/",
+    "last_verified_on": "2026-11-29",
+    "international": true,
+    "category_tags": [
+      "student"
+    ],
+    "dataset": "international_scholarships",
+    "cycle": "2027-28",
+    "application_status": "closed",
+    "deadline": null,
+    "karnataka_applicable": true
+  },
+  {
+    "slug": "pm-kisan",
+    "kind": "scheme",
+    "title": "PM-KISAN Samman Nidhi",
+    "provider": "Government of India",
+    "summary": "Income support for eligible landholding farmer families, including in Karnataka, subject to the official exclusions and verification.",
+    "summary_kn": "ಅಧಿಕೃತ ಷರತ್ತುಗಳನ್ನು ಪೂರೈಸುವ ಕೃಷಿ ಭೂಮಿ ಹೊಂದಿರುವ ರೈತ ಕುಟುಂಬಗಳಿಗೆ ಆದಾಯ ನೆರವು. ಕರ್ನಾಟಕದ ಅರ್ಹ ಕುಟುಂಬಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ.",
+    "source_url": "https://www.pmkisan.gov.in/",
+    "last_verified_on": "2026-11-29",
+    "international": false,
+    "category_tags": [
+      "farmer"
+    ],
+    "dataset": "farmer_schemes",
+    "cycle": null,
+    "application_status": null,
+    "deadline": null,
+    "karnataka_applicable": true
+  },
+  {
+    "slug": "ffe-wsp-scholarship",
+    "kind": "scholarship",
+    "title": "WSP–FFE Scholarship Program",
+    "provider": "Foundation for Excellence and WSP",
+    "summary": "Supports eligible first-year engineering, medical and integrated law students at recognised government institutions. The published selection criteria include entrance rank and family income, and list Karnataka among the areas of preference.",
+    "summary_kn": "ಮಾನ್ಯತೆ ಪಡೆದ ಸರ್ಕಾರಿ ಸಂಸ್ಥೆಗಳಲ್ಲಿ ಎಂಜಿನಿಯರಿಂಗ್, ವೈದ್ಯಕೀಯ ಅಥವಾ ಸಮಗ್ರ ಕಾನೂನು ಕೋರ್ಸ್‌ನ ಮೊದಲ ವರ್ಷದ ಅರ್ಹ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ನೆರವು. ಪ್ರವೇಶ ಪರೀಕ್ಷೆಯ ಶ್ರೇಣಿ ಮತ್ತು ಕುಟುಂಬದ ಆದಾಯದ ಷರತ್ತುಗಳಿವೆ. ಕರ್ನಾಟಕ ಆದ್ಯತೆಯ ಪ್ರದೇಶಗಳಲ್ಲಿ ಒಂದಾಗಿದೆ.",
+    "source_url": "https://ffe.org/ffe-wsp-scholarship-program/",
+    "last_verified_on": "2026-11-29",
+    "international": false,
+    "application_status": null,
+    "deadline": null,
+    "karnataka_applicable": true,
+    "category_tags": [
+      "student",
+      "low-income"
+    ],
+    "dataset": "private_scholarships_for_karnataka_students",
+    "cycle": "2026-27"
+  },
+  {
+    "slug": "niramaya-health-insurance",
+    "kind": "scheme",
+    "title": "Niramaya Health Insurance Scheme",
+    "provider": "The National Trust",
+    "summary": "Nationwide reimbursement-based health insurance for people with disabilities covered by the National Trust Act. Eligible applicants need a valid disability certificate and a UDID card or enrolment number.",
+    "summary_kn": "ನ್ಯಾಷನಲ್ ಟ್ರಸ್ಟ್ ಕಾಯ್ದೆಯಡಿ ಒಳಪಡುವ ಅಂಗವೈಕಲ್ಯ ಹೊಂದಿರುವವರಿಗೆ ದೇಶಾದ್ಯಂತ ವೈದ್ಯಕೀಯ ವೆಚ್ಚ ಮರುಪಾವತಿ ಆಧಾರಿತ ಆರೋಗ್ಯ ವಿಮೆ. ಮಾನ್ಯ ಅಂಗವೈಕಲ್ಯ ಪ್ರಮಾಣಪತ್ರ ಮತ್ತು ಯುಡಿಐಡಿ ಕಾರ್ಡ್ ಅಥವಾ ನೋಂದಣಿ ಸಂಖ್ಯೆ ಅಗತ್ಯ.",
+    "source_url": "https://nationaltrust.nic.in/niramaya/",
+    "last_verified_on": "2026-11-29",
+    "international": false,
+    "application_status": null,
+    "deadline": null,
+    "karnataka_applicable": true,
+    "category_tags": [
+      "disability"
+    ],
+    "dataset": "disability_support_schemes",
+    "cycle": null
+  }
+]

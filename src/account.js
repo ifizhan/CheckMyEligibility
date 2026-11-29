@@ -17,7 +17,7 @@ const words = {
     formDescription: 'Use your email address to access your profile.',
     createDescription: 'Use a password with at least 12 characters.',
     preferences: 'Categories', state: 'State', district: 'District', save: 'Save profile', saved: 'Profile saved.',
-    logout: 'Sign out', remove: 'Delete account', removeHelp: 'Enter your password to permanently delete your account and saved profile.',
+    exportReport: 'Save student report as PDF', exportData: 'Export raw data (JSON)', logout: 'Sign out', remove: 'Delete account', removeHelp: 'Enter your password to permanently delete your account and saved profile.',
     forgot: 'Forgot password?', reset: 'Reset password', verify: 'Verify email', verified: 'Email verified',
     sendVerification: 'Send verification link', verificationSent: 'Verification link requested. Check your inbox.',
     recoverySent: 'If this email belongs to a verified account, a reset link may arrive shortly.',
@@ -48,7 +48,7 @@ const words = {
     formDescription: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ತೆರೆಯಲು ಇಮೇಲ್ ವಿಳಾಸ ಬಳಸಿ.',
     createDescription: 'ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದ ಬಳಸಿ.',
     preferences: 'ವರ್ಗಗಳು', state: 'ರಾಜ್ಯ', district: 'ಜಿಲ್ಲೆ', save: 'ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ', saved: 'ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ.',
-    logout: 'ಲಾಗ್ ಔಟ್ ಮಾಡಿ', remove: 'ಖಾತೆ ಅಳಿಸಿ', removeHelp: 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಪ್ರೊಫೈಲ್ ಅಳಿಸಲು ಗುಪ್ತಪದ ನಮೂದಿಸಿ.',
+    exportReport: 'ವಿದ್ಯಾರ್ಥಿ ವರದಿಯನ್ನು PDF ಆಗಿ ಉಳಿಸಿ', exportData: 'ಮೂಲ ಡೇಟಾವನ್ನು ರಫ್ತು ಮಾಡಿ (JSON)', logout: 'ಲಾಗ್ ಔಟ್ ಮಾಡಿ', remove: 'ಖಾತೆ ಅಳಿಸಿ', removeHelp: 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಪ್ರೊಫೈಲ್ ಅಳಿಸಲು ಗುಪ್ತಪದ ನಮೂದಿಸಿ.',
     forgot: 'ಗುಪ್ತಪದ ಮರೆತಿರಾ?', reset: 'ಗುಪ್ತಪದ ಮರುಹೊಂದಿಸಿ', verify: 'ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ', verified: 'ಇಮೇಲ್ ಪರಿಶೀಲಿಸಲಾಗಿದೆ',
     sendVerification: 'ಪರಿಶೀಲನಾ ಲಿಂಕ್ ಕಳುಹಿಸಿ', verificationSent: 'ಪರಿಶೀಲನಾ ಲಿಂಕ್ ವಿನಂತಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್ ನೋಡಿ.',
     recoverySent: 'ಈ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿದ ಖಾತೆಗೆ ಸೇರಿದ್ದರೆ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಬರಬಹುದು.',
@@ -126,6 +126,8 @@ export function accountScreen(language, route, googleEnabled, account) {
         <button class="action" type="submit">${t.save}</button>
       </form>`}
       <p id="account-status" role="status"></p>
+      ${route === '#profile' && account.email_verified_at ? `<div class="source-links"><a class="action" href="/api/account?view=report&amp;lang=${language}">${t.exportReport}</a><a href="/api/account?view=export" download>${t.exportData}</a></div>` : ''}
+      ${route === '#profile' && account.email_verified_at && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
       <button class="secondary-action" id="logout" type="button">${t.logout}</button>
       ${googleEnabled && !verify && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
       <details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
@@ -199,6 +201,24 @@ export function bindAccountScreen(language, route, account, update) {
         status.textContent = t.verificationSent;
       });
     }
+    const push = document.querySelector('#register-push');
+    if (push) push.onclick = async () => {
+      const feedback = document.querySelector('#push-status');
+      push.disabled = true;
+      try {
+        const { registerPush } = await import('./firebase-push.js');
+        const token = await registerPush(message => { feedback.textContent = message; });
+        await accountResponse('PUT', { action: 'register-push', token, consent: true });
+        feedback.textContent = language === 'kn' ? 'ಈ ಸಾಧನದಲ್ಲಿ ಪುಶ್ ಜ್ಞಾಪನೆಗಳು ಸಕ್ರಿಯವಾಗಿವೆ.' : 'Push reminders are enabled on this device.';
+      } catch (error) {
+        const blocked = Notification.permission === 'denied' || error.message === 'permission_required';
+        feedback.textContent = language === 'kn'
+          ? blocked ? 'Chrome ಅಧಿಸೂಚನೆ ಅನುಮತಿಯನ್ನು ನಿರ್ಬಂಧಿಸಿದೆ. ಸೈಟ್ ಅನುಮತಿಯಲ್ಲಿ Notifications ಅನ್ನು Allow ಮಾಡಿ.' : 'ಪುಶ್ ಸೇವೆಯನ್ನು ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ. ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+          : blocked ? 'Chrome blocked notifications. Set Notifications to Allow in this site’s permissions.' : 'The push service could not connect. Reload the page and try again.';
+      } finally {
+        push.disabled = false;
+      }
+    };
     const form = document.querySelector('#profile-form');
     if (form) {
       for (const key of ['name', 'state', 'district']) form.elements.namedItem(key).value = account[key];

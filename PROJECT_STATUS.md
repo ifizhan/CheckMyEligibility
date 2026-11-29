@@ -12,26 +12,26 @@ Status as of 28 November 2026. This release index groups the requirements into 4
 | 6 | Language, category and profile onboarding | In progress | Auth-first routing and category selection. Guided steps and persisted language remain. |
 | 7 | Dynamic profiles and completion | In progress | Category-specific education or occupation fields and profile completion are implemented. More eligibility inputs remain. |
 | 8 | Personalized dashboard and real activity summaries | In progress | Greeting, completion and saved/submitted/upcoming counts use account data. Add recent opportunity and personalized views. |
-| 9 | Verified national scholarship catalogue | In progress | One published scholarship. Add verified records and opportunity details. |
-| 10 | Verified international scholarship catalogue | In progress | DAAD EPOS is included with official course deadlines and a bilingual pre-check. Expand coverage. |
-| 11 | Karnataka scheme catalogue | In progress | Yuva Nidhi is listed. Expand verified coverage and current cohorts. |
+| 9 | Verified national scholarship catalogue | In progress | PM-USP CSSS and Reliance Foundation UG are published. Expand verified coverage and opportunity details. |
+| 10 | Verified international scholarship catalogue | In progress | DAAD EPOS and Erasmus Mundus Joint Masters have bilingual pre-checks. Chevening India is listed with its closed cycle. Erasmus deadlines and funding are programme-specific. Expand coverage. |
+| 11 | Karnataka scheme catalogue | In progress | Yuva Nidhi and PM-KISAN are listed. Expand verified coverage and current cohorts. |
 | 12 | Opportunity details, search, sorting and filters | In progress | Title/provider search, international and type filters, and sort controls exist. Extended detail fields remain. |
 | 13 | Versioned deterministic eligibility engine | In progress | A shared evaluator powers CSSS and the versioned DAAD EPOS pre-check. Add more rule versions, profile inputs and cross-catalog checks. |
 | 14 | Eligibility gap explanations and next steps | In progress | Existing pre-checks explain missing and unmet criteria. Expand evidence and next steps. |
 | 15 | Persistent personal library, collections and notes | In progress | Save, remove and search work. Collections, notes and saved assessments remain. |
-| 16 | Supabase document vault and private file operations | In progress | Live Neon and Supabase tests passed for synthetic PDF/JPG/PNG upload, preview, download, metadata edits, deletion and access isolation. Camera capture, replacement and cloud runtime validation remain. |
+| 16 | Supabase document vault and private file operations | In progress | Local live tests passed for PDF/JPG/PNG and access isolation. Protected Vercel preview passed PNG OCR, upload, download and deletion with a synthetic account. Mobile camera input reuses the screened upload flow. Physical-device capture, replacement and hosted PDF/JPG testing remain. |
 | 17 | Opportunity checklists | In progress | PM-USP checklist persists ready flags. Add wider coverage and the four requested statuses. |
 | 18 | Application tracker and status history | Tested | Live Neon test confirmed status changes, duplicate suppression, notes, submission dates and isolation between two synthetic accounts. |
 | 19 | Reviewed non-banking autofill and copyable details | Not started | Requires confirmed profile fields and review UI. |
-| 20 | Scholarship comparison and conflict detection | Not started | Requires comparable verified fields and restrictions. |
-| 21 | Deadline calendar | In progress | Chronological library view and ICS export. Interactive navigation and broader calendar events remain. |
-| 22 | SMS reminders, consent, phone verification and delivery | Blocked | Requires approved MSG91 templates, DLT setup, credentials and a durable worker. |
-| 23 | Web and Android push notifications | Blocked | Requires Firebase configuration, device permissions and real delivery tests. |
-| 24 | Notification centre, alerts and expiry reminders | Not started | Add durable schedules and delivery ledger. SMS and push depend on configured providers. |
+| 20 | Scholarship comparison and conflict detection | In progress | Catalogue and library compare provider, deadline, checklist and verification date for up to three entries. Funding, coverage, renewal and conflict rules remain. |
+| 21 | Deadline calendar | In progress | Catalogue and library month views with clickable dates and opportunities, saved reminders and ICS export. Opening dates and provider-delivered reminders remain. |
+| 22 | SMS reminders, consent, phone verification and delivery | Blocked | One-account worker and Windows schedule are in place. Approved DLT template, MSG91 credentials, recipient enrollment and live receipt remain. |
+| 23 | Web and Android push notifications | In progress | Firebase service credentials, Chrome opt-in, Neon device enrollment and a live Windows notification passed on 29 November 2026. Multi-user preferences, cloud scheduling and Android delivery remain. |
+| 24 | Notification centre, alerts and expiry reminders | In progress | My Library reads automatic two- and five-day in-app dates and custom dates from Neon. Deadline edits reschedule them. Delivery ledger and expiry alerts remain. |
 | 25 | Check a Link URL and message detector | Tested | `api/scam.mjs`. Parser, rule and request-handling tests exist. History, localization and reporting remain. |
 | 26 | Phishing ML and evaluation | In progress | Domain-held-out logistic baseline and reproducible metrics. Requested XGBoost/Random Forest and SHAP remain. |
 | 27 | Reputation checks and private-URL safeguards | Tested | Live Safe Browsing v4 lookup passed for a public example host. An app API test confirmed that a link carrying a token was skipped. Threat-match handling was tested with a mocked response. |
-| 28 | Gemini multilingual assistant and conversation history | In progress | Live Gemini answered an English DAAD question with an official reference. Neon persistence and isolation passed with mocked responses. Live Kannada and voice checks remain. |
+| 28 | Gemini multilingual assistant and conversation history | In progress | Live Gemini answered an English DAAD question with an official reference. Neon persistence and isolation passed with mocked responses. Live Kannada Gemini answer included a dated official Erasmus source. Device voice checks remain. |
 | 29 | English and Kannada voice and language switching | In progress | Browser speech hooks exist. Kannada device support and mid-conversation switching remain unverified. |
 | 30 | Document retrieval, multilingual embeddings and pgvector RAG | Not started | Requires ingestion, citations, index and retrieval evaluation. |
 | 31 | Confirmed agent workflows | Not started | Add authorized tools and explicit user approval before writes. |
@@ -39,13 +39,19 @@ Status as of 28 November 2026. This release index groups the requirements into 4
 | 33 | Hybrid recommendations and semantic search | In progress | Profile-category matches and text search exist. Embeddings and ranking evaluation remain. |
 | 34 | OCR, PDF extraction and document intelligence | In progress | Local English and Kannada OCR resources, PDF text and raster screening, and category checks are implemented. Synthetic banking text was rejected. Screening is heuristic. Field review and structured extraction remain. |
 | 35 | Knowledge Graph and GraphRAG | Blocked | Requires a graph backend and verified relationship ingestion. |
-| 36 | Scholarship Radar and verification queue | Not started | Need permitted source monitoring and admin review. |
-| 37 | Administrator catalogue and verification workflows | In progress | Restricted update screen exists. Add record editing, audit history, moderation and analytics. |
+| 36 | Scholarship Radar and verification queue | In progress | Explore shows the latest verified records and deadline changes. A scheduler-ready HEAD runner records source checks and flags validator changes for admin review. GOV.UK Chevening India announcement baseline verified in Neon. Windows Task Scheduler runs daily at 9:00 AM while the user is signed in. The five original sources remain manual-review. Cloud scheduling and broader coverage remain. |
+| 37 | Administrator catalogue and verification workflows | In progress | Restricted deadline and publication editing exists. Neon records real deadline changes, including date removal, and Explore shows the latest ten changes. Admin actor audit, moderation and analytics remain. |
 | 38 | Offline data and cross-platform synchronization | In progress | Neon backs web sessions. Offline cache, safe logout cleanup and Android sync remain. |
-| 39 | Account settings, personal export and privacy controls | In progress | Profile, sign-out and deletion exist. Export, preferences and support remain. |
+| 39 | Account settings, personal export and privacy controls | In progress | Profile, sign-out, deletion and profile/library JSON download exist. Conversation and vault export, preferences and support remain. |
 | 40 | Security, privacy and integration acceptance | In progress | Hashed credentials, sessions, token expiry, input checks and ownership predicates. End-to-end audit remains. |
-| 41 | Vercel release, repository and deployment guides | In progress | Repository, Vercel config and setup docs exist. Public release requires approval and a linked Vercel project. |
+| 41 | Vercel release, repository and deployment guides | In progress | Protected CLI preview in `iffah8/checkmyeligibility` passed Neon and vault checks. Automatic GitHub linking failed. Public release remains pending. |
 | 42 | Capacitor Android, signed APK/AAB and Play Store materials | Blocked | Requires Android tooling, signing, a reachable HTTPS backend and release approval. |
+
+## Verified dataset expansion
+
+The initial import reviewed and inserted three records from three official providers. The second run inserted zero and skipped three existing slugs. New entries have bilingual summaries, category tags and source metadata. Manual source review is recorded in the registry. Automated collection permissions and source adapters are still pending.
+
+Run `node scripts/import-catalogue.mjs` to validate the JSON and produce CSV exports. Run `node --env-file=.env scripts/import-catalogue.mjs --import` to import additions without overwriting existing records.
 
 ## Future enhancements
 
