@@ -8,7 +8,7 @@ import { studentReport } from '../src/student-report.js';
 import { documents } from '../src/documents.js';
 import { guideAnswer, guideConfigured } from '../integrations/guide-answer.mjs';
 import { consumeEmailToken, emailConfigured, sendAccountEmail } from '../integrations/account-email.mjs';
-import { profileDetails } from '../src/profile-fields.js';
+import { profileDetails, validateProfilePayload } from '../src/profile-fields.js';
 import { isApplicationStatus } from '../src/application-status.js';
 import { beginGoogle, finishGoogle, googleConfigured } from '../integrations/google-auth.mjs';
 import { changeConversation, listConversations, loadConversation, saveGuideTurn, validConversationId } from '../db/conversations.mjs';
@@ -478,12 +478,30 @@ app.put(['/api/account', '/'], async (req, res) => {
     if (!updated) return res.status(422).json({ error: 'invalid_request' });
     return res.json({ updated: true });
   }
+  if (req.body?.action === 'profile-draft') {
+    const { name, state, district, categories: selected = [], details = {} } = req.body;
+    if ((typeof name !== 'string') || name.length > 100 || typeof state !== 'string' || state.length > 80 ||
+        typeof district !== 'string' || district.length > 80 || !Array.isArray(selected) || selected.length > categories.size ||
+        !selected.every(category => categories.has(category))) return res.status(400).json({ error: 'invalid_request' });
+    const normalized = profileDetails(details);
+    if (!normalized) return res.status(400).json({ error: details.dateOfBirth ? 'invalid_date_of_birth' : 'invalid_request' });
+    const [account] = await connectDatabase()`
+      UPDATE public.app_accounts SET name = ${name.trim() || current.name}, state = ${state.trim()}, district = ${district.trim()},
+        categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb, profile_updated_at = now()
+      WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at, details,
+        google_subject IS NOT NULL AS google_linked,
+        EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
+    `;
+    return res.json({ account: exposeAccessPolicy({ ...account, admin: isAdmin(account) }) });
+  }
   const { name, state, district, categories: selected, details = current.details } = req.body ?? {};
   if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
       typeof state !== 'string' || state.length > 80 || typeof district !== 'string' || district.length > 80 ||
       !Array.isArray(selected) || !selected.length || selected.length > categories.size || !selected.every(category => categories.has(category))) {
     return res.status(400).json({ error: 'invalid_request' });
   }
+  const validation = validateProfilePayload({ name, state, district, categories: selected, details });
+  if (validation.length) return res.status(400).json({ error: validation[0].code, field: validation[0].field });
   const normalized = profileDetails(details, selected);
   if (!normalized) return res.status(400).json({ error: 'invalid_request' });
   const [account] = await connectDatabase()`

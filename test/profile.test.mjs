@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { profileCompletion, profileDetails } from '../src/profile-fields.js';
-import { districtsByState, indianStates } from '../src/profile-master-data.js';
+import { ageFromDateOfBirth, profileCompletion, profileDetails, validateProfilePayload, validDateOfBirth } from '../src/profile-fields.js';
+import { districtsByState, indianStates, localitiesByTaluk, occupationOptions, taluksByDistrict } from '../src/profile-master-data.js';
 import { profilePanel } from '../src/profile-ui.js';
 
 test('profile validation accepts structured values and rejects unsafe or invalid values', () => {
@@ -13,6 +13,25 @@ test('profile validation accepts structured values and rejects unsafe or invalid
   assert.equal(profileDetails({ mobile: '9876543210' }), null);
   assert.equal(profileDetails({ percentage: '112' }), null);
   assert.equal(profileDetails({ bankAccount: '1234' }), null);
+});
+
+test('date of birth validation rejects today, the future and impossible dates', () => {
+  assert.equal(validDateOfBirth('2026-12-01', '2026-12-02'), true);
+  assert.equal(validDateOfBirth('2026-12-02', '2026-12-02'), false);
+  assert.equal(validDateOfBirth('2026-12-03', '2026-12-02'), false);
+  assert.equal(validDateOfBirth('2026-02-30', '2026-12-02'), false);
+  assert.equal(ageFromDateOfBirth('2008-12-03', '2026-12-02'), 17);
+  assert.equal(ageFromDateOfBirth('2008-12-02', '2026-12-02'), 18);
+});
+
+test('profile validation returns exact required and age-occupation errors', () => {
+  const base = { name: 'Student User', state: 'Karnataka', district: 'Dakshina Kannada', categories: ['student'],
+    details: { dateOfBirth: '2010-05-12', preferredLanguage: 'en', country: 'India', occupationTypes: 'school-student', educationLevel: 'Secondary education' } };
+  assert.deepEqual(validateProfilePayload(base, '2026-12-02'), []);
+  assert.deepEqual(validateProfilePayload({ ...base, details: { ...base.details, dateOfBirth: '2026-12-02' } }, '2026-12-02')[0],
+    { field: 'dateOfBirth', code: 'invalid_date_of_birth' });
+  assert.deepEqual(validateProfilePayload({ ...base, categories: ['farmer'], details: { ...base.details, dateOfBirth: '2015-01-01', occupationTypes: 'farmer', farmerType: 'Landowning Farmer' } }, '2026-12-02').at(-1),
+    { field: 'occupationTypes', code: 'age_occupation_mismatch' });
 });
 
 test('profile completion only adds category-relevant requirements', () => {
@@ -29,6 +48,9 @@ test('location master data contains every state and union territory and dependen
   assert.equal(indianStates.length, 36);
   assert.ok(districtsByState.Karnataka.includes('Dakshina Kannada'));
   assert.ok(!districtsByState.Karnataka.includes('Kasaragod'));
+  assert.equal(taluksByDistrict['Dakshina Kannada'].length, 9);
+  assert.ok(localitiesByTaluk.Mangaluru.includes('Mangaluru'));
+  assert.ok(occupationOptions.some(([key]) => key === 'construction-worker'));
 });
 
 test('profile panel has separate viewing and editing states with dynamic sections', () => {
@@ -39,4 +61,8 @@ test('profile panel has separate viewing and editing states with dynamic section
   assert.match(html, /id="profile-form" hidden/);
   assert.match(html, /data-profile-categories="student"/);
   assert.match(html, /data-profile-categories="farmer agricultural-worker"/);
+  assert.match(html, /Adjust and crop photo/);
+  assert.match(html, /id="profile-photo-canvas"/);
+  assert.match(html, /We use these answers to match you with scholarships and government schemes/);
+  assert.doesNotMatch(html, /name="occupationStatus"/);
 });

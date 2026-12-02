@@ -23,9 +23,10 @@ const tours = {
 export function assistanceBar(language) {
   const t = labels[language];
   return `<aside class="assistance-bar" aria-label="${language === 'kn' ? 'ಸಹಾಯ' : 'Help'}">
-    <button id="assist-toggle" type="button" class="secondary-action" aria-expanded="false">🎙 ${t.toggle}</button>
+    <button id="assist-speak" type="button" class="secondary-action">🎙 ${t.speak}</button>
+    <button id="assist-toggle" type="button" class="secondary-action" aria-expanded="false">? ${t.toggle}</button>
     <div id="assist-tools" class="assist-tools" hidden>
-      <button id="assist-read" type="button" class="secondary-action">🔊 ${t.read}</button><button id="assist-speak" type="button" class="secondary-action">🎙 ${t.speak}</button>
+      <button id="assist-read" type="button" class="secondary-action">🔊 ${t.read}</button>
       <button id="assist-guide" type="button" class="secondary-action">? ${t.guide}</button><button id="assist-slow" type="button" class="secondary-action">${t.slow}</button>
       <button id="assist-previous" type="button" class="secondary-action" hidden>${t.back}</button><button id="assist-repeat" type="button" class="secondary-action" hidden>${t.repeat}</button>
       <button id="assist-skip" type="button" class="secondary-action" hidden>${t.skip}</button><button id="assist-stop" type="button" class="secondary-action">${t.stop}</button>
@@ -88,7 +89,7 @@ export function bindAssistance(language) {
     confirmation.append(yes, no); yes.focus();
   }
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) { voice.disabled = true; voice.title = t.unavailable; return; }
+  if (!Recognition) { voice.hidden = true; return; }
   voice.onclick = () => {
     const recognition = new Recognition(); recognition.lang = language === 'kn' ? 'kn-IN' : 'en-IN'; status.textContent = t.listening; voice.disabled = true;
     recognition.onresult = event => handleCommand(event.results[0][0].transcript.toLowerCase()); recognition.onerror = () => { status.textContent = t.unavailable; };

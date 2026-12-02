@@ -28,11 +28,11 @@ async function check(cookie, mode, answers) {
 
 try {
   const student = await createProfile('Student Eligibility Test', ['student', 'low-income'], {
-    preferredLanguage: 'en', occupationStatus: 'Student', domicileState: 'Karnataka', residenceType: 'Urban',
+    dateOfBirth: '2005-05-12', preferredLanguage: 'en', occupationTypes: 'college-student', country: 'India', domicileState: 'Karnataka', residenceType: 'Urban',
     educationLevel: 'Undergraduate degree', degree: 'B.Tech', yearOfStudy: '1', annualIncome: '300000'
   });
   const farmer = await createProfile('Farmer Eligibility Test', ['farmer'], {
-    preferredLanguage: 'en', occupationStatus: 'Farmer', domicileState: 'Karnataka', residenceType: 'Rural', landOwnership: 'Owner'
+    dateOfBirth: '1988-05-12', preferredLanguage: 'en', occupationTypes: 'farmer', country: 'India', domicileState: 'Karnataka', residenceType: 'Rural', farmerType: 'Landowning Farmer', landOwnership: 'Owner'
   });
   const studentResult = await check(student, 'scholarship', { boardTop80: 'yes', recognizedInstitution: 'yes', receivesOtherScholarship: 'no' });
   const farmerResult = await check(farmer, 'scheme', { pmKisanExcluded: 'no' });

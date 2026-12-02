@@ -26,7 +26,7 @@ try {
 
   const profile = await request('/api/account', 'PUT', {
     name: 'Optional Verification Test', state: 'Karnataka', district: 'Dakshina Kannada', categories: ['student'],
-    details: { preferredLanguage: 'en', occupationStatus: 'Student', domicileState: 'Karnataka', residenceType: 'Urban',
+    details: { dateOfBirth: '2005-05-12', preferredLanguage: 'en', occupationTypes: 'college-student', country: 'India', domicileState: 'Karnataka', residenceType: 'Urban',
       educationLevel: 'Undergraduate degree', degree: 'B.Tech', yearOfStudy: '1', annualIncome: '300000' }
   }, created.cookie);
   if (!profile.response.ok || profile.payload.account.email_verified_at !== null) throw new Error('Unverified profile save failed');

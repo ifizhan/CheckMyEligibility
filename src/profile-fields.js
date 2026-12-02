@@ -1,7 +1,8 @@
 const fields = [
   ['dateOfBirth', 10], ['gender', 30], ['mobile', 16], ['preferredLanguage', 2],
-  ['occupationStatus', 60], ['country', 80], ['domicileState', 80], ['taluk', 80],
-  ['locality', 120], ['pinCode', 6], ['residenceType', 20],
+  ['occupationStatus', 60], ['occupationTypes', 600], ['occupationOther', 100],
+  ['country', 80], ['domicileState', 80], ['taluk', 80], ['locality', 120],
+  ['locationStatus', 20], ['pinCode', 6], ['residenceType', 20],
   ['educationLevel', 80], ['highestQualification', 100], ['degree', 100],
   ['specialization', 120], ['institution', 160], ['institutionStatus', 20],
   ['institutionState', 80], ['institutionDistrict', 80], ['institutionType', 80],
@@ -10,9 +11,11 @@ const fields = [
   ['cgpa', 6], ['cgpaScale', 4], ['attendance', 6], ['studyMode', 30],
   ['studentResidence', 20], ['socialCategory', 40], ['karnatakaCategory', 20],
   ['annualIncome', 12], ['incomeCertificate', 20], ['domicileCertificate', 20],
-  ['existingScholarship', 120], ['farmerType', 40], ['landOwnership', 30],
-  ['landArea', 12], ['landUnit', 20], ['irrigation', 20], ['cropType', 120],
+  ['existingScholarship', 120], ['existingBenefitStatus', 20], ['existingBenefits', 1000], ['otherBenefit', 160],
+  ['farmerType', 60], ['landOwnership', 30], ['landArea', 12], ['landUnit', 20],
+  ['agricultureTypes', 600], ['irrigation', 20], ['irrigationSources', 400], ['cropType', 120], ['crops', 1200],
   ['farmerRegistration', 20], ['fruitsRegistration', 20], ['livestock', 120],
+  ['livestockStatus', 20], ['livestockTypes', 500],
   ['workType', 100], ['employmentSector', 80], ['employmentOrganization', 30],
   ['labourCard', 20], ['welfareBoardRegistration', 20], ['eshramRegistration', 20],
   ['disabilityPercentage', 6], ['disabilityCertificate', 20],
@@ -32,7 +35,7 @@ function validField(key, value) {
   const field = allowed.get(key);
   if (!field || typeof value !== 'string' || value.length > field.max) return false;
   if (!value) return true;
-  if (key === 'dateOfBirth') return /^\d{4}-\d{2}-\d{2}$/.test(value) && Date.parse(value) <= Date.now();
+  if (key === 'dateOfBirth') return validDateOfBirth(value);
   if (key === 'mobile') return /^\+[1-9]\d{7,14}$/.test(value);
   if (key === 'pinCode') return /^[1-9]\d{5}$/.test(value);
   if (['admissionYear', 'graduationYear'].includes(key)) return /^(19|20)\d{2}$/.test(value);
@@ -46,16 +49,64 @@ function validField(key, value) {
   if (['annualIncome', 'landArea'].includes(key)) return Number.isFinite(Number(value)) && Number(value) >= 0;
   if (key === 'preferredLanguage') return ['en', 'kn'].includes(value);
   if (key === 'preferredTheme') return ['light', 'dark', 'system'].includes(value);
-  if (['emailReminders', 'pushNotifications', 'localReminders', 'voiceAssistance',
+  if (['incomeCertificate', 'domicileCertificate', 'farmerRegistration', 'fruitsRegistration',
+    'emailReminders', 'pushNotifications', 'localReminders', 'voiceAssistance',
     'spokenInstructions', 'reducedMotion'].includes(key)) return ['yes', 'no'].includes(value);
+  if (['existingBenefitStatus', 'livestockStatus'].includes(key)) return ['yes', 'no', 'not-sure'].includes(value);
   return true;
+}
+
+export function localCalendarDate(date = new Date()) {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(date);
+}
+
+export function validDateOfBirth(value, today = localCalendarDate()) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value >= today) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}
+
+export function ageFromDateOfBirth(value, today = localCalendarDate()) {
+  if (!validDateOfBirth(value, today)) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  const [currentYear, currentMonth, currentDay] = today.split('-').map(Number);
+  return currentYear - year - (currentMonth < month || currentMonth === month && currentDay < day ? 1 : 0);
+}
+
+const studentCategories = new Set(['student']);
+const farmingCategories = new Set(['farmer', 'agricultural-worker']);
+const restrictedMinorCategories = new Set(['farmer', 'agricultural-worker', 'labourer', 'construction-worker', 'salaried', 'self-employed', 'entrepreneur']);
+
+export function validateProfilePayload(profile, today = localCalendarDate()) {
+  const details = profile?.details ?? {};
+  const categories = Array.isArray(profile?.categories) ? profile.categories : [];
+  const errors = [];
+  if (typeof profile?.name !== 'string' || !profile.name.trim()) errors.push({ field: 'name', code: 'missing_required' });
+  if (!validDateOfBirth(details.dateOfBirth, today)) errors.push({ field: 'dateOfBirth', code: 'invalid_date_of_birth' });
+  if (!['en', 'kn'].includes(details.preferredLanguage)) errors.push({ field: 'preferredLanguage', code: 'missing_required' });
+  if (details.country !== 'India') errors.push({ field: 'country', code: 'missing_required' });
+  if (typeof profile?.state !== 'string' || !profile.state.trim()) errors.push({ field: 'state', code: 'missing_required' });
+  if (typeof profile?.district !== 'string' || !profile.district.trim()) errors.push({ field: 'district', code: 'missing_required' });
+  if (!details.occupationTypes && !details.occupationStatus) errors.push({ field: 'occupationTypes', code: 'missing_required' });
+  if (!categories.length) errors.push({ field: 'occupationTypes', code: 'missing_required' });
+  if (categories.some(category => studentCategories.has(category)) && !details.educationLevel) errors.push({ field: 'educationLevel', code: 'missing_required' });
+  if (categories.some(category => farmingCategories.has(category)) && !details.farmerType) errors.push({ field: 'farmerType', code: 'missing_required' });
+  const age = ageFromDateOfBirth(details.dateOfBirth, today);
+  if (age !== null && age < 14 && categories.some(category => restrictedMinorCategories.has(category))) {
+    errors.push({ field: 'occupationTypes', code: 'age_occupation_mismatch' });
+  }
+  if (age !== null && age < 18 && categories.includes('construction-worker')) {
+    errors.push({ field: 'occupationTypes', code: 'age_occupation_mismatch' });
+  }
+  return errors;
 }
 
 export function profileFields() {
   return fields;
 }
 
-export function profileDetails(input) {
+export function profileDetails(input, selected) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       Object.keys(input).some(key => !allowed.has(key))) return null;
   const result = {};
@@ -64,15 +115,16 @@ export function profileDetails(input) {
     if (!validField(key, value)) return null;
     if (value) result[key] = value;
   }
+  if (Array.isArray(selected) && validateProfilePayload({ name: 'valid', state: 'valid', district: 'valid', categories: selected, details: result }).length) return null;
   return result;
 }
 
 export function profileCompletion(account) {
   const details = account.details ?? {};
   const groups = [
-    [Boolean(account.name), Boolean(details.dateOfBirth), Boolean(details.gender), Boolean(details.preferredLanguage)],
+    [Boolean(account.name), Boolean(details.dateOfBirth), Boolean(details.preferredLanguage)],
     [Boolean(account.state), Boolean(account.district), Boolean(details.domicileState), Boolean(details.residenceType)],
-    [Boolean(account.categories?.length), Boolean(details.occupationStatus)]
+    [Boolean(account.categories?.length), Boolean(details.occupationTypes || details.occupationStatus)]
   ];
   if (account.categories?.includes('student')) groups.push([
     Boolean(details.educationLevel || details.education), Boolean(details.degree || details.course),

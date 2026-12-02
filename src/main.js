@@ -72,12 +72,20 @@ function applyAccountPreferences(next) {
 }
 
 function updateAccount(next, route) {
+  const previousId = account?.id;
+  const sessionAccountId = sessionStorage.getItem('cme-account-id');
   if (!next) {
     draft = '';
     assessment = undefined;
     eligibilityAnswers = {};
     hasEligibilityResult = false;
   }
+  if ((previousId && next?.id !== previousId) || (sessionAccountId && next?.id !== sessionAccountId)) {
+    sessionStorage.removeItem('cme-guidance');
+    sessionStorage.removeItem('cme-benefit-mode');
+  }
+  if (next?.id) sessionStorage.setItem('cme-account-id', next.id);
+  else sessionStorage.removeItem('cme-account-id');
   account = next;
   applyAccountPreferences(account);
   if (route) route = resolveScreen(route, account);
@@ -94,11 +102,12 @@ function render() {
   const activityView = library ? route.split('/')[1] || 'saved' : '';
   const admin = route === '#admin' && account?.admin;
   const vault = route === '#docs';
-  const accountRoute = route.startsWith('#google-') || ['#profile', '#onboarding', '#verify-account', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email', '#privacy', '#terms'].includes(route.split('/')[0]);
+  const accountRoute = route.startsWith('#google-') || ['#profile', '#profile-complete', '#onboarding', '#verify-account', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email', '#privacy', '#terms'].includes(route.split('/')[0]);
   const screen = route.slice(1) || 'home';
   const activePage = route.split('/')[0];
   const navLink = (href, label) => `<a href="${href}"${activePage === href ? ' aria-current="page"' : ''}>${label}</a>`;
-  const showNavigation = Boolean(account && (account.email_verified_at || account.requires_email_verification === false) && account.categories.length);
+  const hasAccountAccess = Boolean(account && (account.email_verified_at || account.requires_email_verification === false));
+  const showNavigation = Boolean(hasAccountAccess && account.categories.length);
   const backTarget = library || vault ? '#activity' : screen.startsWith('explore-') ? '#explore' : '#home';
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -109,7 +118,7 @@ function render() {
       <div class="preferences"><button id="language" aria-label="Switch language">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
       <button id="theme" aria-label="Toggle dark mode" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
     </div></header>
-    ${showNavigation ? assistanceBar(language) : ''}
+    ${hasAccountAccess ? assistanceBar(language) : ''}
     ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
     ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
       <section class="hero" aria-labelledby="hero-title">

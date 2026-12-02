@@ -1,4 +1,5 @@
-import { bindProfileEditor, bindProfilePhoto, collectProfile, profilePanel } from './profile-ui.js';
+import { bindProfileEditor, bindProfilePhoto, collectProfile, focusProfileField, profilePanel } from './profile-ui.js';
+import { validateProfilePayload } from './profile-fields.js';
 
 const words = {
   en: {
@@ -29,6 +30,9 @@ const words = {
     api_missing: 'This preview is missing the account API. Open the address printed by npm run dev.',
     invalid_request: 'Check the form fields and try again.', invalid_registration: 'Enter your name and matching passwords of at least 12 characters.',
     invalid_credentials: 'Check your sign-in details or password and try again.',
+    missing_required: 'Please complete the highlighted required field.', invalid_date_of_birth: 'Please enter a valid date of birth.',
+    age_occupation_mismatch: 'Your age may not match the selected occupation. Please check your date of birth or select the correct occupation.',
+    draftSaved: 'Draft saved. Complete the required fields when you are ready.',
     registration_failed: 'Unable to create the account with those details. Try signing in.',
     try_later: 'Too many requests. Try again later.', sign_in_required: 'Sign in to continue.',
     categories: ['Student', 'Farmer', 'Woman', 'Senior citizen', 'Person with disability', 'Entrepreneur', 'Unemployed', 'Low-income household', 'General citizen']
@@ -61,6 +65,9 @@ const words = {
     api_missing: 'ಈ ಪೂರ್ವವೀಕ್ಷಣೆಯಲ್ಲಿ ಖಾತೆ ಸೇವೆ ಇಲ್ಲ. npm run dev ತೋರಿಸುವ ವಿಳಾಸವನ್ನು ತೆರೆಯಿರಿ.',
     invalid_request: 'ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', invalid_registration: 'ಹೆಸರು ಮತ್ತು ಹೊಂದಾಣಿಕೆಯಾಗುವ ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದಗಳನ್ನು ನಮೂದಿಸಿ.',
     invalid_credentials: 'ಇಮೇಲ್ ಅಥವಾ ಗುಪ್ತಪದ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    missing_required: 'ಗುರುತಿಸಿದ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.', invalid_date_of_birth: 'ಇಂದಿನ ದಿನಾಂಕಕ್ಕಿಂತ ಹಿಂದಿನ ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ.',
+    age_occupation_mismatch: 'ನಿಮ್ಮ ವಯಸ್ಸು ಆಯ್ದ ಉದ್ಯೋಗಕ್ಕೆ ಹೊಂದದಿರಬಹುದು. ಜನ್ಮ ದಿನಾಂಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಸರಿಯಾದ ಉದ್ಯೋಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    draftSaved: 'ಕರಡು ಉಳಿಸಲಾಗಿದೆ. ಸಿದ್ಧರಾದಾಗ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
     registration_failed: 'ಖಾತೆ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಲಾಗಿನ್ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿ.',
     try_later: 'ಹಲವು ವಿನಂತಿಗಳು ಬಂದಿವೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.', sign_in_required: 'ಮುಂದುವರಿಯಲು ಲಾಗಿನ್ ಮಾಡಿ.',
     categories: ['ವಿದ್ಯಾರ್ಥಿ', 'ರೈತ', 'ಮಹಿಳೆ', 'ಹಿರಿಯ ನಾಗರಿಕ', 'ಅಂಗವೈಕಲ್ಯ ಹೊಂದಿರುವವರು', 'ಉದ್ಯಮಿ', 'ನಿರುದ್ಯೋಗಿ', 'ಕಡಿಮೆ ಆದಾಯದ ಕುಟುಂಬ', 'ಸಾಮಾನ್ಯ ನಾಗರಿಕ']
@@ -97,6 +104,14 @@ export function accountScreen(language, route, googleEnabled, account) {
   if (route === '#privacy' || route === '#terms') {
     const privacy = route === '#privacy';
     return `<main class="profile-page"><article><h1>${privacy ? t.privacy : t.terms}</h1><p>${privacy ? t.privacyBody : t.termsBody}</p><a href="#login">${t.continue}</a></article></main>`;
+  }
+  if (route === '#profile-complete') {
+    return `<main class="profile-page"><article class="profile-ready"><span class="profile-ready-mark" aria-hidden="true">✓</span>
+      <h1>${language === 'kn' ? 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ!' : 'Your profile is ready!'}</h1>
+      <p>${language === 'kn' ? 'ಈಗ ನಿಮ್ಮ ಮಾಹಿತಿಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕೋಣ.' : 'Now let’s find scholarships and government schemes that match the information you provided.'}</p>
+      <p>${language === 'kn' ? 'ನಿಮ್ಮ ಮಾಹಿತಿ ಹೊಂದಾಣಿಕೆ ಮತ್ತು ಅರ್ಹತಾ ಪರಿಶೀಲನೆಗೆ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. ನಾವು ಅದನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಯಾವುದೇ ಪೂರೈಕೆದಾರರಿಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ.' : 'Your information is used for matching and eligibility checks. We do not automatically submit it to any scholarship or scheme provider.'}</p>
+      <div class="source-links"><a class="action" href="#find-benefits">${language === 'kn' ? 'ನನಗೆ ಸಿಗುವ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find Benefits for Me'}</a><a href="#home">${language === 'kn' ? 'ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ' : 'Go to home'}</a></div>
+    </article></main>`;
   }
   if (['#forgot-password', '#reset-password', '#verify-email'].includes(action)) {
     const reset = action === '#reset-password';
@@ -151,7 +166,7 @@ export function accountScreen(language, route, googleEnabled, account) {
 }
 
 export function bindAccountScreen(language, route, account, update) {
-  if (route === '#privacy' || route === '#terms' || route.startsWith('#google-')) return;
+  if (route === '#privacy' || route === '#terms' || route === '#profile-complete' || route.startsWith('#google-')) return;
   const t = words[language];
   const status = document.querySelector('#account-status');
   function bind(form, perform) {
@@ -219,13 +234,25 @@ export function bindAccountScreen(language, route, account, update) {
       const cancel = document.querySelector('#cancel-profile');
       if (edit) edit.onclick = () => { view.hidden = true; form.hidden = false; form.querySelector('input,select')?.focus(); };
       if (cancel) cancel.onclick = () => { form.hidden = true; view.hidden = false; };
+      const draft = document.querySelector('#save-profile-draft');
+      if (draft) draft.onclick = async () => {
+        draft.disabled = true; status.textContent = t.busy;
+        try {
+          const profile = collectProfile(form, account.details);
+          update(await accountRequest('PUT', { action: 'profile-draft', ...profile }));
+          status.textContent = t.draftSaved;
+        } catch (error) {
+          status.textContent = Object.hasOwn(t, error.message) ? t[error.message] : t.unavailable;
+        } finally { draft.disabled = false; }
+      };
       bind(form, async data => {
         const profile = collectProfile(form, account.details);
-        if (!profile.categories.length) {
-          status.textContent = t.chooseCategory;
+        const error = validateProfilePayload(profile)[0];
+        if (error) {
+          focusProfileField(form, error.field, t[error.code] ?? t.invalid_request);
           return;
         }
-        update(await accountRequest('PUT', profile), route === '#onboarding' ? '#home' : undefined);
+        update(await accountRequest('PUT', profile), route === '#onboarding' ? '#profile-complete' : undefined);
         status.textContent = t.saved;
       });
     }

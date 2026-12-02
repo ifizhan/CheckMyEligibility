@@ -1,6 +1,8 @@
-import { profileCompletion, profileSuggestions } from './profile-fields.js';
-import { categoryOptions, degreesByLevel, districtsByState, educationLevels, indianStates,
-  specializationsByDegree, locationSource, institutionSource } from './profile-master-data.js';
+import { ageFromDateOfBirth, localCalendarDate, profileCompletion, profileSuggestions } from './profile-fields.js';
+import { agricultureTypes, beneficiaryOptions, categoryOptions, cropOptions, degreesByLevel, districtLocationSource,
+  districtsByState, educationLevels, farmerTypes, indianStates, irrigationSources, institutionSource,
+  livestockOptions, localitiesByTaluk, locationSource, occupationOptions, specializationsByDegree,
+  taluksByDistrict } from './profile-master-data.js';
 
 const copy = {
   en: {
@@ -10,7 +12,11 @@ const copy = {
     labour: 'Worker information', business: 'Self-employment and enterprise', preferences: 'Make the app easier to use',
     completion: 'Profile completion', verified: 'Verified email', unverifiedInstitution: 'Institution entered manually — recognition not verified',
     optional: 'Optional. Add this only when it helps an eligibility check.', source: 'Master-data source',
-    photoPending: 'Profile photo storage is not enabled yet. Your initials are shown instead.'
+    photoPending: 'Profile photo storage is not enabled yet. Your initials are shown instead.',
+    required: '* Required information', matchingNotice: 'We use these answers to match you with scholarships and government schemes. We never submit an application or send your profile to a provider automatically.',
+    occupationQuestion: 'What do you currently do?', beneficiaryQuestion: 'Other beneficiary categories',
+    cropHelp: 'Choose the crops you grow. Select all that apply.', photoHelp: 'Your photo is optional and is only used inside your private profile. It is not used to decide eligibility.',
+    cropPhoto: 'Adjust and crop photo', cropSave: 'Use this photo', profileReady: 'Your profile is ready!', profileNext: 'Now let’s find scholarships and government schemes that match your information.'
   },
   kn: {
     edit: 'ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ', cancel: 'ರದ್ದುಮಾಡಿ', save: 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ', personal: 'ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ',
@@ -20,7 +26,11 @@ const copy = {
     completion: 'ಪ್ರೊಫೈಲ್ ಪೂರ್ಣತೆ', verified: 'ಪರಿಶೀಲಿಸಿದ ಇಮೇಲ್',
     unverifiedInstitution: 'ಸಂಸ್ಥೆಯನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಲಾಗಿದೆ — ಮಾನ್ಯತೆ ಪರಿಶೀಲಿಸಿಲ್ಲ',
     optional: 'ಐಚ್ಛಿಕ. ಅರ್ಹತಾ ಪರಿಶೀಲನೆಗೆ ಸಹಾಯವಾದಾಗ ಮಾತ್ರ ಸೇರಿಸಿ.', source: 'ಮಾಸ್ಟರ್ ಡೇಟಾ ಮೂಲ',
-    photoPending: 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ ಸಂಗ್ರಹ ಇನ್ನೂ ಸಕ್ರಿಯವಾಗಿಲ್ಲ. ಬದಲಿಗೆ ಮೊದಲಕ್ಷರಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ.'
+    photoPending: 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ ಸಂಗ್ರಹ ಇನ್ನೂ ಸಕ್ರಿಯವಾಗಿಲ್ಲ. ಬದಲಿಗೆ ಮೊದಲಕ್ಷರಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ.',
+    required: '* ಅಗತ್ಯ ಮಾಹಿತಿ', matchingNotice: 'ನಿಮಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಲು ಈ ಉತ್ತರಗಳನ್ನು ಬಳಸುತ್ತೇವೆ. ನಿಮ್ಮ ಅನುಮತಿಯಿಲ್ಲದೆ ಅರ್ಜಿ ಸಲ್ಲಿಸುವುದಿಲ್ಲ ಅಥವಾ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಸಂಸ್ಥೆಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ.',
+    occupationQuestion: 'ನೀವು ಈಗ ಏನು ಮಾಡುತ್ತೀರಿ?', beneficiaryQuestion: 'ಇತರೆ ಫಲಾನುಭವಿ ವರ್ಗಗಳು',
+    cropHelp: 'ನೀವು ಬೆಳೆಯುವ ಬೆಳೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಅನ್ವಯಿಸುವ ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಬಹುದು.', photoHelp: 'ಚಿತ್ರ ಐಚ್ಛಿಕ ಮತ್ತು ನಿಮ್ಮ ಖಾಸಗಿ ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. ಅರ್ಹತೆ ನಿರ್ಧರಿಸಲು ಬಳಸುವುದಿಲ್ಲ.',
+    cropPhoto: 'ಚಿತ್ರವನ್ನು ಸರಿಹೊಂದಿಸಿ ಮತ್ತು ಕತ್ತರಿಸಿ', cropSave: 'ಈ ಚಿತ್ರ ಬಳಸಿ', profileReady: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ!', profileNext: 'ಈಗ ನಿಮ್ಮ ಮಾಹಿತಿಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕೋಣ.'
   }
 };
 
@@ -44,6 +54,19 @@ function yesNo(account, key, label) {
   return select(account, key, label, ['yes', 'no'], 'Choose');
 }
 
+function yesNoSure(account, key, label) {
+  return select(account, key, label, ['yes', 'no', 'not-sure'], 'Choose');
+}
+
+const splitValues = raw => String(raw ?? '').split('|').map(item => item.trim()).filter(Boolean);
+
+function multiCheck(account, key, label, options, help = '') {
+  const selected = new Set(splitValues(value(account, key)));
+  const all = [...options, ...[...selected].filter(item => !options.includes(item))];
+  return `<fieldset class="profile-field profile-multi" id="profile-multi-${key}" data-multi-key="${key}"><legend>${label}</legend>${help ? `<small>${help}</small>` : ''}<div class="option-grid">${all.map(item =>
+    `<label><input type="checkbox" name="${key}Option" value="${escape(item)}"${selected.has(item) ? ' checked' : ''}> ${escape(item)}${options.includes(item) ? '' : ' (previously entered)'}</label>`).join('')}</div></fieldset>`;
+}
+
 function section(title, body, classes = '', categories = '') {
   return `<section class="profile-section ${classes}"${categories ? ` data-profile-categories="${categories}"` : ''}><h2>${title}</h2><div class="profile-fields">${body}</div></section>`;
 }
@@ -59,24 +82,31 @@ export function profilePanel(account, language, onboarding = false) {
   const initials = account.name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   const categoryLabels = account.categories.map(key => categoryOptions.find(item => item[0] === key)?.[language === 'kn' ? 2 : 1] ?? key);
   const stateOptions = indianStates.map(item => item[1]);
-  const categoryCheckboxes = categoryOptions.map(([key, en, kn]) =>
+  const beneficiaryCheckboxes = beneficiaryOptions.map(([key, en, kn]) =>
     `<label><input type="checkbox" name="categories" value="${key}"${account.categories.includes(key) ? ' checked' : ''}> ${language === 'kn' ? kn : en}</label>`).join('');
+  const existingOccupationTypes = splitValues(details.occupationTypes);
+  const fallbackOccupations = existingOccupationTypes.length ? existingOccupationTypes : occupationOptions
+    .filter(([, , , category]) => account.categories.includes(category)).map(([key]) => key);
+  const occupationCheckboxes = occupationOptions.map(([key, en, kn]) =>
+    `<label class="occupation-option" data-search="${escape(`${en} ${kn}`.toLowerCase())}"><input type="checkbox" name="occupationChoice" value="${key}"${fallbackOccupations.includes(key) ? ' checked' : ''}> ${language === 'kn' ? kn : en}</label>`).join('');
+  const yesterday = new Date(localCalendarDate() + 'T00:00:00+05:30');
+  yesterday.setDate(yesterday.getDate() - 1);
+  const maxBirthDate = localCalendarDate(yesterday);
 
-  const personal = input(account, 'name', language === 'kn' ? 'ಪೂರ್ಣ ಹೆಸರು' : 'Full name', 'required maxlength="100" autocomplete="name"') +
-    input(account, 'dateOfBirth', language === 'kn' ? 'ಜನ್ಮ ದಿನಾಂಕ' : 'Date of birth', 'type="date"') +
+  const personal = input(account, 'name', language === 'kn' ? 'ಪೂರ್ಣ ಹೆಸರು *' : 'Full name *', 'required maxlength="100" autocomplete="name"') +
+    input(account, 'dateOfBirth', language === 'kn' ? 'ಜನ್ಮ ದಿನಾಂಕ *' : 'Date of birth *', `type="date" required max="${maxBirthDate}"`) +
     `<div class="profile-field"><span>${language === 'kn' ? 'ವಯಸ್ಸು' : 'Age'}</span><output id="profile-age">—</output></div>` +
     select(account, 'gender', language === 'kn' ? 'ಲಿಂಗ' : 'Gender', ['Female', 'Male', 'Non-binary', 'Prefer not to disclose', 'Other']) +
     `<label class="profile-field"><span>${language === 'kn' ? 'ನೋಂದಾಯಿತ ಇಮೇಲ್' : 'Registered email'}</span><input value="${escape(account.email)}" disabled></label>` +
     input(account, 'mobile', language === 'kn' ? 'ದೇಶ ಕೋಡ್ ಸಹಿತ ಮೊಬೈಲ್' : 'Mobile with country code', 'type="tel" placeholder="+919876543210" maxlength="16"') +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ' : 'Preferred language'}</span><select name="preferredLanguage"><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') === 'en' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>` +
-    input(account, 'occupationStatus', language === 'kn' ? 'ಪ್ರಸ್ತುತ ಉದ್ಯೋಗ ಅಥವಾ ಸ್ಥಿತಿ' : 'Occupation or current status', 'maxlength="60"');
+    `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ *' : 'Preferred language *'}</span><select name="preferredLanguage" required><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') === 'en' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>`;
 
-  const location = `<label class="profile-field"><span>Country</span><input name="country" value="India" readonly></label>` +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ಪ್ರಸ್ತುತ ರಾಜ್ಯ' : 'Current residence state'}</span><input name="state" list="state-list" value="${escape(account.state)}" maxlength="80" autocomplete="off"><datalist id="state-list">${stateOptions.map(item => `<option value="${item}">`).join('')}</datalist></label>` +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ಜಿಲ್ಲೆ' : 'District'}</span><input name="district" list="district-list" value="${escape(account.district)}" maxlength="80" autocomplete="off"><datalist id="district-list"></datalist><small id="district-help"></small></label>` +
+  const location = `<label class="profile-field"><span>Country *</span><input name="country" value="India" readonly required></label>` +
+    `<label class="profile-field"><span>${language === 'kn' ? 'ಪ್ರಸ್ತುತ ರಾಜ್ಯ *' : 'Current residence state *'}</span><input name="state" list="state-list" value="${escape(account.state)}" maxlength="80" autocomplete="off" required><datalist id="state-list">${stateOptions.map(item => `<option value="${item}">`).join('')}</datalist></label>` +
+    `<label class="profile-field"><span>${language === 'kn' ? 'ಜಿಲ್ಲೆ *' : 'District *'}</span><input name="district" list="district-list" value="${escape(account.district)}" maxlength="80" autocomplete="off" required><datalist id="district-list"></datalist><small id="district-help"></small></label>` +
     select(account, 'domicileState', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ರಾಜ್ಯ' : 'Domicile state', stateOptions) +
-    input(account, 'taluk', language === 'kn' ? 'ತಾಲೂಕು ಅಥವಾ ಉಪಜಿಲ್ಲೆ' : 'Taluk or subdistrict', 'maxlength="80"') +
-    input(account, 'locality', language === 'kn' ? 'ನಗರ, ಪಟ್ಟಣ ಅಥವಾ ಗ್ರಾಮ' : 'City, town or village', 'maxlength="120"') +
+    `<label class="profile-field"><span>${language === 'kn' ? 'ತಾಲೂಕು ಅಥವಾ ಉಪಜಿಲ್ಲೆ' : 'Taluk or subdistrict'}</span><input name="taluk" list="taluk-list" value="${escape(details.taluk ?? '')}" maxlength="80"><datalist id="taluk-list"></datalist><small id="taluk-help"></small></label>` +
+    `<label class="profile-field"><span>${language === 'kn' ? 'ನಗರ, ಪಟ್ಟಣ ಅಥವಾ ಗ್ರಾಮ' : 'City, town or village'}</span><input name="locality" list="locality-list" value="${escape(details.locality ?? '')}" maxlength="120"><datalist id="locality-list"></datalist><small id="locality-help"></small></label>` +
     input(account, 'pinCode', language === 'kn' ? 'ಪಿನ್ ಕೋಡ್' : 'PIN code', 'inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6"') +
     select(account, 'residenceType', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ಪ್ರಕಾರ' : 'Residence type', ['Rural', 'Urban', 'Prefer not to disclose']);
 
@@ -108,15 +138,22 @@ export function profilePanel(account, language, onboarding = false) {
     input(account, 'annualIncome', language === 'kn' ? 'ವಾರ್ಷಿಕ ಕುಟುಂಬ ಆದಾಯ (₹)' : 'Annual family income (₹)', 'type="number" min="0" step="1"') +
     yesNo(account, 'incomeCertificate', language === 'kn' ? 'ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಲಭ್ಯವಿದೆಯೇ?' : 'Income certificate available?') +
     yesNo(account, 'domicileCertificate', language === 'kn' ? 'ವಾಸಸ್ಥಳ ಪ್ರಮಾಣಪತ್ರ ಲಭ್ಯವಿದೆಯೇ?' : 'Domicile certificate available?') +
-    input(account, 'existingScholarship', language === 'kn' ? 'ಪ್ರಸ್ತುತ ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಪ್ರಯೋಜನ' : 'Existing scholarship or benefit', 'maxlength="120"');
+    yesNoSure(account, 'existingBenefitStatus', language === 'kn' ? 'ನೀವು ಈಗ ಯಾವುದೇ ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಸರ್ಕಾರಿ ಪ್ರಯೋಜನ ಪಡೆಯುತ್ತಿದ್ದೀರಾ?' : 'Are you currently receiving any scholarship or government benefit?') +
+    `<div class="profile-field existing-benefits" id="existing-benefits-panel" hidden><span>${language === 'kn' ? 'ಪಡೆಯುತ್ತಿರುವ ಪ್ರಯೋಜನಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Select benefits you currently receive'}</span><small>${language === 'kn' ? 'ನಕಲಿ ಅಥವಾ ಸಂಘರ್ಷದ ಪ್ರಯೋಜನ ನಿಯಮಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಇದನ್ನು ಕೇಳುತ್ತೇವೆ.' : 'We ask this to check duplicate-benefit and conflict rules.'}</small><input id="existing-benefits-search" type="search" placeholder="${language === 'kn' ? 'ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Search benefits'}"><select id="existing-benefits-options" multiple size="6" aria-label="Existing benefits"></select></div>` +
+    input(account, 'otherBenefit', language === 'kn' ? 'ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲದ ಇತರೆ ಪ್ರಯೋಜನ' : 'Other benefit not listed', 'maxlength="160"');
 
-  const farmer = select(account, 'farmerType', 'Farmer type', ['Landowner', 'Tenant farmer', 'Agricultural worker', 'Other']) +
+  const farmer = select(account, 'farmerType', language === 'kn' ? 'ರೈತರ ಪ್ರಕಾರ *' : 'Type of farmer *', farmerTypes) +
     select(account, 'landOwnership', 'Agricultural land', ['Owned', 'Leased', 'Household-owned', 'None', 'Prefer not to disclose']) +
-    input(account, 'landArea', 'Land area', 'type="number" min="0" step="0.01"') +
-    select(account, 'landUnit', 'Land unit', ['Acre', 'Hectare', 'Gunta', 'Cent', 'Other']) +
-    select(account, 'irrigation', 'Agriculture type', ['Irrigated', 'Rain-fed', 'Mixed', 'Not applicable']) +
-    input(account, 'cropType', 'Crop type', 'maxlength="120"') + yesNo(account, 'farmerRegistration', 'Farmer registration available?') +
-    yesNo(account, 'fruitsRegistration', 'FRUITS registration available?') + input(account, 'livestock', 'Livestock ownership', 'maxlength="120"');
+    input(account, 'landArea', language === 'kn' ? 'ನೀವು ಎಷ್ಟು ಕೃಷಿ ಭೂಮಿಯನ್ನು ಹೊಂದಿದ್ದೀರಿ ಅಥವಾ ಬೆಳೆಸುತ್ತೀರಿ?' : 'How much agricultural land do you own or cultivate?', 'type="number" min="0" step="0.01"') +
+    select(account, 'landUnit', 'Land unit', ['Acre', 'Gunta', 'Hectare', 'Square metre', 'Other']) +
+    multiCheck(account, 'agricultureTypes', language === 'kn' ? 'ನೀವು ಮಾಡುವ ಕೃಷಿ ಚಟುವಟಿಕೆಗಳು' : 'Types of agriculture', agricultureTypes) +
+    select(account, 'irrigation', 'Irrigation', ['Rainfed Farming', 'Irrigated Farming', 'Both', 'Not Sure', 'Not applicable']) +
+    multiCheck(account, 'irrigationSources', 'Irrigation sources', irrigationSources) +
+    multiCheck(account, 'crops', language === 'kn' ? 'ನೀವು ಯಾವ ಬೆಳೆಗಳನ್ನು ಬೆಳೆಯುತ್ತೀರಿ?' : 'What crops do you grow?', cropOptions, t.cropHelp) +
+    yesNo(account, 'farmerRegistration', 'Farmer registration available?') +
+    yesNo(account, 'fruitsRegistration', 'FRUITS registration available?') +
+    yesNoSure(account, 'livestockStatus', language === 'kn' ? 'ನೀವು ಪ್ರಾಣಿಗಳನ್ನು ಹೊಂದಿದ್ದೀರಾ ಅಥವಾ ಸಾಕುತ್ತೀರಾ?' : 'Do you own or rear any animals?') +
+    multiCheck(account, 'livestockTypes', language === 'kn' ? 'ಪ್ರಾಣಿಗಳ ಪ್ರಕಾರ' : 'Animal types', livestockOptions);
 
   const labour = input(account, 'workType', 'Type of work', 'maxlength="100"') + input(account, 'employmentSector', 'Employment sector', 'maxlength="80"') +
     select(account, 'employmentOrganization', 'Employment organization', ['Organized', 'Unorganized', 'Not sure']) +
@@ -146,14 +183,20 @@ export function profilePanel(account, language, onboarding = false) {
       <h1>${escape(account.name)}</h1><p>${escape(account.email)} · ${t.verified}</p>
       <label for="profile-progress">${t.completion}: ${completion}%</label><progress id="profile-progress" max="100" value="${completion}">${completion}%</progress>
       <div class="profile-photo-actions"><input id="profile-photo-input" type="file" accept="image/jpeg,image/png" aria-label="${language === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ' : 'Choose profile photograph'}">
-      <button class="secondary-action" id="upload-profile-photo" type="button">${account.has_profile_photo ? (language === 'kn' ? 'ಚಿತ್ರ ಬದಲಿಸಿ' : 'Change photo') : (language === 'kn' ? 'ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' : 'Upload photo')}</button>
+      <button class="secondary-action" id="upload-profile-photo" type="button">${account.has_profile_photo ? (language === 'kn' ? 'ಚಿತ್ರ ಬದಲಿಸಿ ಮತ್ತು ಕತ್ತರಿಸಿ' : 'Change and crop photo') : (language === 'kn' ? 'ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ಕತ್ತರಿಸಿ' : 'Choose and crop photo')}</button>
       ${account.has_profile_photo ? `<button class="secondary-action" id="remove-profile-photo" type="button">${language === 'kn' ? 'ಚಿತ್ರ ತೆಗೆದುಹಾಕಿ' : 'Remove photo'}</button>` : ''}</div>
-      <p id="profile-photo-status" class="profile-help" role="status"></p></div></div>
+      <p class="profile-help">${t.photoHelp}</p><p id="profile-photo-status" class="profile-help" role="status"></p></div></div>
+    <dialog id="profile-photo-crop" class="photo-crop-dialog"><form method="dialog"><h2>${t.cropPhoto}</h2><p>${language === 'kn' ? 'ಚಿತ್ರವನ್ನು ಎಳೆಯಿರಿ ಮತ್ತು ಜೂಮ್ ಬಳಸಿ ಸರಿಹೊಂದಿಸಿ.' : 'Drag the image and use zoom to position it.'}</p><canvas id="profile-photo-canvas" width="512" height="512"></canvas>
+      <label>${language === 'kn' ? 'ಜೂಮ್' : 'Zoom'}<input id="profile-photo-zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+      <div class="source-links"><button class="action" id="confirm-profile-photo" type="button">${t.cropSave}</button><button class="secondary-action" value="cancel">${t.cancel}</button></div></form></dialog>
     ${suggestions.length ? `<ul class="profile-suggestions">${suggestions.map(item => `<li>${escape(item)}</li>`).join('')}</ul>` : ''}
     ${view}
-    <form id="profile-form"${onboarding ? '' : ' hidden'}>
+    <form id="profile-form"${onboarding ? '' : ' hidden'} novalidate>
+      <div class="profile-data-notice"><strong>${t.required}</strong><p>${t.matchingNotice}</p></div>
       ${section(t.personal, personal)}
-      ${section(t.categories, `<div class="category-grid">${categoryCheckboxes}</div>`, 'profile-categories')}
+      ${section(t.categories, `<fieldset class="profile-choice-group"><legend>${t.occupationQuestion} *</legend><input id="occupation-search" type="search" placeholder="${language === 'kn' ? 'ಉದ್ಯೋಗ ಹುಡುಕಿ' : 'Search occupations'}"><div class="category-grid">${occupationCheckboxes}</div></fieldset>
+        <label class="profile-field"><span>${language === 'kn' ? 'ಇತರೆ ಉದ್ಯೋಗ' : 'Other occupation'}</span><input name="occupationOther" value="${escape(details.occupationOther ?? '')}" maxlength="100"></label>
+        <fieldset class="profile-choice-group"><legend>${t.beneficiaryQuestion}</legend><div class="category-grid">${beneficiaryCheckboxes}</div></fieldset>`, 'profile-categories')}
       ${section(t.location, location)}
       ${section(t.education, education, '', 'student')}
       ${section(t.eligibility, eligibility)}
@@ -164,8 +207,8 @@ export function profilePanel(account, language, onboarding = false) {
         input(account, 'disabilityPercentage', language === 'kn' ? 'ಅಂಗವೈಕಲ್ಯ ಶೇಕಡಾವಾರು' : 'Disability percentage', 'type="number" min="0" max="100" step="0.01"') +
         yesNo(account, 'disabilityCertificate', language === 'kn' ? 'ಅಂಗವೈಕಲ್ಯ ಪ್ರಮಾಣಪತ್ರ ಲಭ್ಯವಿದೆಯೇ?' : 'Disability certificate available?'), '', 'disability')}
       ${section(t.preferences, preferences)}
-      <div class="profile-form-actions"><button class="action" type="submit">${t.save}</button>${onboarding ? '' : `<button class="secondary-action" type="button" id="cancel-profile">${t.cancel}</button>`}</div>
-      <p class="profile-help">${t.source}: <a href="${locationSource.url}" target="_blank" rel="noopener">${locationSource.name}</a> · Institution directory: <a href="${institutionSource.url}" target="_blank" rel="noopener">AISHE</a></p>
+      <div class="profile-form-actions"><button class="action" type="submit">${onboarding ? (language === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಪೂರ್ಣಗೊಳಿಸಿ' : 'Complete profile') : t.save}</button><button class="secondary-action" type="button" id="save-profile-draft">${language === 'kn' ? 'ಕರಡು ಉಳಿಸಿ' : 'Save draft'}</button>${onboarding ? '' : `<button class="secondary-action" type="button" id="cancel-profile">${t.cancel}</button>`}</div>
+      <p class="profile-help">${t.source}: <a href="${locationSource.url}" target="_blank" rel="noopener">${locationSource.name}</a> · <a href="${districtLocationSource.url}" target="_blank" rel="noopener">${districtLocationSource.name}</a> · Institution directory: <a href="${institutionSource.url}" target="_blank" rel="noopener">AISHE</a></p>
     </form>`;
 }
 
@@ -174,6 +217,12 @@ export function bindProfileEditor(form, account, language) {
   const district = form.elements.namedItem('district');
   const districtList = form.querySelector('#district-list');
   const districtHelp = form.querySelector('#district-help');
+  const taluk = form.elements.namedItem('taluk');
+  const talukList = form.querySelector('#taluk-list');
+  const talukHelp = form.querySelector('#taluk-help');
+  const locality = form.elements.namedItem('locality');
+  const localityList = form.querySelector('#locality-list');
+  const localityHelp = form.querySelector('#locality-help');
   const education = form.elements.namedItem('educationLevel');
   const degree = form.elements.namedItem('degree');
   const degreeList = form.querySelector('#degree-list');
@@ -181,6 +230,15 @@ export function bindProfileEditor(form, account, language) {
   const specializationList = form.querySelector('#specialization-list');
   const birth = form.elements.namedItem('dateOfBirth');
   const age = form.querySelector('#profile-age');
+  const benefitStatus = form.elements.namedItem('existingBenefitStatus');
+  const benefitPanel = form.querySelector('#existing-benefits-panel');
+  const benefitOptions = form.querySelector('#existing-benefits-options');
+  const benefitSearch = form.querySelector('#existing-benefits-search');
+  const occupationSearch = form.querySelector('#occupation-search');
+  const livestockStatus = form.elements.namedItem('livestockStatus');
+  const livestockTypes = form.querySelector('#profile-multi-livestockTypes');
+  const irrigation = form.elements.namedItem('irrigation');
+  const irrigationSourcesPanel = form.querySelector('#profile-multi-irrigationSources');
 
   function updateDistricts(reset = false) {
     const options = districtsByState[state.value] ?? [];
@@ -188,6 +246,24 @@ export function bindProfileEditor(form, account, language) {
     districtHelp.textContent = options.length ? (language === 'kn' ? 'ಆಯ್ದ ರಾಜ್ಯದ ಅಧಿಕೃತ ಜಿಲ್ಲೆಗಳು.' : 'Official districts for the selected state.')
       : (language === 'kn' ? 'ಈ ರಾಜ್ಯದ ಜಿಲ್ಲೆ ಡೇಟಾ ಇನ್ನೂ ಆಮದು ಆಗಿಲ್ಲ; ಕೈಯಾರೆ ನಮೂದಿಸಿ.' : 'District data for this state is not imported yet; enter it manually.');
     if (reset) district.value = '';
+    updateTaluks(reset);
+  }
+  function updateTaluks(reset = false) {
+    const options = state.value === 'Karnataka' ? taluksByDistrict[district.value] ?? [] : [];
+    talukList.replaceChildren(...options.map(name => Object.assign(document.createElement('option'), { value: name })));
+    talukHelp.textContent = options.length
+      ? (language === 'kn' ? 'ದಕ್ಷಿಣ ಕನ್ನಡ ಜಿಲ್ಲಾಡಳಿತದಿಂದ ಪರಿಶೀಲಿಸಿದ ತಾಲೂಕುಗಳು.' : 'Taluks verified from the Dakshina Kannada district administration.')
+      : (language === 'kn' ? 'ಈ ಜಿಲ್ಲೆಗೆ ತಾಲೂಕು ಪಟ್ಟಿ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ; ಕೈಯಾರೆ ನಮೂದಿಸಬಹುದು.' : 'A verified taluk list is not available for this district yet; you may enter it manually.');
+    if (reset) taluk.value = '';
+    updateLocalities(reset);
+  }
+  function updateLocalities(reset = false) {
+    const options = localitiesByTaluk[taluk.value] ?? [];
+    localityList.replaceChildren(...options.map(name => Object.assign(document.createElement('option'), { value: name })));
+    localityHelp.textContent = options.length
+      ? (language === 'kn' ? 'ಬೆಂಬಲಿತ ಪಟ್ಟಣ/ನಗರ ಆಯ್ಕೆಗಳು. ಗ್ರಾಮ ಪಟ್ಟಿ ಪೂರ್ಣವಾಗಿಲ್ಲ; ಕೈಯಾರೆ ನಮೂದಿಸಬಹುದು.' : 'Supported city/town choices. Village coverage is not complete; manual entry is allowed.')
+      : (language === 'kn' ? 'ಸ್ಥಳವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿದರೆ ಅದು ಪರಿಶೀಲಿಸದ ನಮೂದು ಆಗಿರುತ್ತದೆ.' : 'A manually entered locality is kept as unverified profile information.');
+    if (reset) locality.value = '';
   }
   function updateDegrees(reset = false) {
     const options = degreesByLevel[education.value] ?? ['Other'];
@@ -201,27 +277,57 @@ export function bindProfileEditor(form, account, language) {
     if (reset) specialization.value = '';
   }
   function updateAge() {
-    if (!birth.value) return void (age.value = '—');
-    const born = new Date(birth.value + 'T00:00:00');
-    const today = new Date();
-    let years = today.getFullYear() - born.getFullYear();
-    if (today < new Date(today.getFullYear(), born.getMonth(), born.getDate())) years--;
-    age.value = years >= 0 ? String(years) : '—';
+    age.value = ageFromDateOfBirth(birth.value) ?? '—';
   }
   function updateSections() {
     const selected = new Set(new FormData(form).getAll('categories'));
+    for (const choice of new FormData(form).getAll('occupationChoice')) {
+      const category = occupationOptions.find(([key]) => key === choice)?.[3];
+      if (category) selected.add(category);
+    }
     for (const section of form.querySelectorAll('[data-profile-categories]')) {
       section.hidden = !section.dataset.profileCategories.split(' ').some(category => selected.has(category));
       for (const control of section.querySelectorAll('input,select')) control.disabled = section.hidden;
     }
   }
 
+  async function loadBenefits() {
+    try {
+      const response = await fetch('/api/opportunities');
+      if (!response.ok) return;
+      const { opportunities } = await response.json();
+      const selected = new Set(splitValues(account.details?.existingBenefits));
+      benefitOptions.replaceChildren(...opportunities.map(record => Object.assign(document.createElement('option'), {
+        value: record.slug, textContent: record.title + ' — ' + record.provider, selected: selected.has(record.slug)
+      })));
+    } catch { /* Manual fallback remains available. */ }
+  }
+  function updateBenefitPanel() { benefitPanel.hidden = benefitStatus.value !== 'yes'; }
+  function updateFarmerQuestions() {
+    livestockTypes.hidden = livestockStatus.value !== 'yes';
+    irrigationSourcesPanel.hidden = !['Irrigated Farming', 'Both'].includes(irrigation.value);
+  }
+  occupationSearch.addEventListener('input', () => {
+    const query = occupationSearch.value.trim().toLowerCase();
+    for (const option of form.querySelectorAll('.occupation-option')) option.hidden = Boolean(query) && !option.dataset.search.includes(query);
+  });
+  benefitSearch.addEventListener('input', () => {
+    const query = benefitSearch.value.trim().toLowerCase();
+    for (const option of benefitOptions.options) option.hidden = Boolean(query) && !option.textContent.toLowerCase().includes(query);
+  });
+
   state.addEventListener('change', () => updateDistricts(true));
+  district.addEventListener('change', () => updateTaluks(true));
+  taluk.addEventListener('change', () => updateLocalities(true));
   education.addEventListener('change', () => updateDegrees(true));
   degree.addEventListener('change', () => updateSpecializations(true));
   birth.addEventListener('change', updateAge);
+  benefitStatus.addEventListener('change', updateBenefitPanel);
+  livestockStatus.addEventListener('change', updateFarmerQuestions);
+  irrigation.addEventListener('change', updateFarmerQuestions);
   for (const checkbox of form.querySelectorAll('input[name=categories]')) checkbox.addEventListener('change', updateSections);
-  updateDistricts(); updateDegrees(); updateSpecializations(); updateAge(); updateSections();
+  for (const checkbox of form.querySelectorAll('input[name=occupationChoice]')) checkbox.addEventListener('change', updateSections);
+  updateDistricts(); updateDegrees(); updateSpecializations(); updateAge(); updateSections(); updateBenefitPanel(); updateFarmerQuestions(); loadBenefits();
 }
 
 export function bindProfilePhoto(language, refresh) {
@@ -229,22 +335,51 @@ export function bindProfilePhoto(language, refresh) {
   const upload = document.querySelector('#upload-profile-photo');
   const remove = document.querySelector('#remove-profile-photo');
   const status = document.querySelector('#profile-photo-status');
+  const dialog = document.querySelector('#profile-photo-crop');
+  const canvas = document.querySelector('#profile-photo-canvas');
+  const zoom = document.querySelector('#profile-photo-zoom');
+  const confirm = document.querySelector('#confirm-profile-photo');
   if (!input || !upload) return;
-  upload.onclick = async () => {
-    const file = input.files?.[0];
-    if (!file || !['image/jpeg', 'image/png'].includes(file.type) || file.size > 1024 * 1024) {
-      status.textContent = language === 'kn' ? '1 MB ಒಳಗಿನ JPG ಅಥವಾ PNG ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' : 'Choose a JPG or PNG image no larger than 1 MB.';
-      return;
+  const context = canvas.getContext('2d');
+  let image; let objectUrl; let scale = 1; let offsetX = 0; let offsetY = 0; let dragging = false; let lastX = 0; let lastY = 0;
+  const draw = () => {
+    if (!image) return;
+    const base = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+    const width = image.naturalWidth * base * scale; const height = image.naturalHeight * base * scale;
+    const maxX = Math.max(0, (width - canvas.width) / 2); const maxY = Math.max(0, (height - canvas.height) / 2);
+    offsetX = Math.max(-maxX, Math.min(maxX, offsetX)); offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, (canvas.width - width) / 2 + offsetX, (canvas.height - height) / 2 + offsetY, width, height);
+  };
+  const openCropper = file => {
+    if (!file || !['image/jpeg', 'image/png'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      status.textContent = language === 'kn' ? '8 MB ಒಳಗಿನ JPG ಅಥವಾ PNG ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' : 'Choose a JPG or PNG image no larger than 8 MB.';
+      input.value = ''; return;
     }
-    upload.disabled = true;
-    status.textContent = language === 'kn' ? 'ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…' : 'Uploading photograph…';
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file); image = new Image();
+    image.onload = () => { scale = 1; offsetX = offsetY = 0; zoom.value = '1'; draw(); dialog.showModal(); };
+    image.onerror = () => { status.textContent = language === 'kn' ? 'ಈ ಚಿತ್ರವನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'This image could not be read.'; };
+    image.src = objectUrl;
+  };
+  upload.onclick = () => input.click();
+  input.onchange = () => openCropper(input.files?.[0]);
+  zoom.oninput = () => { scale = Number(zoom.value); draw(); };
+  canvas.onpointerdown = event => { dragging = true; lastX = event.clientX; lastY = event.clientY; canvas.setPointerCapture(event.pointerId); };
+  canvas.onpointermove = event => { if (!dragging) return; offsetX += event.clientX - lastX; offsetY += event.clientY - lastY; lastX = event.clientX; lastY = event.clientY; draw(); };
+  canvas.onpointerup = canvas.onpointercancel = () => { dragging = false; };
+  dialog.addEventListener('close', () => { if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = undefined; } input.value = ''; });
+  confirm.onclick = async () => {
+    confirm.disabled = true; status.textContent = language === 'kn' ? 'ಚಿತ್ರವನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ…' : 'Saving photograph…';
     try {
-      const response = await fetch('/api/profile-photo', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .86));
+      if (!blob) throw new Error('crop_failed');
+      const response = await fetch('/api/profile-photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       if (!response.ok) throw new Error((await response.json()).error);
-      await refresh();
+      dialog.close(); await refresh();
     } catch {
       status.textContent = language === 'kn' ? 'ಚಿತ್ರವನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'The photograph could not be saved.';
-      upload.disabled = false;
+      confirm.disabled = false;
     }
   };
   if (remove) remove.onclick = async () => {
@@ -262,14 +397,38 @@ export function bindProfilePhoto(language, refresh) {
 
 export function collectProfile(form, existingDetails = {}) {
   const data = new FormData(form);
-  const categories = data.getAll('categories');
+  const categories = new Set(data.getAll('categories'));
+  const occupations = data.getAll('occupationChoice');
+  for (const occupation of occupations) {
+    const category = occupationOptions.find(([key]) => key === occupation)?.[3];
+    if (category) categories.add(category);
+  }
   const details = { ...existingDetails };
+  details.occupationTypes = occupations.join('|');
+  const benefitSelect = form.querySelector('#existing-benefits-options');
+  details.existingBenefits = benefitSelect ? [...benefitSelect.selectedOptions].map(option => option.value).join('|') : '';
+  for (const group of form.querySelectorAll('[data-multi-key]')) {
+    details[group.dataset.multiKey] = [...group.querySelectorAll('input:checked')].map(control => control.value).join('|');
+  }
   for (const control of form.querySelectorAll('[name]')) {
     const key = control.name;
-    if (['name', 'state', 'district', 'categories'].includes(key) || control.disabled) continue;
+    if (['name', 'state', 'district', 'categories', 'occupationChoice'].includes(key) || key.endsWith('Option') || control.disabled || control.type === 'checkbox') continue;
     const fieldValue = String(control.value).trim();
     if (fieldValue) details[key] = fieldValue;
     else delete details[key];
   }
-  return { name: data.get('name'), state: data.get('state'), district: data.get('district'), categories, details };
+  for (const key of ['occupationTypes', 'existingBenefits', 'agricultureTypes', 'irrigationSources', 'crops', 'livestockTypes']) if (!details[key]) delete details[key];
+  return { name: data.get('name'), state: data.get('state'), district: data.get('district'), categories: [...categories], details };
+}
+
+export function focusProfileField(form, field, message) {
+  form.querySelectorAll('.profile-field-error').forEach(node => node.classList.remove('profile-field-error'));
+  const named = form.elements.namedItem(field);
+  const control = named instanceof RadioNodeList ? named[0] : named;
+  const target = control || (field === 'occupationTypes' ? form.querySelector('[name="occupationChoice"]') : null);
+  const wrapper = target?.closest('.profile-field, fieldset') ?? target;
+  wrapper?.classList.add('profile-field-error');
+  target?.focus({ preventScroll: true }); wrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (target) target.setAttribute('aria-invalid', 'true');
+  const status = document.querySelector('#account-status'); if (status) status.textContent = message;
 }

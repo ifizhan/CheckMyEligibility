@@ -12,6 +12,77 @@ export const institutionSource = {
   coverage: 'Directory integration pending; manual entry is marked unverified.'
 };
 
+export const districtLocationSource = {
+  name: 'Dakshina Kannada District Administration',
+  url: 'https://dk.nic.in/en/collectorate/',
+  verifiedOn: '2026-12-02',
+  coverage: 'Nine current revenue taluks; locality suggestions are limited to published municipal places and are not a complete village directory.'
+};
+
+export const occupationOptions = [
+  ['preschool-child', 'Preschool Child', 'ಪೂರ್ವಪ್ರಾಥಮಿಕ ಮಗು', 'student'],
+  ['school-student', 'School Student', 'ಶಾಲಾ ವಿದ್ಯಾರ್ಥಿ', 'student'],
+  ['college-student', 'College Student', 'ಕಾಲೇಜು ವಿದ್ಯಾರ್ಥಿ', 'student'],
+  ['university-student', 'University Student', 'ವಿಶ್ವವಿದ್ಯಾಲಯ ವಿದ್ಯಾರ್ಥಿ', 'student'],
+  ['research-student', 'Research Student', 'ಸಂಶೋಧನಾ ವಿದ್ಯಾರ್ಥಿ', 'student'],
+  ['farmer', 'Farmer', 'ರೈತ', 'farmer'],
+  ['agricultural-worker', 'Agricultural Worker', 'ಕೃಷಿ ಕಾರ್ಮಿಕ', 'agricultural-worker'],
+  ['farming-family', 'Member of a Farming Family', 'ರೈತ ಕುಟುಂಬದ ಸದಸ್ಯ', 'citizen'],
+  ['daily-wage-worker', 'Daily Wage Worker', 'ದಿನಗೂಲಿ ಕಾರ್ಮಿಕ', 'labourer'],
+  ['construction-worker', 'Construction Worker', 'ನಿರ್ಮಾಣ ಕಾರ್ಮಿಕ', 'construction-worker'],
+  ['factory-worker', 'Factory Worker', 'ಕಾರ್ಖಾನೆ ಕಾರ್ಮಿಕ', 'labourer'],
+  ['domestic-worker', 'Domestic Worker', 'ಗೃಹ ಕಾರ್ಮಿಕ', 'labourer'],
+  ['driver', 'Driver or Transport Worker', 'ಚಾಲಕ ಅಥವಾ ಸಾರಿಗೆ ಕಾರ್ಮಿಕ', 'labourer'],
+  ['street-vendor', 'Street Vendor', 'ಬೀದಿ ವ್ಯಾಪಾರಿ', 'self-employed'],
+  ['fisherperson', 'Fisherperson', 'ಮೀನುಗಾರ', 'self-employed'],
+  ['artisan', 'Artisan or Handicraft Worker', 'ಕುಶಲಕರ್ಮಿ ಅಥವಾ ಕರಕುಶಲ ಕಾರ್ಮಿಕ', 'self-employed'],
+  ['government-employee', 'Government Employee', 'ಸರ್ಕಾರಿ ಉದ್ಯೋಗಿ', 'salaried'],
+  ['private-employee', 'Private Employee', 'ಖಾಸಗಿ ಉದ್ಯೋಗಿ', 'salaried'],
+  ['self-employed', 'Self-Employed', 'ಸ್ವಯಂ ಉದ್ಯೋಗಿ', 'self-employed'],
+  ['small-business', 'Small Business Owner', 'ಸಣ್ಣ ವ್ಯಾಪಾರ ಮಾಲೀಕ', 'entrepreneur'],
+  ['entrepreneur', 'Entrepreneur', 'ಉದ್ಯಮಿ', 'entrepreneur'],
+  ['homemaker', 'Homemaker', 'ಗೃಹ ನಿರ್ವಾಹಕ', 'homemaker'],
+  ['job-seeker', 'Job Seeker', 'ಉದ್ಯೋಗ ಹುಡುಕುವವರು', 'unemployed'],
+  ['not-working', 'Currently Not Working', 'ಪ್ರಸ್ತುತ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ', 'unemployed'],
+  ['retired', 'Retired', 'ನಿವೃತ್ತ', 'retired'],
+  ['other', 'Other', 'ಇತರೆ', 'other']
+];
+
+export const beneficiaryOptions = [
+  ['woman', 'Woman', 'ಮಹಿಳೆ'], ['senior', 'Senior citizen', 'ಹಿರಿಯ ನಾಗರಿಕ'],
+  ['disability', 'Person with disability', 'ಅಂಗವಿಕಲ ವ್ಯಕ್ತಿ'],
+  ['low-income', 'Low-income household', 'ಕಡಿಮೆ ಆದಾಯದ ಕುಟುಂಬ'],
+  ['citizen', 'General citizen', 'ಸಾಮಾನ್ಯ ನಾಗರಿಕ']
+];
+
+export const taluksByDistrict = {
+  'Dakshina Kannada': ['Mangaluru', 'Moodabidri', 'Mulki', 'Ullal', 'Bantwal', 'Belthangady', 'Puttur', 'Sullia', 'Kadaba']
+};
+
+export const localitiesByTaluk = {
+  Mangaluru: ['Mangaluru', 'Bajpe', 'Kinnigoli'], Moodabidri: ['Moodabidri'], Mulki: ['Mulki'],
+  Ullal: ['Ullal', 'Someshwara', 'Kotekar'], Bantwal: ['Bantwal', 'Vittla'], Belthangady: ['Belthangady'],
+  Puttur: ['Puttur'], Sullia: ['Sullia'], Kadaba: ['Kadaba']
+};
+
+export const farmerTypes = ['Landowning Farmer', 'Tenant Farmer', 'Sharecropper', 'Agricultural Labourer',
+  'Member of a Farming Household', 'Livestock Farmer', 'Other'];
+export const agricultureTypes = ['Crop Cultivation', 'Horticulture', 'Plantation Farming', 'Dairy Farming',
+  'Poultry Farming', 'Livestock Rearing', 'Organic Farming', 'Mixed Farming', 'Fisheries or Aquaculture',
+  'Sericulture', 'Beekeeping', 'Other'];
+export const irrigationSources = ['Open Well', 'Borewell', 'Canal', 'Tank or Pond', 'River', 'Drip Irrigation',
+  'Sprinkler Irrigation', 'Rainwater', 'Other'];
+export const cropOptions = ['Paddy or Rice', 'Wheat', 'Maize', 'Ragi', 'Jowar', 'Bajra', 'Other millets',
+  'Red Gram', 'Green Gram', 'Black Gram', 'Bengal Gram', 'Horse Gram', 'Other pulses', 'Groundnut',
+  'Sunflower', 'Sesame', 'Soybean', 'Mustard', 'Other oilseeds', 'Sugarcane', 'Cotton', 'Arecanut',
+  'Coconut', 'Coffee', 'Tea', 'Rubber', 'Cashew', 'Cocoa', 'Banana', 'Mango', 'Papaya', 'Pineapple',
+  'Guava', 'Jackfruit', 'Grapes', 'Other fruits', 'Tomato', 'Brinjal', 'Chilli', 'Onion', 'Potato',
+  'Okra', 'Cucumber', 'Beans', 'Leafy vegetables', 'Other vegetables', 'Black Pepper', 'Cardamom',
+  'Turmeric', 'Ginger', 'Other spices', 'Flowers', 'Fodder crops', 'Medicinal crops', 'I do not grow crops',
+  'Other Crop', 'Not Sure'];
+export const livestockOptions = ['Cow', 'Buffalo', 'Goat', 'Sheep', 'Chicken', 'Duck', 'Pig', 'Rabbit',
+  'Other livestock or poultry'];
+
 export const indianStates = [
   ['AN', 'Andaman and Nicobar Islands'], ['AP', 'Andhra Pradesh'], ['AR', 'Arunachal Pradesh'],
   ['AS', 'Assam'], ['BR', 'Bihar'], ['CH', 'Chandigarh'], ['CG', 'Chhattisgarh'],

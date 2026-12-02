@@ -26,7 +26,7 @@ try {
     body: JSON.stringify({ name: 'Profile Test Updated', state: 'Karnataka', district: 'Dakshina Kannada',
       categories: ['student', 'farmer', 'construction-worker'], details: {
         dateOfBirth: '2004-05-12', gender: 'Prefer not to disclose', mobile: '+919876543210',
-        preferredLanguage: 'en', occupationStatus: 'Student', country: 'India', domicileState: 'Karnataka',
+        preferredLanguage: 'en', occupationTypes: 'college-student|farmer|construction-worker', country: 'India', domicileState: 'Karnataka',
         pinCode: '575001', residenceType: 'Urban', educationLevel: 'Undergraduate', degree: 'B.Tech.',
         specialization: 'Computer Science and Engineering', institution: 'Institution not listed',
         institutionStatus: 'not-listed-manual', yearOfStudy: '2', farmerType: 'Agricultural worker',

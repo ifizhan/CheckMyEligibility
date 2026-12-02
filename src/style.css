@@ -83,7 +83,7 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .profile-avatar { display: grid; place-items: center; width: 82px; height: 82px; border-radius: 50%; background: var(--highlight); color: var(--accent); border: 1px solid var(--line); font-size: 1.5rem; font-weight: 800; }
 .profile-avatar-image { object-fit: cover; }
 .profile-photo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.profile-photo-actions input[type=file] { width: min(100%, 320px); min-height: 44px; padding: 8px; }
+.profile-photo-actions input[type=file] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .profile-hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin-bottom: 4px; }
 .profile-hero p { margin-block: 4px; }
 .profile-hero progress { width: min(100%, 420px); height: 12px; accent-color: #27845b; }
@@ -102,6 +102,23 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .profile-field select, .profile-field output { width: 100%; min-height: 48px; padding: 11px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 9px; }
 .profile-field output { display: flex; align-items: center; }
 .profile-field small { display: block; margin-top: 5px; color: var(--muted); font-weight: 400; }
+.profile-data-notice { margin-bottom: 18px; padding: 16px; border-inline-start: 5px solid #27845b; border-radius: 9px; background: var(--sage); }
+.profile-data-notice p { margin: 6px 0 0; max-width: 72ch; }
+.profile-choice-group, .profile-multi { grid-column: 1 / -1; }
+.profile-choice-group > input[type=search], .existing-benefits input[type=search] { margin-bottom: 10px; }
+.option-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.option-grid label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.option-grid input { width: 18px; min-height: 18px; accent-color: #41677d; }
+.occupation-option[hidden], .profile-multi[hidden] { display: none; }
+.profile-field-error { border-color: #b42318 !important; outline: 3px solid color-mix(in srgb, #b42318 20%, transparent); outline-offset: 2px; }
+.photo-crop-dialog { width: min(92vw, 620px); max-height: 92vh; padding: 22px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--surface); }
+.photo-crop-dialog::backdrop { background: rgb(0 16 28 / .72); }
+.photo-crop-dialog canvas { display: block; width: min(100%, 512px); height: auto; margin: 16px auto; border-radius: 12px; background: #101820; cursor: grab; touch-action: none; }
+.photo-crop-dialog canvas:active { cursor: grabbing; }
+.photo-crop-dialog input[type=range] { width: 100%; }
+.profile-ready { text-align: center; }
+.profile-ready-mark { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 50%; color: white; background: #27845b; font-size: 2rem; font-weight: 800; }
+.profile-ready .source-links { justify-content: center; margin-top: 24px; }
 .profile-categories .profile-fields { display: block; }
 .profile-categories .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .profile-form-actions { display: flex; gap: 10px; flex-wrap: wrap; position: sticky; bottom: 62px; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--line); }
@@ -118,12 +135,14 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 @media (max-width: 760px) { .auth-page { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .profile-fields, .profile-summary { grid-template-columns: 1fr; }
+  .option-grid { grid-template-columns: 1fr 1fr; }
   .profile-categories .category-grid { grid-template-columns: 1fr 1fr; }
   .profile-form-actions { bottom: calc(54px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 420px) {
   .profile-hero { grid-template-columns: 1fr; }
   .profile-categories .category-grid { grid-template-columns: 1fr; }
+  .option-grid { grid-template-columns: 1fr; }
 }
 .catalog-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .catalog-filters input { flex: 1 1 240px; width: auto; }

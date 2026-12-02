@@ -50,6 +50,12 @@ test('compact assistance exposes one top-level control and keeps secondary tools
   assert.match(html, /Read for Me/);
   assert.match(html, /Voice Assistant/);
   assert.match(html, /Show Me What to Do/);
+  assert.ok(html.indexOf('id="assist-speak"') < html.indexOf('id="assist-tools"'));
+});
+
+test('profile completion confirmation remains available after onboarding', () => {
+  const account = { email_verified_at: '2026-11-28', categories: ['student'] };
+  assert.equal(resolveScreen('#profile-complete', account), '#profile-complete');
 });
 
 test('saved opportunities and tracked applications stay in separate activity views', () => {
