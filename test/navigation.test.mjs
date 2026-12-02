@@ -4,6 +4,7 @@ import { resolveScreen } from '../src/navigation.js';
 import { assistanceBar } from '../src/assistance.js';
 import { activityHub, exploreHub } from '../src/information-architecture.js';
 import { matchesActivityView } from '../src/opportunities.js';
+import { proactiveGuidance } from '../src/proactive-guidance.js';
 
 test('dashboard deep links require sign-in but recovery is public', () => {
   assert.equal(resolveScreen('#eligibility', null), '#login');
@@ -56,6 +57,20 @@ test('compact assistance exposes one top-level control and keeps secondary tools
 test('profile completion confirmation remains available after onboarding', () => {
   const account = { email_verified_at: '2026-11-28', categories: ['student'] };
   assert.equal(resolveScreen('#profile-complete', account), '#profile-complete');
+});
+
+test('incomplete returning profiles can reopen guided onboarding', () => {
+  const account = { email_verified_at: '2026-11-28', name: 'Student', state: 'Karnataka', district: '', categories: ['student'], details: {} };
+  assert.equal(resolveScreen('#onboarding', account), '#onboarding');
+  assert.match(proactiveGuidance('en', '#home', account), /Start My Profile/);
+  assert.match(proactiveGuidance('en', '#home', account), /href="#onboarding"/);
+});
+
+test('profile completion route recommends the eligibility check even when optional profile fields remain', () => {
+  const account = { name: 'Student', state: 'Karnataka', district: 'Mangaluru', categories: ['student'], details: { dateOfBirth: '2005-01-01', preferredLanguage: 'en' } };
+  const html = proactiveGuidance('en', '#profile-complete', account);
+  assert.match(html, /Your profile is ready/);
+  assert.match(html, /href="#find-benefits"/);
 });
 
 test('saved opportunities and tracked applications stay in separate activity views', () => {

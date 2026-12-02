@@ -15,6 +15,7 @@ import { bindLocalNotificationNavigation } from './local-notifications.js';
 import { benefitsSection, bindBenefits } from './benefits-ui.js';
 import { assistanceBar, bindAssistance } from './assistance.js';
 import { activityHub, exploreHub } from './information-architecture.js';
+import { bindProactiveGuidance, proactiveGuidance } from './proactive-guidance.js';
 
 defineCustomElements(window);
 bindLocalNotificationNavigation();
@@ -119,6 +120,7 @@ function render() {
       <button id="theme" aria-label="Toggle dark mode" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
     </div></header>
     ${hasAccountAccess ? assistanceBar(language) : ''}
+    ${hasAccountAccess ? proactiveGuidance(language, route, account) : ''}
     ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
     ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
       <section class="hero" aria-labelledby="hero-title">
@@ -174,6 +176,7 @@ function render() {
     render();
   };
   bindAssistance(language);
+  bindProactiveGuidance(language, account);
   if (admin) {
     bindAdmin(language);
     return;
@@ -194,7 +197,7 @@ function render() {
   }
   bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : '', activityView);
   if (library) return;
-  bindBenefits(language);
+  bindBenefits(language, screen === 'find-benefits');
   bindYuva(language);
   bindPostgraduateChecks(language);
   bindGuide(language, account);

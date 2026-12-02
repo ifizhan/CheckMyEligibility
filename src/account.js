@@ -110,7 +110,7 @@ export function accountScreen(language, route, googleEnabled, account) {
       <h1>${language === 'kn' ? 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ!' : 'Your profile is ready!'}</h1>
       <p>${language === 'kn' ? 'ಈಗ ನಿಮ್ಮ ಮಾಹಿತಿಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕೋಣ.' : 'Now let’s find scholarships and government schemes that match the information you provided.'}</p>
       <p>${language === 'kn' ? 'ನಿಮ್ಮ ಮಾಹಿತಿ ಹೊಂದಾಣಿಕೆ ಮತ್ತು ಅರ್ಹತಾ ಪರಿಶೀಲನೆಗೆ ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ. ನಾವು ಅದನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಯಾವುದೇ ಪೂರೈಕೆದಾರರಿಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ.' : 'Your information is used for matching and eligibility checks. We do not automatically submit it to any scholarship or scheme provider.'}</p>
-      <div class="source-links"><a class="action" href="#find-benefits">${language === 'kn' ? 'ನನಗೆ ಸಿಗುವ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find Benefits for Me'}</a><a href="#home">${language === 'kn' ? 'ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ' : 'Go to home'}</a></div>
+      <div class="source-links"><a class="action" id="profile-ready-action" href="#find-benefits">${language === 'kn' ? 'ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ' : 'Check My Eligibility'}</a><a href="#home">${language === 'kn' ? 'ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ' : 'Go to home'}</a></div>
     </article></main>`;
   }
   if (['#forgot-password', '#reset-password', '#verify-email'].includes(action)) {
