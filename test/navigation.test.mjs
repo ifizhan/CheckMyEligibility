@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveScreen } from '../src/navigation.js';
+import { assistanceBar } from '../src/assistance.js';
+import { activityHub, exploreHub } from '../src/information-architecture.js';
+import { matchesActivityView } from '../src/opportunities.js';
 
 test('dashboard deep links require sign-in but recovery is public', () => {
   assert.equal(resolveScreen('#eligibility', null), '#login');
@@ -13,4 +16,40 @@ test('verification and category onboarding precede the dashboard', () => {
   const account = { email_verified_at: '2026-11-28', categories: ['student'] };
   assert.equal(resolveScreen('', account), '#home');
   assert.equal(resolveScreen('#admin', account), '#home');
+});
+
+test('nested My Activity destinations remain accessible to signed-in users', () => {
+  const account = { email_verified_at: '2026-11-28', categories: ['student'] };
+  assert.equal(resolveScreen('#library/saved', account), '#library/saved');
+  assert.equal(resolveScreen('#library/applications', account), '#library/applications');
+  assert.equal(resolveScreen('#library/calendar', account), '#library/calendar');
+});
+
+test('Explore and My Activity group secondary features without expanding primary navigation', () => {
+  const explore = exploreHub('en');
+  const activity = activityHub('en');
+  assert.match(explore, /#explore-scholarships/);
+  assert.match(explore, /#explore-schemes/);
+  assert.match(activity, /#library\/saved/);
+  assert.match(activity, /#library\/applications/);
+  assert.match(activity, /#docs/);
+  assert.match(activity, /#library\/calendar/);
+  assert.match(activity, /Future Opportunities/);
+});
+
+test('compact assistance exposes one top-level control and keeps secondary tools collapsed', () => {
+  const html = assistanceBar('en');
+  assert.equal((html.match(/id="assist-toggle"/g) ?? []).length, 1);
+  assert.match(html, /id="assist-tools" class="assist-tools" hidden/);
+  assert.match(html, /Read for Me/);
+  assert.match(html, /Voice Assistant/);
+  assert.match(html, /Show Me What to Do/);
+});
+
+test('saved opportunities and tracked applications stay in separate activity views', () => {
+  assert.equal(matchesActivityView({ status: 'saved' }, true, 'saved'), true);
+  assert.equal(matchesActivityView({ status: 'preparing' }, true, 'saved'), false);
+  assert.equal(matchesActivityView({ status: 'saved' }, true, 'applications'), false);
+  assert.equal(matchesActivityView({ status: 'submitted' }, true, 'applications'), true);
+  assert.equal(matchesActivityView({ status: 'saved' }, true, 'calendar'), true);
 });

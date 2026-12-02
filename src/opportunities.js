@@ -36,11 +36,20 @@ const copy = {
 };
 const statuses = Object.keys(applicationStatuses);
 
-export function catalogSection(language, library = false) {
+export function matchesActivityView(record, library, activityView = 'saved') {
+  if (!library || activityView === 'calendar') return true;
+  return activityView === 'applications' ? record.status !== 'saved' : record.status === 'saved';
+}
+
+export function catalogSection(language, library = false, activityView = 'saved') {
   const t = copy[language];
+  const activityTitles = language === 'kn'
+    ? { saved: 'ನಾನು ಉಳಿಸಿದ ಅವಕಾಶಗಳು', applications: 'ನನ್ನ ಅರ್ಜಿಗಳು', calendar: 'ಜ್ಞಾಪನೆಗಳು ಮತ್ತು ಕ್ಯಾಲೆಂಡರ್' }
+    : { saved: 'My Saved Opportunities', applications: 'My Applications', calendar: 'Reminders and Deadline Calendar' };
+  const calendarOnly = library && activityView === 'calendar';
   return `<section class="discovery" id="catalog" aria-labelledby="catalog-title">
-    <h2 id="catalog-title">${library ? t.library : t.catalog}</h2>
-    <div class="catalog-filters">
+    <h1 id="catalog-title">${library ? activityTitles[activityView] ?? t.library : t.catalog}</h1>
+    <div class="catalog-filters"${calendarOnly ? ' hidden' : ''}>
       <input id="catalog-search" type="search" aria-label="${t.search}" placeholder="${t.search}">
       <select id="catalog-kind" aria-label="${t.all}">
         <option value="">${t.all}</option><option value="scholarship">${t.scholarship}</option><option value="international">${t.international}</option><option value="scheme">${t.scheme}</option>
@@ -49,11 +58,11 @@ export function catalogSection(language, library = false) {
         <option value="newest">${t.newest}</option><option value="soonest">${t.soonest}</option><option value="name">${t.alphabetical}</option>
       </select>
     </div>
-    <p id="catalog-status" role="status"></p>
-    <div id="catalog-results" class="sources"></div>
+    <p id="catalog-status" role="status"${calendarOnly ? ' hidden' : ''}></p>
+    <div id="catalog-results" class="sources"${calendarOnly ? ' hidden' : ''}></div>
     ${library ? '' : '<section id="catalog-radar"></section>'}
     <section id="catalog-comparison" hidden></section>
-    <div id="library-calendar"></div>
+    <div id="library-calendar"${library && !calendarOnly ? ' hidden' : ''}></div>
     ${library ? '<section id="library-reminders"></section>' : ''}
   </section>`;
 }
@@ -81,7 +90,7 @@ async function request(url, body) {
   return response.json();
 }
 
-export function bindCatalog(language, account, library = false, initialKind = '') {
+export function bindCatalog(language, account, library = false, initialKind = '', activityView = 'saved') {
   const t = copy[language];
   const output = document.querySelector('#catalog-results');
   const status = document.querySelector('#catalog-status');
@@ -113,7 +122,8 @@ export function bindCatalog(language, account, library = false, initialKind = ''
   function paint() {
     output.replaceChildren();
     const query = search.value.trim().toLowerCase();
-    const visible = records.filter(record => (!kind.value || (kind.value === 'international' ? record.international : record.kind === kind.value)) &&
+    const visible = records.filter(record => matchesActivityView(record, library, activityView) &&
+      (!kind.value || (kind.value === 'international' ? record.international : record.kind === kind.value)) &&
       [record.title, record.provider, record.summary, record.summary_kn].some(value => value?.toLowerCase().includes(query)));
     visible.sort((a, b) => {
       if (sort.value === 'soonest') return (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31');

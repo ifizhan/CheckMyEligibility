@@ -14,6 +14,7 @@ import { bindPostgraduateChecks, daadSection, erasmusSection } from './daad-elig
 import { bindLocalNotificationNavigation } from './local-notifications.js';
 import { benefitsSection, bindBenefits } from './benefits-ui.js';
 import { assistanceBar, bindAssistance } from './assistance.js';
+import { activityHub, exploreHub } from './information-architecture.js';
 
 defineCustomElements(window);
 bindLocalNotificationNavigation();
@@ -89,42 +90,42 @@ function render() {
   const e = eligibilityCopy[language];
   const a = accountWords(language);
   const route = resolveScreen(location.hash, account);
-  const library = route === '#library' && Boolean(account);
+  const library = route.startsWith('#library') && Boolean(account);
+  const activityView = library ? route.split('/')[1] || 'saved' : '';
   const admin = route === '#admin' && account?.admin;
   const vault = route === '#docs';
   const accountRoute = route.startsWith('#google-') || ['#profile', '#onboarding', '#verify-account', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email', '#privacy', '#terms'].includes(route.split('/')[0]);
   const screen = route.slice(1) || 'home';
+  const activePage = route.split('/')[0];
+  const navLink = (href, label) => `<a href="${href}"${activePage === href ? ' aria-current="page"' : ''}>${label}</a>`;
   const showNavigation = account?.email_verified_at && account.categories.length;
+  const backTarget = library || vault ? '#activity' : screen.startsWith('explore-') ? '#explore' : '#home';
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   app.innerHTML = `
     <header><div class="header-inner">
       <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✓</span> Check My Eligibility</a>
-      ${showNavigation ? `<nav aria-label="Primary"><a href="#home">${t.home}</a><a href="#find-benefits">${language === 'kn' ? 'ಪ್ರಯೋಜನ ಹುಡುಕಿ' : 'Find benefits'}</a><a href="#explore">${t.explore}</a><a href="#library">${language === 'kn' ? 'ನನ್ನ ಅರ್ಜಿಗಳು' : 'My applications'}</a><a href="#profile">${a.profile}</a></nav>` : ''}
+      ${showNavigation ? `<nav aria-label="Primary">${navLink('#home', t.home)}${navLink('#explore', t.explore)}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity')}${navLink('#profile', a.profile)}</nav>` : ''}
       <div class="preferences"><button id="language" aria-label="Switch language">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
       <button id="theme" aria-label="Toggle dark mode" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
     </div></header>
     ${showNavigation ? assistanceBar(language) : ''}
-    ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true)}</main>` : `<main id="home" data-screen="${screen}">
+    ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
+    ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
       <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy"><p id="greeting"></p><h1 id="hero-title">${language === 'kn' ? 'ನಿಮಗೆ ಸಿಗುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find scholarships and government benefits made for you'}</h1><p>${language === 'kn' ? 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಬಳಸಿ ಪರಿಶೀಲಿತ ಅವಕಾಶಗಳನ್ನು ಹುಡುಕಿ, ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಸಹಾಯ ಪಡೆಯಿರಿ ಮತ್ತು ಪ್ರಗತಿಯನ್ನು ಒಂದೇ ಸ್ಥಳದಲ್ಲಿ ನೋಡಿ.' : 'Use your profile to find verified opportunities, understand what to do next, and track your progress in one place.'}</p>
+        <div class="hero-copy"><p id="greeting"></p><h1 id="hero-title">${language === 'kn' ? 'ನಿಮಗೆ ಸಿಗುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find scholarships and government benefits made for you'}</h1><p>${language === 'kn' ? 'ನೀವು ಅರ್ಹರಾಗಬಹುದಾದ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ.' : 'Find scholarships and government schemes you may qualify for.'}</p>
           <div class="hero-actions home-primary-actions"><a class="action primary-benefit-action" href="#find-benefits">${language === 'kn' ? 'ನನಗೆ ಸಿಗುವ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find Benefits for Me'}</a><a href="#explore-scholarships">${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು' : 'Explore Scholarships'} →</a><a href="#explore-schemes">${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Government Benefits'} →</a></div>
         </div>
         <aside class="checker"><span class="eyebrow">${language === 'kn' ? 'ತ್ವರಿತ ಆಯ್ಕೆಗಳು' : 'Quick actions'}</span><h2>${language === 'kn' ? 'ಮುಂದೇನು ಮಾಡಬೇಕು?' : 'What would you like to do?'}</h2>
-          <p><a href="#library">${language === 'kn' ? 'ನನ್ನ ಅರ್ಜಿಗಳು' : 'My Applications'} →</a></p><p><a href="#scam">${language === 'kn' ? 'ಲಿಂಕ್ ಪರಿಶೀಲಿಸಿ' : 'Check a Link'} →</a></p><p><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ ಪಡೆಯಿರಿ' : 'Get Help'} →</a></p>
+          <p><a href="#activity">${language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity'} →</a></p><p><a href="#scam">${language === 'kn' ? 'ಲಿಂಕ್ ಪರಿಶೀಲಿಸಿ' : 'Check a Link'} →</a></p><p><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ ಪಡೆಯಿರಿ' : 'Get Help'} →</a></p>
           <p><a href="#profile">${a.profile}</a> · <span id="profile-progress"></span></p><p><a href="#docs">${vaultTitle(language)} →</a></p></aside>
       </section>
       <section class="discovery" id="dashboard-summary" hidden aria-live="polite">
         <h2>${language === 'kn' ? 'ನಿಮ್ಮ ಅರ್ಜಿ ಪ್ರಗತಿ' : 'Your application progress'}</h2>
         <div class="sources" id="dashboard-metrics"></div>
       </section>
-      <section id="explore" class="discovery">
-        <h2>${t.discovery}</h2><p>${t.discoveryIntro}</p>
-        <div class="sources">
-          <article><h3>${t.scholarships}</h3><p>${t.scholarshipInfo}</p><a href="https://scholarships.gov.in/" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></article>
-          <article><h3>${t.schemes}</h3><p>${t.schemeInfo}</p><a href="https://sevasindhu.karnataka.gov.in/" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></article>
-        </div>
-      </section>
+      ${exploreHub(language)}
+      ${activityHub(language)}
       ${benefitsSection(language)}
       ${catalogSection(language)}
       ${eligibilitySection(language)}
@@ -182,7 +183,7 @@ function render() {
     bindAccountScreen(language, route, account, updateAccount);
     return;
   }
-  bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : '');
+  bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : '', activityView);
   if (library) return;
   bindBenefits(language);
   bindYuva(language);

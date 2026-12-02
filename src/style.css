@@ -18,6 +18,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--line); }
 .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; background: #527c91; color: #fff; border-radius: 11px; }
 nav, .preferences { display: flex; align-items: center; gap: 18px; }
 nav a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: .92rem; padding: 8px 0; }
+nav a[aria-current=page] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 nav a:hover, a:hover { text-decoration: underline; }
 .preferences { gap: 8px; }
 .preferences button, .modes button { cursor: pointer; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; min-height: 44px; }
@@ -158,9 +159,10 @@ main[data-screen=home] > section:not(.hero):not(#dashboard-summary) { display: n
 main[data-screen]:not([data-screen=home]) > section { display: none; }
 main[data-screen=find-benefits] > #benefit-finder,
 main[data-screen=eligibility] > #benefit-finder,
-main[data-screen=explore] > #catalog,
+main[data-screen=explore] > #explore-hub,
 main[data-screen=explore-scholarships] > #catalog,
 main[data-screen=explore-schemes] > #catalog,
+main[data-screen=activity] > #activity-hub,
 main[data-screen=scam] > #scam,
 main[data-screen=guide] > #guide,
 main[data-screen=yuva-eligibility] > #yuva-eligibility,
@@ -168,8 +170,15 @@ main[data-screen=daad-eligibility] > #daad-eligibility,
 main[data-screen=erasmus-eligibility] > #erasmus-eligibility { display: block; margin-top: 0; }
 
 .assistance-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 94%, transparent); }
+.assist-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.assist-tools[hidden] { display: none; }
 .assistance-bar button { min-height: 40px; }
 .assistance-bar span { color: var(--muted); font-size: .9rem; max-width: 48ch; }
+.page-context { max-width: 1200px; margin: 14px auto 0; padding: 0 28px; display: flex; justify-content: space-between; gap: 16px; }
+.page-context a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; }
+.section-intro > p { color: var(--muted); max-width: 65ch; line-height: 1.6; }
+.hub-grid { margin-top: 22px; }
+.activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .benefit-finder > p { color: var(--muted); max-width: 70ch; line-height: 1.6; }
 .benefit-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
 .benefit-option { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 118px; padding: 18px; text-align: start; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
@@ -185,9 +194,12 @@ main[data-screen=erasmus-eligibility] > #erasmus-eligibility { display: block; m
 .guided-target { outline: 4px solid #e6a700 !important; outline-offset: 5px; }
 @media (max-width: 760px) {
   .assistance-bar { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; }
+  .assist-tools { flex-wrap: nowrap; }
   .assistance-bar button { flex: 0 0 auto; }
   .assistance-bar span { display: none; }
   .benefit-options { grid-template-columns: 1fr; }
+  .activity-grid { grid-template-columns: 1fr; }
+  .page-context { padding-inline: 16px; }
   .home-primary-actions { align-items: stretch; flex-direction: column; }
   .home-primary-actions a { justify-content: center; min-height: 48px; }
 }

@@ -68,7 +68,7 @@ export function profilePanel(account, language, onboarding = false) {
     select(account, 'gender', language === 'kn' ? 'ಲಿಂಗ' : 'Gender', ['Female', 'Male', 'Non-binary', 'Prefer not to disclose', 'Other']) +
     `<label class="profile-field"><span>${language === 'kn' ? 'ನೋಂದಾಯಿತ ಇಮೇಲ್' : 'Registered email'}</span><input value="${escape(account.email)}" disabled></label>` +
     input(account, 'mobile', language === 'kn' ? 'ದೇಶ ಕೋಡ್ ಸಹಿತ ಮೊಬೈಲ್' : 'Mobile with country code', 'type="tel" placeholder="+919876543210" maxlength="16"') +
-    select(account, 'preferredLanguage', language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ' : 'Preferred language', ['en', 'kn']) +
+    `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ' : 'Preferred language'}</span><select name="preferredLanguage"><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') === 'en' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>` +
     input(account, 'occupationStatus', language === 'kn' ? 'ಪ್ರಸ್ತುತ ಉದ್ಯೋಗ ಅಥವಾ ಸ್ಥಿತಿ' : 'Occupation or current status', 'maxlength="60"');
 
   const location = `<label class="profile-field"><span>Country</span><input name="country" value="India" readonly></label>` +

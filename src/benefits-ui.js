@@ -176,6 +176,11 @@ export function bindBenefits(language) {
   document.querySelectorAll('[data-benefit-mode]').forEach(button => {
     button.onclick = () => { mode = button.dataset.benefitMode; answers = {}; document.querySelectorAll('[data-benefit-mode]').forEach(item => item.setAttribute('aria-pressed', String(item === button))); run(); };
   });
+  const requestedMode = sessionStorage.getItem('cme-benefit-mode');
+  if (['all', 'scholarship', 'scheme'].includes(requestedMode)) {
+    sessionStorage.removeItem('cme-benefit-mode');
+    document.querySelector(`[data-benefit-mode="${requestedMode}"]`)?.click();
+  }
 }
 
 function speak(text, language, rate = 1) {

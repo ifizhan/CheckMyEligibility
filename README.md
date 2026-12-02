@@ -9,6 +9,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the 42-feature release checklist.
 - Implemented the light dashboard, bilingual login and registration, Neon-backed sessions and profiles, a searchable opportunity catalog and saved library with application tracking. The PM-USP CSSS fresh application pre-check and URL and message scam screening are also available.
 - My Profile now has separate view/edit states, category-aware completion, a private JPG/PNG profile photo, multi-category student/farmer/worker/enterprise sections, structured education and eligibility fields, all Indian states/Union Territories, and dependent Karnataka districts. Saved language, theme, text size and reduced-motion preferences affect the interface. Existing profile JSON remains backward compatible.
 - The simplified home screen leads with Find Benefits for Me. Its authenticated eligibility engine checks saved profile information across scholarships and schemes, asks only missing encoded-rule questions, separates eligibility from application availability, and never promotes a category-tag match to an eligibility decision.
+- The authenticated interface now has four primary destinations: Home, Explore, My Activity and My Profile. Explore separates scholarships from government schemes, while My Activity groups saved opportunities, applications, documents, reminders/calendar and future-opportunity discovery. A single Help & voice control progressively reveals read-aloud, voice commands and cross-page step-by-step guidance.
 - The pre-check uses published Ministry of Education guidelines and the 2025–26 FAQ. It runs in the browser and keeps answers in memory. Consult the official portal for current application rules and deadlines.
 - The live catalogue contains 25 reviewed records: 22 scholarships and 3 schemes. It includes the current 2026-27 NSP batch, PM-USP CSSS, Yuva Nidhi, DAAD EPOS and other reviewed opportunities. A further 107 explicitly named programmes from the development specification are stored as unpublished discovery candidates pending individual official-source and current-cycle verification. PM-USP CSSS, Yuva Nidhi, DAAD EPOS and Erasmus Mundus have bilingual pre-checks.
 - Sign-in and email verification precede the dashboard. New accounts confirm the terms and privacy notice, then choose a profile category. Verify a Resend sending domain before inviting users outside the test inbox.
@@ -51,7 +52,7 @@ npm run build
 
 Open http://127.0.0.1:5173/#login. The Vite build writes the website to `dist`. Express serves the API alongside the frontend in development.
 
-Run `node --env-file=.env scripts/check-personalized-eligibility-live.mjs` with the local server running to create isolated student and farmer profiles, verify different database-backed results, and clean both synthetic accounts.
+Run `node --env-file=.env scripts/check-personalized-eligibility-live.mjs` with the local server running to create isolated student and farmer profiles, verify different database-backed results, and clean both synthetic accounts. The current automated suite contains 34 passing tests, including navigation and My Activity separation checks.
 
 ## Android development
 
