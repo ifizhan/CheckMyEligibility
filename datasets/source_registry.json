@@ -42,5 +42,12 @@
     "permission_reference": "https://www.gov.uk/help/reuse-govuk-content",
     "monitor_url": "https://www.gov.uk/api/content/government/news/applications-open-for-2027-to-2028-chevening-scholarships-to-study-in-the-uk",
     "license": "Open Government Licence v3.0 where applicable"
+  },
+  {
+    "host": "scholarships.gov.in",
+    "name": "National Scholarship Portal",
+    "collection_method": "manual-review",
+    "automation_approved": false,
+    "license": null
   }
 ]

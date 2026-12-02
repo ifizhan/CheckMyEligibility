@@ -12,9 +12,9 @@ Status as of 29 November 2026. This release index groups the requirements into 4
 | 6 | Language, category and profile onboarding | In progress | Auth-first routing and category selection. Guided steps and persisted language remain. |
 | 7 | Dynamic profiles and completion | In progress | Category-specific education or occupation fields and profile completion are implemented. More eligibility inputs remain. |
 | 8 | Personalized dashboard and real activity summaries | In progress | Greeting, completion and saved/submitted/upcoming counts use account data. Add recent opportunity and personalized views. |
-| 9 | Verified national scholarship catalogue | In progress | PM-USP CSSS and Reliance Foundation UG are published. Expand verified coverage and opportunity details. |
+| 9 | Verified national scholarship catalogue | In progress | The 2 December 2026 review added the current NSP batch, including AICTE Pragati, Saksham and Swanath variants, PM YASASVI, NSPG, NMMSS, disability and worker-ward scholarships. Expand detailed eligibility rules and provider coverage. |
 | 10 | Verified international scholarship catalogue | In progress | DAAD EPOS and Erasmus Mundus Joint Masters have bilingual pre-checks. Chevening India is listed with its closed cycle. Erasmus deadlines and funding are programme-specific. Expand coverage. |
-| 11 | Karnataka scheme catalogue | In progress | Yuva Nidhi and PM-KISAN are listed. Expand verified coverage and current cohorts. |
+| 11 | Karnataka scheme catalogue | In progress | Yuva Nidhi, PM-KISAN and Niramaya are published. Fifty-four named scheme candidates are queued but hidden until their official source and current availability are reviewed. |
 | 12 | Opportunity details, search, sorting and filters | In progress | Title/provider search, international and type filters, and sort controls exist. Extended detail fields remain. |
 | 13 | Versioned deterministic eligibility engine | In progress | A shared evaluator powers CSSS and the versioned DAAD EPOS pre-check. Add more rule versions, profile inputs and cross-catalog checks. |
 | 14 | Eligibility gap explanations and next steps | In progress | Existing pre-checks explain missing and unmet criteria. Expand evidence and next steps. |
@@ -44,14 +44,14 @@ Status as of 29 November 2026. This release index groups the requirements into 4
 | 38 | Offline data and cross-platform synchronization | In progress | Neon backs web sessions. Offline cache, safe logout cleanup and Android sync remain. |
 | 39 | Account settings, personal export and privacy controls | In progress | Profile, sign-out, deletion and profile/library JSON download exist. Conversation and vault export, preferences and support remain. |
 | 40 | Security, privacy and integration acceptance | In progress | Hashed credentials, sessions, token expiry, input checks and ownership predicates. End-to-end audit remains. |
-| 41 | Vercel release, repository and deployment guides | In progress | Public production deployment `checkmyeligibility-six.vercel.app` passed frontend, Safe Browsing configuration and nine-record opportunity API checks on 29 November 2026. GitHub automatic deployment and broader production acceptance testing remain. |
+| 41 | Vercel release, repository and deployment guides | In progress | Public production deployment `checkmyeligibility-six.vercel.app` passed frontend and Safe Browsing checks. The live Neon catalogue now has 25 published records; production redeployment and broader acceptance testing remain for this dataset expansion. |
 | 42 | Capacitor Android, signed APK/AAB and Play Store materials | In progress | Capacitor 8, Java 21, API 36 and local notifications compile successfully. The 4.35 MB pilot debug APK uses the public HTTPS deployment. Physical-device testing, release architecture review, signing, signed AAB and Play Store materials remain. |
 
 ## Verified dataset expansion
 
-The initial import reviewed and inserted three records from three official providers. The second run inserted zero and skipped three existing slugs. New entries have bilingual summaries, category tags and source metadata. Manual source review is recorded in the registry. Automated collection permissions and source adapters are still pending.
+The live catalogue contains 25 published records: 22 scholarships and 3 schemes. The specification-derived discovery queue contains another 107 unpublished records (53 scholarships and 54 schemes). Those candidates are deliberately hidden from students until an administrator verifies the official provider, Karnataka applicability, current cycle, dates and requirements.
 
-Run `node scripts/import-catalogue.mjs` to validate the JSON and produce CSV exports. Run `node --env-file=.env scripts/import-catalogue.mjs --import` to import additions without overwriting existing records.
+Run `node scripts/import-catalogue.mjs` to validate the reviewed JSON and produce CSV exports. Run `node --env-file=.env scripts/import-catalogue.mjs --import` to upsert reviewed records when their verification date is current or newer. Use `scripts/import-discovery-candidates.mjs` for the unpublished review queue.
 
 ## Future enhancements
 

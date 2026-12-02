@@ -8,7 +8,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the 42-feature release checklist.
 
 - Implemented the light dashboard, bilingual login and registration, Neon-backed sessions and profiles, a searchable opportunity catalog and saved library with application tracking. The PM-USP CSSS fresh application pre-check and URL and message scam screening are also available.
 - The pre-check uses published Ministry of Education guidelines and the 2025–26 FAQ. It runs in the browser and keeps answers in memory. Consult the official portal for current application rules and deadlines.
-- The catalog includes PM-USP CSSS, Yuva Nidhi, and DAAD EPOS. Each has a bilingual pre-check. The Yuva Nidhi check covers the published 2022–23 cohort. DAAD dates and additional conditions vary by course.
+- The live catalogue contains 25 reviewed records: 22 scholarships and 3 schemes. It includes the current 2026-27 NSP batch, PM-USP CSSS, Yuva Nidhi, DAAD EPOS and other reviewed opportunities. A further 107 explicitly named programmes from the development specification are stored as unpublished discovery candidates pending individual official-source and current-cycle verification. PM-USP CSSS, Yuva Nidhi, DAAD EPOS and Erasmus Mundus have bilingual pre-checks.
 - Sign-in and email verification precede the dashboard. New accounts confirm the terms and privacy notice, then choose a profile category. Verify a Resend sending domain before inviting users outside the test inbox.
 - Email verification and password reset are implemented. Live email delivery requires a configured Resend sender. Google sign-in remains optional. Email and web push reminders, private document uploads, Android local reminders, and a debug APK are implemented; public deployment, physical-device verification, and release signing remain.
 
@@ -92,6 +92,8 @@ npm run db:init
 ```
 
 The initialization command creates the opportunity, account, session and saved opportunity tables. It adds the starter catalog entries if they are missing. The `GET /api/opportunities` endpoint returns published records with verification dates and official source links. The `/api/account` endpoint handles account and library operations. Only publish records after checking their sources.
+
+Run `node scripts/import-catalogue.mjs` to validate and regenerate reviewed CSV datasets, and add `--import` with the local `.env` loaded to upsert records whose verification date is current or newer. Run `node scripts/import-discovery-candidates.mjs` to validate the specification-derived discovery queue. Its `--import` mode stores candidates as unpublished records; it never exposes them to students or assigns a false verification date.
 
 Set `DATABASE_URL` in the server environment when deploying. The account and library APIs require read and write access to their tables. Schema initialization requires a role with schema permissions. See the [Neon connection guide](https://neon.com/docs/connect/connect-from-any-app).
 

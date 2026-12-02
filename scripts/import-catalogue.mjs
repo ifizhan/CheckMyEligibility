@@ -7,7 +7,24 @@ const records = await readJson('master_opportunities.json');
 const sources = await readJson('source_registry.json');
 const hosts = new Set(sources.map(source => source.host));
 const slugs = new Set();
-const allowedDatasets = new Set(['private_scholarships_for_karnataka_students', 'international_scholarships', 'farmer_schemes', 'disability_support_schemes']);
+const allowedDatasets = new Set([
+  'private_scholarships_for_karnataka_students',
+  'international_scholarships',
+  'central_government_scholarships',
+  'karnataka_government_scholarships',
+  'farmer_schemes',
+  'labour_welfare_schemes',
+  'women_empowerment_welfare_schemes',
+  'senior_citizen_schemes',
+  'disability_support_schemes',
+  'employment_skill_schemes',
+  'housing_household_schemes',
+  'food_nutrition_schemes',
+  'healthcare_insurance_schemes',
+  'livestock_animal_husbandry_schemes',
+  'self_employment_entrepreneurship_schemes',
+  'social_security_schemes'
+]);
 
 for (const item of records) {
   const source = new URL(item.source_url);
@@ -46,10 +63,24 @@ if (process.argv.includes('--import')) {
       slug text, kind text, title text, provider text, summary text, summary_kn text,
       source_url text, last_verified_on date, international boolean, category_tags text[],
       deadline date, cycle text, application_status text, karnataka_applicable boolean)
-    ON CONFLICT (slug) DO NOTHING
+    ON CONFLICT (slug) DO UPDATE SET
+      kind = EXCLUDED.kind,
+      title = EXCLUDED.title,
+      provider = EXCLUDED.provider,
+      summary = EXCLUDED.summary,
+      summary_kn = EXCLUDED.summary_kn,
+      source_url = EXCLUDED.source_url,
+      last_verified_on = EXCLUDED.last_verified_on,
+      international = EXCLUDED.international,
+      category_tags = EXCLUDED.category_tags,
+      deadline = EXCLUDED.deadline,
+      source_metadata = EXCLUDED.source_metadata,
+      published = true
+    WHERE opportunities.last_verified_on IS NULL
+       OR EXCLUDED.last_verified_on >= opportunities.last_verified_on
     RETURNING slug
   `;
-  console.log(JSON.stringify({ reviewed: records.length, inserted: inserted.length, existing: records.length - inserted.length }));
+  console.log(JSON.stringify({ reviewed: records.length, insertedOrUpdated: inserted.length, unchanged: records.length - inserted.length }));
 } else {
   console.log(JSON.stringify({ validated: records.length, sources: hosts.size }));
 }
