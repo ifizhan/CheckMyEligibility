@@ -21,7 +21,8 @@ const words = {
     forgot: 'Forgot password?', reset: 'Reset password', verify: 'Verify email', verified: 'Email verified',
     sendVerification: 'Send verification link', verificationSent: 'Verification link requested. Check your inbox.',
     recoverySent: 'If this email belongs to a verified account, a reset link may arrive shortly.',
-    email_unavailable: 'Email delivery is not configured yet.', bad_email_link: 'This link is invalid or has expired.',
+    email_unavailable: 'Email delivery is not configured yet.', email_delivery_failed: 'This email cannot receive verification from the current test sender. Verification is optional during the pilot.', bad_email_link: 'This link is invalid or has expired.',
+    verificationOptional: 'Email verification is optional during the pilot. Password recovery by email may be unavailable until a sending domain is connected.',
     resetDone: 'Password updated. You can now sign in.',
     documents_remaining: 'Delete your files from My documents before deleting your account.',
     busy: 'Please wait…', unavailable: 'The account service is unavailable. Try again.',
@@ -52,7 +53,8 @@ const words = {
     forgot: 'ಗುಪ್ತಪದ ಮರೆತಿರಾ?', reset: 'ಗುಪ್ತಪದ ಮರುಹೊಂದಿಸಿ', verify: 'ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ', verified: 'ಇಮೇಲ್ ಪರಿಶೀಲಿಸಲಾಗಿದೆ',
     sendVerification: 'ಪರಿಶೀಲನಾ ಲಿಂಕ್ ಕಳುಹಿಸಿ', verificationSent: 'ಪರಿಶೀಲನಾ ಲಿಂಕ್ ವಿನಂತಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್ ನೋಡಿ.',
     recoverySent: 'ಈ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿದ ಖಾತೆಗೆ ಸೇರಿದ್ದರೆ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಬರಬಹುದು.',
-    email_unavailable: 'ಇಮೇಲ್ ಸೇವೆಯನ್ನು ಇನ್ನೂ ಹೊಂದಿಸಲಾಗಿಲ್ಲ.', bad_email_link: 'ಈ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
+    email_unavailable: 'ಇಮೇಲ್ ಸೇವೆಯನ್ನು ಇನ್ನೂ ಹೊಂದಿಸಲಾಗಿಲ್ಲ.', email_delivery_failed: 'ಪ್ರಸ್ತುತ ಪರೀಕ್ಷಾ ಕಳುಹಿಸುವವರಿಂದ ಈ ಇಮೇಲ್‌ಗೆ ಪರಿಶೀಲನಾ ಸಂದೇಶ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ. ಪ್ರಾಯೋಗಿಕ ಅವಧಿಯಲ್ಲಿ ಪರಿಶೀಲನೆ ಐಚ್ಛಿಕವಾಗಿದೆ.', bad_email_link: 'ಈ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
+    verificationOptional: 'ಪ್ರಾಯೋಗಿಕ ಅವಧಿಯಲ್ಲಿ ಇಮೇಲ್ ಪರಿಶೀಲನೆ ಐಚ್ಛಿಕವಾಗಿದೆ. ಕಳುಹಿಸುವ ಡೊಮೇನ್ ಸಂಪರ್ಕಿಸುವವರೆಗೆ ಇಮೇಲ್ ಮೂಲಕ ಗುಪ್ತಪದ ಮರುಪಡೆಯುವಿಕೆ ಲಭ್ಯವಿಲ್ಲದಿರಬಹುದು.',
     resetDone: 'ಗುಪ್ತಪದ ಬದಲಾಗಿದೆ. ಈಗ ಲಾಗಿನ್ ಮಾಡಬಹುದು.',
     documents_remaining: 'ಖಾತೆಯನ್ನು ಅಳಿಸುವ ಮೊದಲು ನನ್ನ ದಾಖಲೆಗಳಿಂದ ನಿಮ್ಮ ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಿ.',
     busy: 'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…', unavailable: 'ಖಾತೆ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
@@ -108,14 +110,15 @@ export function accountScreen(language, route, googleEnabled, account) {
   }
   if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
     const verify = route === '#verify-account';
+    const hasAccess = Boolean(account.email_verified_at || account.requires_email_verification === false);
     return `<main class="profile-page"><article>
       ${verify ? `<h1>${t.verify}</h1>` : profilePanel(account, language, route === '#onboarding')}
       <p id="account-email" class="profile-verification"></p>
       ${verify ? `<p>${t.verifyFirst}</p>` : ''}
       <form id="email-verification-form"><button class="secondary-action" type="submit">${t.sendVerification}</button></form>
       <p id="account-status" role="status"></p>
-      ${route === '#profile' && account.email_verified_at ? `<div class="source-links"><a class="action" href="/api/account?view=report&amp;lang=${language}">${t.exportReport}</a><a href="/api/account?view=export" download>${t.exportData}</a></div>` : ''}
-      ${route === '#profile' && account.email_verified_at && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
+      ${route === '#profile' && hasAccess ? `<div class="source-links"><a class="action" href="/api/account?view=report&amp;lang=${language}">${t.exportReport}</a><a href="/api/account?view=export" download>${t.exportData}</a></div>` : ''}
+      ${route === '#profile' && hasAccess && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
       <button class="secondary-action" id="logout" type="button">${t.logout}</button>
       ${googleEnabled && !verify && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
       <details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
@@ -180,9 +183,9 @@ export function bindAccountScreen(language, route, account, update) {
   } else if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
     document.querySelector('#account-email').textContent = account.email;
     const verification = document.querySelector('#email-verification-form');
-    if (account.email_verified_at) {
+    if (account.email_verified_at || account.requires_email_verification === false) {
       verification.hidden = true;
-      document.querySelector('#account-email').append(' · ' + t.verified);
+      document.querySelector('#account-email').append(' · ' + (account.email_verified_at ? t.verified : t.verificationOptional));
     } else {
       bind(verification, async () => {
         await accountResponse('POST', { action: 'send-verification' });

@@ -5,7 +5,7 @@ export function resolveScreen(route, account) {
   const page = route.split('/')[0];
   if (publicScreens.has(page)) return ['#login', '#register'].includes(page) && account ? resolveScreen('', account) : route;
   if (!account) return '#login';
-  if (!account.email_verified_at) return '#verify-account';
+  if (account.requires_email_verification !== false && !account.email_verified_at) return '#verify-account';
   if (!account.categories.length) return page === '#profile' ? page : '#onboarding';
   if (!page || page === '#onboarding' || page === '#verify-account') return '#home';
   if (page === '#admin' && !account.admin) return '#home';

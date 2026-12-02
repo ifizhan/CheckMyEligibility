@@ -98,7 +98,7 @@ function render() {
   const screen = route.slice(1) || 'home';
   const activePage = route.split('/')[0];
   const navLink = (href, label) => `<a href="${href}"${activePage === href ? ' aria-current="page"' : ''}>${label}</a>`;
-  const showNavigation = account?.email_verified_at && account.categories.length;
+  const showNavigation = Boolean(account && (account.email_verified_at || account.requires_email_verification === false) && account.categories.length);
   const backTarget = library || vault ? '#activity' : screen.startsWith('explore-') ? '#explore' : '#home';
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';

@@ -2,6 +2,7 @@ import express from 'express';
 import { readAccount } from './account.mjs';
 import { connectDatabase } from '../db/neon.mjs';
 import { matchOpportunities } from '../src/personalized-eligibility.js';
+import { accountHasAccess } from '../account-access.mjs';
 
 const app = express();
 app.disable('x-powered-by');
@@ -9,7 +10,7 @@ app.use(express.json({ limit: '4kb' }));
 app.post(['/api/eligibility', '/'], async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const account = await readAccount(req);
-  if (!account?.email_verified_at) return res.status(401).json({ error: 'sign_in_required' });
+  if (!accountHasAccess(account)) return res.status(401).json({ error: 'sign_in_required' });
   const mode = req.body?.mode;
   const answers = req.body?.answers ?? {};
   if (!['all', 'scholarship', 'scheme'].includes(mode) || !answers || typeof answers !== 'object' || Array.isArray(answers) ||

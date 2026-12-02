@@ -12,12 +12,12 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the 42-feature release checklist.
 - The authenticated interface now has four primary destinations: Home, Explore, My Activity and My Profile. Explore separates scholarships from government schemes, while My Activity groups saved opportunities, applications, documents, reminders/calendar and future-opportunity discovery. A single Help & voice control progressively reveals read-aloud, voice commands and cross-page step-by-step guidance.
 - The pre-check uses published Ministry of Education guidelines and the 2025–26 FAQ. It runs in the browser and keeps answers in memory. Consult the official portal for current application rules and deadlines.
 - The live catalogue contains 25 reviewed records: 22 scholarships and 3 schemes. It includes the current 2026-27 NSP batch, PM-USP CSSS, Yuva Nidhi, DAAD EPOS and other reviewed opportunities. A further 107 explicitly named programmes from the development specification are stored as unpublished discovery candidates pending individual official-source and current-cycle verification. PM-USP CSSS, Yuva Nidhi, DAAD EPOS and Erasmus Mundus have bilingual pre-checks.
-- Sign-in and email verification precede the dashboard. New accounts confirm the terms and privacy notice, then choose a profile category. Verify a Resend sending domain before inviting users outside the test inbox.
+- New accounts confirm the terms and privacy notice, then choose a profile category. During the no-domain pilot, password sign-in works without falsely marking the address verified. Set `REQUIRE_EMAIL_VERIFICATION=true` only after a Resend sending domain is verified; until then, regular users cannot rely on email password recovery.
 - Email verification and password reset are implemented. Live email delivery requires a configured Resend sender. Google sign-in remains optional. Email and web push reminders, private document uploads, Android local reminders, and a debug APK are implemented; public deployment, physical-device verification, and release signing remain.
 
 ## Account email
 
-Set `RESEND_API_KEY`, `RESEND_FROM` (an address on a domain verified in Resend), and `APP_URL` (the origin users open). Run `npm run db:init` and restart the server. Users can request a verification email from their profile and request password recovery from the sign-in screen. Recovery is available once the account email is verified.
+Set `RESEND_API_KEY`, `RESEND_FROM` (an address on a domain verified in Resend), and `APP_URL` (the origin users open). Run `npm run db:init` and restart the server. Keep `REQUIRE_EMAIL_VERIFICATION=false` during the no-domain pilot. After verifying a sending domain and testing delivery to ordinary recipients, set it to `true`. Password recovery requires working email delivery and a verified address.
 
 ## External service setup
 
@@ -52,7 +52,7 @@ npm run build
 
 Open http://127.0.0.1:5173/#login. The Vite build writes the website to `dist`. Express serves the API alongside the frontend in development.
 
-Run `node --env-file=.env scripts/check-personalized-eligibility-live.mjs` with the local server running to create isolated student and farmer profiles, verify different database-backed results, and clean both synthetic accounts. The current automated suite contains 34 passing tests, including navigation and My Activity separation checks.
+Run `node --env-file=.env scripts/check-personalized-eligibility-live.mjs` with the local server running to create isolated student and farmer profiles, verify different database-backed results, and clean both synthetic accounts. Run `node --env-file=.env scripts/check-optional-verification-live.mjs` to test registration, profile setup, eligibility, library access, sign-out and second sign-in without verification; it also cleans its account. The current automated suite contains 37 passing tests.
 
 ## Android development
 

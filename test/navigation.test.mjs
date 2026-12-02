@@ -18,6 +18,12 @@ test('verification and category onboarding precede the dashboard', () => {
   assert.equal(resolveScreen('#admin', account), '#home');
 });
 
+test('pilot accounts can continue without email verification when the server marks it optional', () => {
+  const account = { email_verified_at: null, requires_email_verification: false, categories: [] };
+  assert.equal(resolveScreen('#home', account), '#onboarding');
+  assert.equal(resolveScreen('#home', { ...account, categories: ['student'] }), '#home');
+});
+
 test('nested My Activity destinations remain accessible to signed-in users', () => {
   const account = { email_verified_at: '2026-11-28', categories: ['student'] };
   assert.equal(resolveScreen('#library/saved', account), '#library/saved');

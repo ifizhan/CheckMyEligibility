@@ -13,6 +13,7 @@ import { isApplicationStatus } from '../src/application-status.js';
 import { beginGoogle, finishGoogle, googleConfigured } from '../integrations/google-auth.mjs';
 import { changeConversation, listConversations, loadConversation, saveGuideTurn, validConversationId } from '../db/conversations.mjs';
 import { privateStorage, storageConfigured } from '../integrations/private-storage.mjs';
+import { accountHasAccess, exposeAccessPolicy } from '../account-access.mjs';
 
 const derive = promisify(scrypt);
 const app = express();
@@ -70,7 +71,7 @@ export async function readAccount(req) {
     FROM public.app_sessions s JOIN public.app_accounts a ON a.id = s.account_id
     WHERE s.token_hash = ${token} AND s.expires_at > now()
   `;
-  return account ?? null;
+  return exposeAccessPolicy(account);
 }
 
 async function startSession(res, accountId, remember = false) {
@@ -180,10 +181,10 @@ app.get(['/api/account', '/'], async (req, res) => {
     return res.json({ opportunities, sourceChecks });
   }
   if (req.query.view === 'guide') {
-    return res.json({ enabled: Boolean(account?.email_verified_at && guideConfigured()) });
+    return res.json({ enabled: Boolean(accountHasAccess(account) && guideConfigured()) });
   }
   if (['conversations', 'conversation'].includes(req.query.view)) {
-    if (!account?.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+    if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
     if (req.query.view === 'conversations') return res.json({ conversations: await listConversations(account.id) });
     if (!validConversationId(req.query.id)) return res.status(400).json({ error: 'invalid_request' });
     const conversation = await loadConversation(account.id, req.query.id);
@@ -195,7 +196,7 @@ app.get(['/api/account', '/'], async (req, res) => {
   const reminders = req.query.view === 'reminders';
   if (!exporting && !reminders && req.query.view !== 'library') return res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
-  if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+  if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
   if (reminders) {
     const upcoming = await connectDatabase()`
       SELECT slug, title, kind, reminder_on::text FROM public.upcoming_application_reminders
@@ -238,7 +239,7 @@ app.get(['/api/account', '/'], async (req, res) => {
 async function updateLibrary(req, res) {
   const account = await readAccount(req);
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
-  if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+  if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
   const { action, slug, status, document: documentId, ready, reminder, notes, submitted } = req.body;
   if (typeof slug !== 'string' || !/^[a-z0-9-]{1,100}$/.test(slug) ||
       (action === 'track' && !isApplicationStatus(status))) {
@@ -316,7 +317,13 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     if (action === 'send-verification') {
       const account = await readAccount(req);
       if (!account) return res.status(401).json({ error: 'sign_in_required' });
-      if (!account.email_verified_at) await sendAccountEmail(account, 'verify');
+      if (!account.email_verified_at) {
+        try {
+          await sendAccountEmail(account, 'verify');
+        } catch {
+          return res.status(503).json({ error: 'email_delivery_failed' });
+        }
+      }
     } else {
       const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -347,7 +354,7 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   if (action === 'guide') {
     const account = await readAccount(req);
     if (!account) return res.status(401).json({ error: 'sign_in_required' });
-    if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+    if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
     const { question, language, conversationId } = req.body;
     if (typeof question !== 'string' || !question.trim() || question.length > 300 || !['en', 'kn'].includes(language)) {
       return res.status(400).json({ error: 'invalid_request' });
@@ -367,7 +374,7 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   }
   if (['guide-create', 'guide-rename', 'guide-delete'].includes(action)) {
     const account = await readAccount(req);
-    if (!account?.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+    if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
     const { id, title: rawTitle } = req.body;
     const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
     if ((action !== 'guide-create' && !validConversationId(id)) || (action !== 'guide-delete' && (!title || title.length > 80))) {
@@ -404,7 +411,7 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     `;
     if (!account) return res.status(409).json({ error: 'registration_failed' });
     await startSession(res, account.id);
-    return res.status(201).json({ account });
+    return res.status(201).json({ account: exposeAccessPolicy(account) });
   }
   const current = action === 'delete' ? await readAccount(req) : null;
   if (action === 'delete' && !current) return res.status(401).json({ error: 'sign_in_required' });
@@ -412,6 +419,7 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     SELECT id, email, name, categories, state, district, email_verified_at, details, password_hash,
            google_subject IS NOT NULL AS google_linked,
            EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
+    FROM public.app_accounts
     WHERE CASE WHEN ${action} = 'delete' THEN id = ${current?.id ?? null}::uuid ELSE email = ${email} END
   `;
   const [salt, stored] = (account?.password_hash ?? dummyHash).split(':');
@@ -432,14 +440,14 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   }
   delete account.password_hash;
   await startSession(res, account.id, req.body.remember === true);
-  res.json({ account: { ...account, admin: isAdmin(account) } });
+  res.json({ account: exposeAccessPolicy({ ...account, admin: isAdmin(account) }) });
 });
 
 app.put(['/api/account', '/'], async (req, res) => {
   if (['save', 'remove', 'track', 'document', 'reminder', 'application-notes'].includes(req.body?.action)) return updateLibrary(req, res);
   const current = await readAccount(req);
   if (!current) return res.status(401).json({ error: 'sign_in_required' });
-  if (!current.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+  if (!accountHasAccess(current)) return res.status(403).json({ error: 'verification_required' });
   if (req.body?.action === 'register-push') {
     const token = req.body.token;
     if (typeof token !== 'string' || token.length < 20 || token.length > 4096 || /\s/.test(token) || req.body.consent !== true) {
@@ -486,12 +494,13 @@ app.put(['/api/account', '/'], async (req, res) => {
       google_subject IS NOT NULL AS google_linked,
       EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
   `;
-  res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
+  res.json({ account: account ? exposeAccessPolicy({ ...account, admin: isAdmin(account) }) : null });
 });
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.status === 400 || error.status === 413) return res.status(error.status).json({ error: 'invalid_request' });
+  console.error('Account API error:', error?.message ?? 'unknown', error?.code ?? '');
   res.status(503).json({ error: 'unavailable' });
 });
 

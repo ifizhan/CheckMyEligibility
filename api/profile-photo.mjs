@@ -6,6 +6,7 @@ import { loadImage } from '@napi-rs/canvas';
 import { readAccount } from './account.mjs';
 import { connectDatabase } from '../db/neon.mjs';
 import { privateStorage, storageConfigured } from '../integrations/private-storage.mjs';
+import { accountHasAccess } from '../account-access.mjs';
 
 const app = express();
 const paths = ['/api/profile-photo', '/'];
@@ -33,7 +34,7 @@ app.use((req, res, next) => {
 app.use(async (req, res, next) => {
   const account = await readAccount(req);
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
-  if (!account.email_verified_at) return res.status(403).json({ error: 'verification_required' });
+  if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
   res.locals.account = account;
   next();
 });
