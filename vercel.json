@@ -7,6 +7,10 @@
     "api/documents.mjs": {
       "maxDuration": 60,
       "includeFiles": "node_modules/{@tesseract.js-data/{eng,kan}/4.0.0_best_int/*.traineddata.gz,tesseract.js-core/tesseract-core*,tesseract.js/src/worker-script/**,pdfjs-dist/legacy/build/pdf.worker.mjs,pdfjs-dist/standard_fonts/**,@napi-rs/canvas-linux-x64-gnu/*.node}"
+    },
+    "api/profile-photo.mjs": {
+      "maxDuration": 30,
+      "includeFiles": "node_modules/@napi-rs/canvas-linux-x64-gnu/*.node"
     }
   }
 }

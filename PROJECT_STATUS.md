@@ -1,6 +1,6 @@
 # Check My Eligibility project status
 
-Status as of 29 November 2026. This release index groups the requirements into 42 features. A feature can have verified subflows and still be In progress.
+Status as of 2 December 2026. This release index groups the requirements into 42 features. A feature can have verified subflows and still be In progress.
 
 | # | Initial-release feature | Status | Evidence or remaining work |
 |---|---|---|---|
@@ -9,8 +9,8 @@ Status as of 29 November 2026. This release index groups the requirements into 4
 | 3 | Signup, login, consent, password hashing and remembered sessions | Tested | Live Neon smoke test passed for required consent, registration, login and persistent-cookie selection. |
 | 4 | Email verification and recovery | In progress | Both flows previously tested with the Resend owner inbox. Delivery for regular users needs a verified sending domain. |
 | 5 | Google Sign-In | Implemented | Optional web integration kept disabled by default. The project uses email and password sign-in for this release. Live Google OAuth is outside the current release scope. |
-| 6 | Language, category and profile onboarding | In progress | Auth-first routing and category selection. Guided steps and persisted language remain. |
-| 7 | Dynamic profiles and completion | In progress | Category-specific education or occupation fields and profile completion are implemented. More eligibility inputs remain. |
+| 6 | Language, category and profile onboarding | In progress | Auth-first routing, English/Kannada profile labels, preferred language, and multi-category selection are implemented. Voice-guided onboarding remains. |
+| 7 | Dynamic profiles and completion | In progress | Professional view/edit states, category-aware completion, private profile photos, personal/location/education/eligibility/preferences, and dynamic student, farmer, worker, disability and enterprise sections persist. Nationwide district/subdistrict imports and verified institution autocomplete remain. |
 | 8 | Personalized dashboard and real activity summaries | In progress | Greeting, completion and saved/submitted/upcoming counts use account data. Add recent opportunity and personalized views. |
 | 9 | Verified national scholarship catalogue | In progress | The 2 December 2026 review added the current NSP batch, including AICTE Pragati, Saksham and Swanath variants, PM YASASVI, NSPG, NMMSS, disability and worker-ward scholarships. Expand detailed eligibility rules and provider coverage. |
 | 10 | Verified international scholarship catalogue | In progress | DAAD EPOS and Erasmus Mundus Joint Masters have bilingual pre-checks. Chevening India is listed with its closed cycle. Erasmus deadlines and funding are programme-specific. Expand coverage. |
@@ -42,7 +42,7 @@ Status as of 29 November 2026. This release index groups the requirements into 4
 | 36 | Scholarship Radar and verification queue | In progress | Explore shows the latest verified records and deadline changes. A scheduler-ready HEAD runner records source checks and flags validator changes for admin review. GOV.UK Chevening India announcement baseline verified in Neon. Windows Task Scheduler runs daily at 9:00 AM while the user is signed in. The five original sources remain manual-review. Cloud scheduling and broader coverage remain. |
 | 37 | Administrator catalogue and verification workflows | In progress | Restricted deadline and publication editing exists. Neon records real deadline changes, including date removal, and Explore shows the latest ten changes. Admin actor audit, moderation and analytics remain. |
 | 38 | Offline data and cross-platform synchronization | In progress | Neon backs web sessions. Offline cache, safe logout cleanup and Android sync remain. |
-| 39 | Account settings, personal export and privacy controls | In progress | Profile, sign-out, deletion and profile/library JSON download exist. Conversation and vault export, preferences and support remain. |
+| 39 | Account settings, personal export and privacy controls | In progress | Profile preferences now affect language, theme, text size and reduced motion. Sign-out, deletion, private profile-photo controls and profile/library JSON download exist. Conversation/vault export and the full support centre remain. |
 | 40 | Security, privacy and integration acceptance | In progress | Hashed credentials, sessions, token expiry, input checks and ownership predicates. End-to-end audit remains. |
 | 41 | Vercel release, repository and deployment guides | In progress | Public production deployment `checkmyeligibility-six.vercel.app` passed frontend and Safe Browsing checks. The live Neon catalogue now has 25 published records; production redeployment and broader acceptance testing remain for this dataset expansion. |
 | 42 | Capacitor Android, signed APK/AAB and Play Store materials | In progress | Capacitor 8, Java 21, API 36 and local notifications compile successfully. The 4.35 MB pilot debug APK uses the public HTTPS deployment. Physical-device testing, release architecture review, signing, signed AAB and Play Store materials remain. |
@@ -52,6 +52,14 @@ Status as of 29 November 2026. This release index groups the requirements into 4
 The live catalogue contains 25 published records: 22 scholarships and 3 schemes. The specification-derived discovery queue contains another 107 unpublished records (53 scholarships and 54 schemes). Those candidates are deliberately hidden from students until an administrator verifies the official provider, Karnataka applicability, current cycle, dates and requirements.
 
 Run `node scripts/import-catalogue.mjs` to validate the reviewed JSON and produce CSV exports. Run `node --env-file=.env scripts/import-catalogue.mjs --import` to upsert reviewed records when their verification date is current or newer. Use `scripts/import-discovery-candidates.mjs` for the unpublished review queue.
+
+## Profile redesign and master data
+
+The profile redesign preserves existing `app_accounts.details` JSON and adds `profile_updated_at`; no account, library, application or document relationship was replaced. Neon now contains `profile_master_locations` with 36 state/Union Territory rows and 31 Karnataka district rows. The source is the Ministry of Panchayati Raj Local Government Directory catalogue on data.gov.in, reviewed on 2 December 2026. The UI supports separate view/edit modes, multi-category profiles, dependent Karnataka districts, education-to-degree and degree-to-specialization suggestions, manual institution fallback, category-specific sections, preferences and category-aware completion.
+
+Four profile unit tests pass, and `scripts/check-profile-live.mjs` passed an isolated registration, verification, structured profile save, reload and cleanup against the live local API and Neon database. Total automated tests: 27.
+
+Current limitations are explicit: nationwide district and subdistrict data has not been imported; institution autocomplete is not yet backed by the AISHE directory; manual institutions remain unverified; mobile verification, voice-assisted field entry and administrator master-data editing remain pending. Private profile photograph upload, replacement, download and deletion are implemented and covered by an isolated live lifecycle check.
 
 ## Future enhancements
 

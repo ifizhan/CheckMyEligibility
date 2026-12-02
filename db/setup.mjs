@@ -1,4 +1,17 @@
 import { connectDatabase } from './neon.mjs';
+import { districtsByState, indianStates, locationSource } from '../src/profile-master-data.js';
+
+const locationRows = [
+  ...indianStates.map(([code, name]) => ({
+    id: 'state:' + code, kind: 'state', name_en: name, name_kn: null, parent_id: null,
+    stable_code: code, official_code: null
+  })),
+  ...districtsByState.Karnataka.map(name => ({
+    id: 'district:KA:' + name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    kind: 'district', name_en: name, name_kn: null, parent_id: 'state:KA',
+    stable_code: null, official_code: null
+  }))
+];
 
 try {
   const sql = connectDatabase();
@@ -54,6 +67,45 @@ try {
         categories text[] NOT NULL DEFAULT '{}',
         state text NOT NULL DEFAULT '',
         district text NOT NULL DEFAULT ''
+      )
+    `;
+    await sql`ALTER TABLE public.app_accounts ADD COLUMN IF NOT EXISTS profile_updated_at timestamptz`;
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.profile_master_locations (
+        id text PRIMARY KEY,
+        kind text NOT NULL CHECK (kind IN ('state', 'district', 'subdistrict')),
+        name_en text NOT NULL,
+        name_kn text,
+        parent_id text REFERENCES public.profile_master_locations(id) ON DELETE RESTRICT,
+        stable_code text,
+        official_code text,
+        source_url text NOT NULL CHECK (source_url LIKE 'https://%'),
+        source_version text NOT NULL,
+        verified_on date NOT NULL,
+        active boolean NOT NULL DEFAULT true,
+        UNIQUE (kind, parent_id, name_en)
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS profile_master_locations_parent_name
+      ON public.profile_master_locations (parent_id, name_en)`;
+    await sql`
+      INSERT INTO public.profile_master_locations
+        (id, kind, name_en, name_kn, parent_id, stable_code, official_code, source_url, source_version, verified_on)
+      SELECT id, kind, name_en, name_kn, parent_id, stable_code, official_code,
+        ${locationSource.url}, ${locationSource.version}, ${locationSource.verifiedOn}::date
+      FROM jsonb_to_recordset(${JSON.stringify(locationRows)}::jsonb) AS r(
+        id text, kind text, name_en text, name_kn text, parent_id text, stable_code text, official_code text)
+      ON CONFLICT (id) DO UPDATE SET name_en = EXCLUDED.name_en, name_kn = EXCLUDED.name_kn,
+        parent_id = EXCLUDED.parent_id, source_url = EXCLUDED.source_url,
+        source_version = EXCLUDED.source_version, verified_on = EXCLUDED.verified_on, active = true
+    `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.profile_photos (
+        account_id uuid PRIMARY KEY REFERENCES public.app_accounts(id) ON DELETE CASCADE,
+        object_key text UNIQUE NOT NULL,
+        media_type text NOT NULL CHECK (media_type IN ('image/jpeg', 'image/png')),
+        byte_size integer NOT NULL CHECK (byte_size BETWEEN 1 AND 1048576),
+        updated_at timestamptz NOT NULL DEFAULT now()
       )
     `;
     await sql`

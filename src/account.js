@@ -1,4 +1,4 @@
-import { profileFields } from './profile-fields.js';
+import { bindProfileEditor, bindProfilePhoto, collectProfile, profilePanel } from './profile-ui.js';
 
 const words = {
   en: {
@@ -64,8 +64,6 @@ const words = {
     categories: ['ವಿದ್ಯಾರ್ಥಿ', 'ರೈತ', 'ಮಹಿಳೆ', 'ಹಿರಿಯ ನಾಗರಿಕ', 'ಅಂಗವೈಕಲ್ಯ ಹೊಂದಿರುವವರು', 'ಉದ್ಯಮಿ', 'ನಿರುದ್ಯೋಗಿ', 'ಕಡಿಮೆ ಆದಾಯದ ಕುಟುಂಬ', 'ಸಾಮಾನ್ಯ ನಾಗರಿಕ']
   }
 };
-const categories = ['student', 'farmer', 'woman', 'senior', 'disability', 'entrepreneur', 'unemployed', 'low-income', 'citizen'];
-
 export const accountWords = language => words[language];
 
 async function accountResponse(method = 'GET', body) {
@@ -111,20 +109,10 @@ export function accountScreen(language, route, googleEnabled, account) {
   if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
     const verify = route === '#verify-account';
     return `<main class="profile-page"><article>
-      <h1>${verify ? t.verify : route === '#onboarding' ? t.setup : t.profile}</h1><p id="account-email"></p>
+      ${verify ? `<h1>${t.verify}</h1>` : profilePanel(account, language, route === '#onboarding')}
+      <p id="account-email" class="profile-verification"></p>
       ${verify ? `<p>${t.verifyFirst}</p>` : ''}
       <form id="email-verification-form"><button class="secondary-action" type="submit">${t.sendVerification}</button></form>
-      ${verify ? '' : `<form id="profile-form">
-        <div class="account-field"><label for="name">${t.name}</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>
-        <fieldset><legend>${t.preferences}</legend><div class="category-grid">${categories.map((key, index) =>
-          `<label><input type="checkbox" name="categories" value="${key}"> ${t.categories[index]}</label>`).join('')}</div></fieldset>
-        <div class="questions">
-          <div><label for="state">${t.state}</label><input id="state" name="state" maxlength="80"></div>
-          <div><label for="district">${t.district}</label><input id="district" name="district" maxlength="80"></div>
-        </div>
-        <div class="questions" id="dynamic-profile"></div>
-        <button class="action" type="submit">${t.save}</button>
-      </form>`}
       <p id="account-status" role="status"></p>
       ${route === '#profile' && account.email_verified_at ? `<div class="source-links"><a class="action" href="/api/account?view=report&amp;lang=${language}">${t.exportReport}</a><a href="/api/account?view=export" download>${t.exportData}</a></div>` : ''}
       ${route === '#profile' && account.email_verified_at && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
@@ -221,34 +209,19 @@ export function bindAccountScreen(language, route, account, update) {
     };
     const form = document.querySelector('#profile-form');
     if (form) {
-      for (const key of ['name', 'state', 'district']) form.elements.namedItem(key).value = account[key];
-      for (const option of form.querySelectorAll('[type=checkbox]')) option.checked = account.categories.includes(option.value);
-      const container = form.querySelector('#dynamic-profile');
-      const draft = { ...account.details };
-      function showCategoryFields() {
-        for (const field of container.querySelectorAll('input')) draft[field.name] = field.value;
-        container.replaceChildren();
-        for (const field of profileFields(new FormData(form).getAll('categories'), language)) {
-          const label = document.createElement('label');
-          const input = document.createElement('input');
-          label.textContent = field.label;
-          input.name = field.key;
-          input.maxLength = field.max;
-          input.value = draft[field.key] ?? '';
-          label.append(input);
-          container.append(label);
-        }
-      }
-      for (const option of form.querySelectorAll('[type=checkbox]')) option.onchange = showCategoryFields;
-      showCategoryFields();
+      bindProfilePhoto(language, async () => update(await accountRequest(), '#profile'));
+      bindProfileEditor(form, account, language);
+      const view = document.querySelector('#profile-view');
+      const edit = document.querySelector('#edit-profile');
+      const cancel = document.querySelector('#cancel-profile');
+      if (edit) edit.onclick = () => { view.hidden = true; form.hidden = false; form.querySelector('input,select')?.focus(); };
+      if (cancel) cancel.onclick = () => { form.hidden = true; view.hidden = false; };
       bind(form, async data => {
-        const categories = data.getAll('categories');
-        if (!categories.length) {
+        const profile = collectProfile(form, account.details);
+        if (!profile.categories.length) {
           status.textContent = t.chooseCategory;
           return;
         }
-        const details = Object.fromEntries([...container.querySelectorAll('input')].map(field => [field.name, field.value]));
-        const profile = { name: data.get('name'), state: data.get('state'), district: data.get('district'), categories, details };
         update(await accountRequest('PUT', profile), route === '#onboarding' ? '#home' : undefined);
         status.textContent = t.saved;
       });

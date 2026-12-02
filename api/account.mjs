@@ -12,6 +12,7 @@ import { profileDetails } from '../src/profile-fields.js';
 import { isApplicationStatus } from '../src/application-status.js';
 import { beginGoogle, finishGoogle, googleConfigured } from '../integrations/google-auth.mjs';
 import { changeConversation, listConversations, loadConversation, saveGuideTurn, validConversationId } from '../db/conversations.mjs';
+import { privateStorage, storageConfigured } from '../integrations/private-storage.mjs';
 
 const derive = promisify(scrypt);
 const app = express();
@@ -20,10 +21,24 @@ const cookieName = isProduction ? '__Host-cme_session' : 'cme_session';
 const oauthCookie = isProduction ? '__Host-cme_oauth' : 'cme_oauth';
 const cookie = { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' };
 const duration = 7 * 86400_000;
-const categories = new Set(['student', 'farmer', 'woman', 'senior', 'disability', 'entrepreneur', 'unemployed', 'low-income', 'citizen']);
+const categories = new Set(['student', 'farmer', 'agricultural-worker', 'labourer', 'construction-worker',
+  'salaried', 'self-employed', 'entrepreneur', 'homemaker', 'unemployed', 'retired', 'senior',
+  'disability', 'low-income', 'citizen', 'woman', 'other']);
 const dummyHash = '0'.repeat(32) + ':' + '0'.repeat(128);
 const hashToken = token => createHash('sha256').update(token).digest('hex');
 const isAdmin = account => Boolean(account?.email_verified_at && process.env.ADMIN_ACCOUNT_ID === account.id);
+
+async function removeProfilePhoto(sql, accountId) {
+  const [photo] = await sql`SELECT object_key FROM public.profile_photos WHERE account_id = ${accountId}`;
+  if (!photo) return;
+  if (!storageConfigured()) throw new Error('Private storage is unavailable');
+  await (await privateStorage()).remove(photo.object_key);
+}
+
+async function hasPrivateDocuments(sql, accountId) {
+  const [result] = await sql`SELECT EXISTS (SELECT 1 FROM public.vault_documents WHERE account_id = ${accountId}) AS present`;
+  return result?.present === true;
+}
 
 function validDate(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= '2000-01-01' &&
@@ -50,7 +65,8 @@ export async function readAccount(req) {
   const sql = connectDatabase();
   const [account] = await sql`
     SELECT a.id, a.email, a.name, a.categories, a.state, a.district, a.email_verified_at, a.details,
-           a.google_subject IS NOT NULL AS google_linked
+           a.google_subject IS NOT NULL AS google_linked,
+           EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = a.id) AS has_profile_photo
     FROM public.app_sessions s JOIN public.app_accounts a ON a.id = s.account_id
     WHERE s.token_hash = ${token} AND s.expires_at > now()
   `;
@@ -79,7 +95,7 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(express.json({ limit: '4kb' }));
+app.use(express.json({ limit: '12kb' }));
 
 const limit = rateLimit({ windowMs: 15 * 60_000, limit: 25, standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'try_later' } });
@@ -114,6 +130,8 @@ app.get(['/api/account', '/'], (req, res, next) => {
         return res.redirect(303, '/#google-unavailable');
       }
       if (identity.intent === 'delete') {
+        if (await hasPrivateDocuments(sql, current.id)) return res.redirect(303, '/#google-unavailable');
+        await removeProfilePhoto(sql, current.id);
         const [deleted] = await sql`
           DELETE FROM public.app_accounts WHERE id = ${current.id} AND google_subject = ${identity.subject} RETURNING id
         `;
@@ -392,7 +410,8 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   if (action === 'delete' && !current) return res.status(401).json({ error: 'sign_in_required' });
   const [account] = await sql`
     SELECT id, email, name, categories, state, district, email_verified_at, details, password_hash,
-           google_subject IS NOT NULL AS google_linked FROM public.app_accounts
+           google_subject IS NOT NULL AS google_linked,
+           EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
     WHERE CASE WHEN ${action} = 'delete' THEN id = ${current?.id ?? null}::uuid ELSE email = ${email} END
   `;
   const [salt, stored] = (account?.password_hash ?? dummyHash).split(':');
@@ -400,6 +419,8 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
   const matches = timingSafeEqual(Buffer.from(digest, 'hex'), Buffer.from(stored, 'hex'));
   if (!account || !matches) return res.status(401).json({ error: 'invalid_credentials' });
   if (action === 'delete') {
+    if (await hasPrivateDocuments(sql, account.id)) return res.status(409).json({ error: 'documents_remaining' });
+    await removeProfilePhoto(sql, account.id);
     try {
       await sql`DELETE FROM public.app_accounts WHERE id = ${account.id}`;
     } catch (error) {
@@ -459,9 +480,11 @@ app.put(['/api/account', '/'], async (req, res) => {
   if (!normalized) return res.status(400).json({ error: 'invalid_request' });
   const [account] = await connectDatabase()`
     UPDATE public.app_accounts SET name = ${name.trim()}, state = ${state.trim()}, district = ${district.trim()},
-      categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb
+      categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb,
+      profile_updated_at = now()
     WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at, details,
-      google_subject IS NOT NULL AS google_linked
+      google_subject IS NOT NULL AS google_linked,
+      EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
   `;
   res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
 });

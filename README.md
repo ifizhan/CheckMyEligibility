@@ -7,6 +7,7 @@ Check My Eligibility has a responsive Ionic dashboard, a scholarship eligibility
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the 42-feature release checklist.
 
 - Implemented the light dashboard, bilingual login and registration, Neon-backed sessions and profiles, a searchable opportunity catalog and saved library with application tracking. The PM-USP CSSS fresh application pre-check and URL and message scam screening are also available.
+- My Profile now has separate view/edit states, category-aware completion, a private JPG/PNG profile photo, multi-category student/farmer/worker/enterprise sections, structured education and eligibility fields, all Indian states/Union Territories, and dependent Karnataka districts. Saved language, theme, text size and reduced-motion preferences affect the interface. Existing profile JSON remains backward compatible.
 - The pre-check uses published Ministry of Education guidelines and the 2025–26 FAQ. It runs in the browser and keeps answers in memory. Consult the official portal for current application rules and deadlines.
 - The live catalogue contains 25 reviewed records: 22 scholarships and 3 schemes. It includes the current 2026-27 NSP batch, PM-USP CSSS, Yuva Nidhi, DAAD EPOS and other reviewed opportunities. A further 107 explicitly named programmes from the development specification are stored as unpublished discovery candidates pending individual official-source and current-cycle verification. PM-USP CSSS, Yuva Nidhi, DAAD EPOS and Erasmus Mundus have bilingual pre-checks.
 - Sign-in and email verification precede the dashboard. New accounts confirm the terms and privacy notice, then choose a profile category. Verify a Resend sending domain before inviting users outside the test inbox.
@@ -92,6 +93,8 @@ npm run db:init
 ```
 
 The initialization command creates the opportunity, account, session and saved opportunity tables. It adds the starter catalog entries if they are missing. The `GET /api/opportunities` endpoint returns published records with verification dates and official source links. The `/api/account` endpoint handles account and library operations. Only publish records after checking their sources.
+
+`npm run db:init` also creates and updates the profile location master table. Its current verified import contains 36 states/Union Territories and 31 Karnataka districts from the [Local Government Directory catalogue](https://data.gov.in/catalog/local-government-directory-lgd). Other-state districts, subdistricts and the [AISHE institution directory](https://dashboard.aishe.gov.in/) remain controlled manual-entry fallbacks until their official datasets are imported. Run `node --env-file=.env scripts/check-profile-live.mjs` while the local server is running to test isolated profile persistence and the private profile-photo upload, download and deletion lifecycle; the synthetic account is deleted in `finally`.
 
 Run `node scripts/import-catalogue.mjs` to validate and regenerate reviewed CSV datasets, and add `--import` with the local `.env` loaded to upsert records whose verification date is current or newer. Run `node scripts/import-discovery-candidates.mjs` to validate the specification-derived discovery queue. Its `--import` mode stores candidates as unpublished records; it never exposes them to students or assigns a false verification date.
 

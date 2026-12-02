@@ -53,6 +53,21 @@ let eligibilityAnswers = {};
 let hasEligibilityResult = false;
 let account = null;
 
+function applyAccountPreferences(next) {
+  const details = next?.details ?? {};
+  if (['en', 'kn'].includes(details.preferredLanguage)) {
+    language = details.preferredLanguage;
+    localStorage.setItem('language', language);
+  }
+  if (['light', 'dark', 'system'].includes(details.preferredTheme)) {
+    dark = details.preferredTheme === 'dark' ||
+      (details.preferredTheme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    localStorage.setItem('theme', dark ? 'dark' : 'light');
+  }
+  document.documentElement.dataset.textSize = ['large', 'extra-large'].includes(details.textSize) ? details.textSize : 'normal';
+  document.documentElement.dataset.reducedMotion = details.reducedMotion === 'yes' ? 'true' : 'false';
+}
+
 function updateAccount(next, route) {
   if (!next) {
     draft = '';
@@ -61,6 +76,7 @@ function updateAccount(next, route) {
     hasEligibilityResult = false;
   }
   account = next;
+  applyAccountPreferences(account);
   if (route) route = resolveScreen(route, account);
   if (route && location.hash !== route) location.hash = route;
   else if (route) render();
@@ -270,7 +286,7 @@ window.addEventListener('hashchange', () => {
 
 app.innerHTML = '<main class="profile-page"><h1>Check My Eligibility</h1><p role="status">Checking your session…</p></main>';
 Promise.all([
-  accountRequest().then(saved => { account = saved; }).catch(() => {}),
+  accountRequest().then(saved => { account = saved; applyAccountPreferences(account); }).catch(() => {}),
   fetch('/api/account?view=google-config', { signal: AbortSignal.timeout(3000) }).then(response => response.json())
     .then(data => { googleEnabled = data.enabled === true; }).catch(() => {}),
   fetch('/api/scam', { signal: AbortSignal.timeout(3000) }).then(response => response.json())

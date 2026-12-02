@@ -5,12 +5,14 @@ import scam from './api/scam.mjs';
 import opportunities from './api/opportunities.mjs';
 import account from './api/account.mjs';
 import documents from './api/documents.mjs';
+import profilePhoto from './api/profile-photo.mjs';
 
 const app = express();
 app.use('/api/scam', scam);
 app.use('/api/opportunities', opportunities);
 app.use('/api/account', account);
 app.use('/api/documents', documents);
+app.use('/api/profile-photo', profilePhoto);
 const server = createHttpServer(app);
 const vite = await createServer({ server: { middlewareMode: true, hmr: { server } } });
 app.use(vite.middlewares);
