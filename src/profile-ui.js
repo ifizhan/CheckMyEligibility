@@ -38,7 +38,7 @@ const escape = value => String(value ?? '').replace(/[&<>"]/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
 })[character]);
 
-const value = (account, key) => account.details?.[key] ?? ({ state: account.state, district: account.district }[key] ?? '');
+const value = (account, key) => account.details?.[key] ?? ({ name: account.name, state: account.state, district: account.district }[key] ?? '');
 const option = (item, current) => `<option value="${escape(item)}"${item === current ? ' selected' : ''}>${escape(item)}</option>`;
 
 function input(account, key, label, attributes = '') {

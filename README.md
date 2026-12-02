@@ -47,10 +47,13 @@ Use Node.js 24 and npm.
 npm ci
 npm run dev
 npm test
+npm run test:e2e
 npm run build
 ```
 
 Open http://127.0.0.1:5173/#login. The Vite build writes the website to `dist`. Express serves the API alongside the frontend in development.
+
+Playwright uses the installed stable Google Chrome channel and runs the account/profile journey in desktop Chrome and Pixel 7 mobile emulation. It creates isolated synthetic accounts, tests required-field and DOB validation, dynamic occupation sections, visible voice access, profile completion guidance and photo cropping, then removes each account from Neon.
 
 Run `node --env-file=.env scripts/check-profile-validation-live.mjs` with the local server running to verify draft saving plus backend rejection of today's DOB, missing fields and age-inconsistent occupations. Run `node --env-file=.env scripts/check-personalized-eligibility-live.mjs` to create isolated student and farmer profiles and verify different database-backed results. Run `node --env-file=.env scripts/check-optional-verification-live.mjs` to test registration, profile setup, eligibility, library access, sign-out and second sign-in. All scripts clean up their synthetic accounts. The current automated suite contains 40 passing tests.
 

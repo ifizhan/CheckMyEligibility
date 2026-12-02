@@ -64,5 +64,6 @@ test('profile panel has separate viewing and editing states with dynamic section
   assert.match(html, /Adjust and crop photo/);
   assert.match(html, /id="profile-photo-canvas"/);
   assert.match(html, /We use these answers to match you with scholarships and government schemes/);
+  assert.match(html, /name="name" value="Test User"/);
   assert.doesNotMatch(html, /name="occupationStatus"/);
 });

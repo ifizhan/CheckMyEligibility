@@ -10,7 +10,9 @@
     "build": "vite build",
     "android:sync": "npm run build && cap sync android",
     "android:debug": "npm run android:sync && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1",
-    "test": "node --test"
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "node --env-file-if-exists=.env ./node_modules/@playwright/test/cli.js test",
+    "playwright:install": "playwright install chromium"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",
@@ -33,6 +35,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "@playwright/test": "^1.65.2",
     "csv-parse": "^7.0.3"
   }
 }
