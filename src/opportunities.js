@@ -81,13 +81,14 @@ async function request(url, body) {
   return response.json();
 }
 
-export function bindCatalog(language, account, library = false) {
+export function bindCatalog(language, account, library = false, initialKind = '') {
   const t = copy[language];
   const output = document.querySelector('#catalog-results');
   const status = document.querySelector('#catalog-status');
   const search = document.querySelector('#catalog-search');
   const kind = document.querySelector('#catalog-kind');
   const sort = document.querySelector('#catalog-sort');
+  if (['scholarship', 'scheme', 'international'].includes(initialKind)) kind.value = initialKind;
   const summary = document.querySelector('#dashboard-summary');
   const metrics = document.querySelector('#dashboard-metrics');
   let entries = [];

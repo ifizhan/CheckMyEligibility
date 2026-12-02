@@ -152,3 +152,42 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .comparison-scroll table { width: 100%; border-collapse: collapse; }
 .comparison-scroll th, .comparison-scroll td { padding: 10px; vertical-align: top; text-align: start; }
 .comparison-scroll th .secondary-action { display: block; margin-top: 8px; }
+
+/* Keep one clear task on screen while retaining advanced features on their routes. */
+main[data-screen=home] > section:not(.hero):not(#dashboard-summary) { display: none; }
+main[data-screen]:not([data-screen=home]) > section { display: none; }
+main[data-screen=find-benefits] > #benefit-finder,
+main[data-screen=eligibility] > #benefit-finder,
+main[data-screen=explore] > #catalog,
+main[data-screen=explore-scholarships] > #catalog,
+main[data-screen=explore-schemes] > #catalog,
+main[data-screen=scam] > #scam,
+main[data-screen=guide] > #guide,
+main[data-screen=yuva-eligibility] > #yuva-eligibility,
+main[data-screen=daad-eligibility] > #daad-eligibility,
+main[data-screen=erasmus-eligibility] > #erasmus-eligibility { display: block; margin-top: 0; }
+
+.assistance-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 94%, transparent); }
+.assistance-bar button { min-height: 40px; }
+.assistance-bar span { color: var(--muted); font-size: .9rem; max-width: 48ch; }
+.benefit-finder > p { color: var(--muted); max-width: 70ch; line-height: 1.6; }
+.benefit-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+.benefit-option { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 118px; padding: 18px; text-align: start; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+.benefit-option strong { font-size: 1.06rem; }
+.benefit-option span { color: var(--muted); line-height: 1.4; }
+.benefit-option:hover, .benefit-option[aria-pressed=true] { border-color: var(--accent); background: var(--highlight); }
+.benefit-result-group { margin-top: 30px; }
+.benefit-result-group > h2 { margin-bottom: 14px; }
+.benefit-result-group h4 { margin: 18px 0 8px; }
+.benefit-result-group ul { padding-inline-start: 22px; }
+.apply-help { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.benefit-disclaimer { margin-top: 28px; }
+.guided-target { outline: 4px solid #e6a700 !important; outline-offset: 5px; }
+@media (max-width: 760px) {
+  .assistance-bar { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; }
+  .assistance-bar button { flex: 0 0 auto; }
+  .assistance-bar span { display: none; }
+  .benefit-options { grid-template-columns: 1fr; }
+  .home-primary-actions { align-items: stretch; flex-direction: column; }
+  .home-primary-actions a { justify-content: center; min-height: 48px; }
+}

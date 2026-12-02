@@ -7,7 +7,7 @@ const copy = {
     edit: 'Edit profile', cancel: 'Cancel', save: 'Save changes', personal: 'Personal information',
     categories: 'Occupation and beneficiary categories', location: 'Location and domicile',
     education: 'Education information', eligibility: 'Eligibility information', farmer: 'Agricultural information',
-    labour: 'Worker information', business: 'Self-employment and enterprise', preferences: 'Preferences and accessibility',
+    labour: 'Worker information', business: 'Self-employment and enterprise', preferences: 'Make the app easier to use',
     completion: 'Profile completion', verified: 'Verified email', unverifiedInstitution: 'Institution entered manually — recognition not verified',
     optional: 'Optional. Add this only when it helps an eligibility check.', source: 'Master-data source',
     photoPending: 'Profile photo storage is not enabled yet. Your initials are shown instead.'
@@ -16,7 +16,7 @@ const copy = {
     edit: 'ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ', cancel: 'ರದ್ದುಮಾಡಿ', save: 'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ', personal: 'ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ',
     categories: 'ಉದ್ಯೋಗ ಮತ್ತು ಫಲಾನುಭವಿ ವರ್ಗಗಳು', location: 'ಸ್ಥಳ ಮತ್ತು ವಾಸಸ್ಥಳ', education: 'ಶಿಕ್ಷಣ ಮಾಹಿತಿ',
     eligibility: 'ಅರ್ಹತಾ ಮಾಹಿತಿ', farmer: 'ಕೃಷಿ ಮಾಹಿತಿ', labour: 'ಕಾರ್ಮಿಕ ಮಾಹಿತಿ',
-    business: 'ಸ್ವಯಂ ಉದ್ಯೋಗ ಮತ್ತು ಉದ್ಯಮ', preferences: 'ಆದ್ಯತೆಗಳು ಮತ್ತು ಪ್ರವೇಶಸೌಲಭ್ಯ',
+    business: 'ಸ್ವಯಂ ಉದ್ಯೋಗ ಮತ್ತು ಉದ್ಯಮ', preferences: 'ಆ್ಯಪ್ ಬಳಸಲು ಸುಲಭಗೊಳಿಸಿ',
     completion: 'ಪ್ರೊಫೈಲ್ ಪೂರ್ಣತೆ', verified: 'ಪರಿಶೀಲಿಸಿದ ಇಮೇಲ್',
     unverifiedInstitution: 'ಸಂಸ್ಥೆಯನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಲಾಗಿದೆ — ಮಾನ್ಯತೆ ಪರಿಶೀಲಿಸಿಲ್ಲ',
     optional: 'ಐಚ್ಛಿಕ. ಅರ್ಹತಾ ಪರಿಶೀಲನೆಗೆ ಸಹಾಯವಾದಾಗ ಮಾತ್ರ ಸೇರಿಸಿ.', source: 'ಮಾಸ್ಟರ್ ಡೇಟಾ ಮೂಲ',
@@ -126,11 +126,11 @@ export function profilePanel(account, language, onboarding = false) {
   const business = input(account, 'businessType', 'Business or self-employment type', 'maxlength="100"') +
     select(account, 'businessStage', 'Business stage', ['Planning', 'New business', 'Operating business', 'Expanding business', 'Other']);
 
-  const preferences = select(account, 'preferredTheme', 'Appearance', ['system', 'light', 'dark']) +
-    yesNo(account, 'emailReminders', 'Email reminders') + yesNo(account, 'pushNotifications', 'Push notifications') +
-    yesNo(account, 'localReminders', 'Android local reminders') + yesNo(account, 'voiceAssistance', 'Voice Assistance Mode') +
-    yesNo(account, 'spokenInstructions', 'Spoken instructions') + select(account, 'textSize', 'Text size', ['normal', 'large', 'extra-large']) +
-    select(account, 'speechRate', 'Audio playback speed', ['0.75', '1', '1.25', '1.5']) + yesNo(account, 'reducedMotion', 'Reduce motion');
+  const preferences = select(account, 'preferredTheme', language === 'kn' ? 'ಬೆಳಕು ಅಥವಾ ಕತ್ತಲೆ ರೂಪ' : 'Choose light or dark appearance', ['system', 'light', 'dark']) +
+    yesNo(account, 'emailReminders', language === 'kn' ? 'ಇಮೇಲ್ ಜ್ಞಾಪನೆಗಳು' : 'Send deadline reminders by email') + yesNo(account, 'pushNotifications', language === 'kn' ? 'ಪುಷ್ ಜ್ಞಾಪನೆಗಳು' : 'Show phone or browser reminders') +
+    yesNo(account, 'localReminders', language === 'kn' ? 'ಆಂಡ್ರಾಯ್ಡ್ ಜ್ಞಾಪನೆಗಳು' : 'Show Android reminders') + yesNo(account, 'voiceAssistance', language === 'kn' ? 'ಮಾತನಾಡಿ ಉತ್ತರಿಸಲು ಅವಕಾಶ' : 'Let me answer by speaking') +
+    yesNo(account, 'spokenInstructions', language === 'kn' ? 'ಸೂಚನೆಗಳನ್ನು ಓದಿ ಹೇಳಿ' : 'Read instructions aloud') + select(account, 'textSize', language === 'kn' ? 'ಪಠ್ಯ ದೊಡ್ಡದಾಗಿಸಿ' : 'Make text bigger', ['normal', 'large', 'extra-large']) +
+    select(account, 'speechRate', language === 'kn' ? 'ಮಾತಿನ ವೇಗ' : 'Speaking speed', ['0.75', '1', '1.25', '1.5']) + yesNo(account, 'reducedMotion', language === 'kn' ? 'ಚಲನೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ' : 'Reduce moving effects');
 
   const suggestions = profileSuggestions(account);
   const view = `<section id="profile-view"${onboarding ? ' hidden' : ''}>
