@@ -90,11 +90,12 @@ async function request(url, body) {
   return response.json();
 }
 
-export function bindCatalog(language, account, library = false, initialKind = '', activityView = 'saved') {
+export function bindCatalog(language, account, library = false, initialKind = '', activityView = 'saved', initialQuery = '') {
   const t = copy[language];
   const output = document.querySelector('#catalog-results');
   const status = document.querySelector('#catalog-status');
   const search = document.querySelector('#catalog-search');
+  search.value = initialQuery;
   const kind = document.querySelector('#catalog-kind');
   const sort = document.querySelector('#catalog-sort');
   if (['scholarship', 'scheme', 'international'].includes(initialKind)) kind.value = initialKind;

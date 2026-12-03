@@ -246,6 +246,35 @@ async function updateLibrary(req, res) {
     return res.status(400).json({ error: 'invalid_request' });
   }
   const sql = connectDatabase();
+  if (action === 'start-tracking') {
+    const checklist = req.body.checklist;
+    if (!checklist || typeof checklist !== 'object' || Array.isArray(checklist) ||
+        Object.entries(checklist).some(([key, value]) =>
+          typeof value !== 'boolean' || !Object.hasOwn(documents, slug) || !documents[slug].some(([id]) => id === key))) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+    const [entry] = await sql`
+      WITH tracked AS (
+        INSERT INTO public.saved_opportunities AS saved (account_id, slug, status, documents)
+        SELECT ${account.id}, slug, 'preparing', ${JSON.stringify(checklist)}::jsonb
+        FROM public.opportunities WHERE slug = ${slug} AND published AND last_verified_on <= CURRENT_DATE
+        ON CONFLICT (account_id, slug) DO UPDATE
+        SET status = CASE WHEN saved.status = 'saved' THEN 'preparing' ELSE saved.status END,
+            documents = saved.documents || EXCLUDED.documents
+        RETURNING account_id, slug, status
+      ), history AS (
+        INSERT INTO public.application_status_history (account_id, slug, status)
+        SELECT account_id, slug, status FROM tracked
+        WHERE status = 'preparing' AND NOT EXISTS (
+          SELECT 1 FROM public.application_status_history h
+          WHERE h.account_id = tracked.account_id AND h.slug = tracked.slug AND h.status = 'preparing'
+        )
+      )
+      SELECT status FROM tracked
+    `;
+    if (!entry) return res.status(404).json({ error: 'not_found' });
+    return res.json({ updated: true, status: entry.status });
+  }
   if (action === 'application-notes') {
     if (typeof notes !== 'string' || notes.length > 750 || (submitted !== null && !validDate(submitted))) {
       return res.status(400).json({ error: 'invalid_request' });
@@ -444,7 +473,7 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
 });
 
 app.put(['/api/account', '/'], async (req, res) => {
-  if (['save', 'remove', 'track', 'document', 'reminder', 'application-notes'].includes(req.body?.action)) return updateLibrary(req, res);
+  if (['save', 'remove', 'track', 'start-tracking', 'document', 'reminder', 'application-notes'].includes(req.body?.action)) return updateLibrary(req, res);
   const current = await readAccount(req);
   if (!current) return res.status(401).json({ error: 'sign_in_required' });
   if (!accountHasAccess(current)) return res.status(403).json({ error: 'verification_required' });

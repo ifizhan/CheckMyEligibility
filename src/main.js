@@ -1,3 +1,4 @@
+import { speak, stopSpeech } from './speech.js';
 import { defineCustomElements } from '@ionic/core/loader';
 import '@ionic/core/css/core.css';
 import './style.css';
@@ -8,13 +9,13 @@ import { bindYuva, yuvaSection } from './yuva-nidhi.js';
 import { bindGuide, guideSection } from './guide.js';
 import { adminSection, bindAdmin } from './admin.js';
 import { resolveScreen } from './navigation.js';
-import { bindVault, vaultScreen, vaultTitle } from './vault.js';
-import { profileCompletion } from './profile-fields.js';
+import { bindVault, vaultScreen } from './vault.js';
+import { profileCompletion, validateProfilePayload } from './profile-fields.js';
 import { bindPostgraduateChecks, daadSection, erasmusSection } from './daad-eligibility.js';
 import { bindLocalNotificationNavigation } from './local-notifications.js';
 import { benefitsSection, bindBenefits } from './benefits-ui.js';
 import { assistanceBar, bindAssistance } from './assistance.js';
-import { activityHub, exploreHub } from './information-architecture.js';
+import { activityHub, exploreHub, homeDashboard } from './information-architecture.js';
 import { bindProactiveGuidance, proactiveGuidance } from './proactive-guidance.js';
 
 defineCustomElements(window);
@@ -94,43 +95,48 @@ function updateAccount(next, route) {
   else if (route) render();
 }
 
+let renderedRoute;
+
 function render() {
+  stopSpeech();
   const t = copy[language];
   const e = eligibilityCopy[language];
   const a = accountWords(language);
   const route = resolveScreen(location.hash, account);
+  const routeChanged = renderedRoute !== route;
+  renderedRoute = route;
   const library = route.startsWith('#library') && Boolean(account);
   const activityView = library ? route.split('/')[1] || 'saved' : '';
   const admin = route === '#admin' && account?.admin;
   const vault = route === '#docs';
   const accountRoute = route.startsWith('#google-') || ['#profile', '#profile-complete', '#onboarding', '#verify-account', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email', '#privacy', '#terms'].includes(route.split('/')[0]);
-  const screen = route.slice(1) || 'home';
   const activePage = route.split('/')[0];
-  const navLink = (href, label) => `<a href="${href}"${activePage === href ? ' aria-current="page"' : ''}>${label}</a>`;
+  const screen = activePage.slice(1) || 'home';
+  const searchQuery = screen === 'explore-search' ? new URLSearchParams(route.split('/')[1]).get('q') ?? '' : '';
+  const navLink = (href, label) => `<a href="${href}"${activePage === href || (href === '#explore' && activePage.startsWith('#explore-')) ? ' aria-current="page"' : ''}>${label}</a>`;
   const hasAccountAccess = Boolean(account && (account.email_verified_at || account.requires_email_verification === false));
   const showNavigation = Boolean(hasAccountAccess && account.categories.length);
+  const needsProfile = screen === 'home' && Boolean(account && validateProfilePayload(account).length);
   const backTarget = library || vault ? '#activity' : screen.startsWith('explore-') ? '#explore' : '#home';
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   app.innerHTML = `
-    <header><div class="header-inner">
+    <button class="skip-link" type="button" id="skip-to-content">${language === 'kn' ? 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ' : 'Skip to main content'}</button>
+    <header><div class="header-inner${showNavigation ? ' header-with-search' : ''}">
       <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✓</span> Check My Eligibility</a>
-      ${showNavigation ? `<nav aria-label="Primary">${navLink('#home', t.home)}${navLink('#explore', t.explore)}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity')}${navLink('#profile', a.profile)}</nav>` : ''}
-      <div class="preferences"><button id="language" aria-label="Switch language">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
-      <button id="theme" aria-label="Toggle dark mode" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
+      ${showNavigation ? `<form id="global-search" class="global-search" role="search">
+        <input name="q" type="search" required maxlength="120" aria-label="${language === 'kn' ? 'ಅವಕಾಶಗಳನ್ನು ಹುಡುಕಿ' : 'Search opportunities'}" placeholder="${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಯೋಜನೆ ಹುಡುಕಿ' : 'Search scholarships and schemes'}">
+        <button class="action" type="submit">${language === 'kn' ? 'ಹುಡುಕಿ' : 'Search'}</button>
+      </form>` : ''}
+      <div class="preferences"><button id="language" lang="${language === 'en' ? 'kn' : 'en'}">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
+      <button id="theme" aria-label="${language === 'kn' ? 'ಕತ್ತಲೆ ರೂಪ ಬದಲಿಸಿ' : 'Toggle dark mode'}" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
+      ${showNavigation ? `<div class="header-navigation"><nav aria-label="${language === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary'}">${navLink('#home', t.home)}${navLink('#explore', t.explore)}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity')}${navLink('#profile', a.profile)}</nav>${assistanceBar(language)}</div>` : ''}
     </div></header>
-    ${hasAccountAccess ? assistanceBar(language) : ''}
-    ${hasAccountAccess ? proactiveGuidance(language, route, account) : ''}
+    ${hasAccountAccess && !showNavigation ? assistanceBar(language) : ''}
+    ${hasAccountAccess && screen !== 'home' ? proactiveGuidance(language, route, account) : ''}
     ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
     ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy"><p id="greeting"></p><h1 id="hero-title">${language === 'kn' ? 'ನಿಮಗೆ ಸಿಗುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find scholarships and government benefits made for you'}</h1><p>${language === 'kn' ? 'ನೀವು ಅರ್ಹರಾಗಬಹುದಾದ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ.' : 'Find scholarships and government schemes you may qualify for.'}</p>
-          <div class="hero-actions home-primary-actions"><a class="action primary-benefit-action" href="#find-benefits">${language === 'kn' ? 'ನನಗೆ ಸಿಗುವ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find Benefits for Me'}</a><a href="#explore-scholarships">${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು' : 'Explore Scholarships'} →</a><a href="#explore-schemes">${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Government Benefits'} →</a></div>
-        </div>
-        <aside class="checker"><h2>${language === 'kn' ? 'ತ್ವರಿತ ಆಯ್ಕೆಗಳು' : 'Quick actions'}</h2>
-          <p><a href="#activity">${language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity'} →</a></p><p><a href="#scam">${language === 'kn' ? 'ಲಿಂಕ್ ಪರಿಶೀಲಿಸಿ' : 'Check a Link'} →</a></p><p><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ ಪಡೆಯಿರಿ' : 'Get Help'} →</a></p>
-          <p><a href="#profile">${a.profile}</a> · <span id="profile-progress"></span></p><p><a href="#docs">${vaultTitle(language)} →</a></p></aside>
-      </section>
+      ${homeDashboard(language, needsProfile)}
       <section class="discovery" id="dashboard-summary" hidden aria-live="polite">
         <h2>${language === 'kn' ? 'ನಿಮ್ಮ ಅರ್ಜಿ ಪ್ರಗತಿ' : 'Your application progress'}</h2>
         <div class="sources" id="dashboard-metrics"></div>
@@ -165,18 +171,49 @@ function render() {
         <div id="result" aria-live="polite"></div>
       </section>
     </main>`}`;
+  const searchForm = document.querySelector('#global-search');
+  if (searchForm) {
+    searchForm.elements.q.value = searchQuery;
+    searchForm.onsubmit = event => {
+      event.preventDefault();
+      const query = searchForm.elements.q.value.trim();
+      if (query) location.hash = '#explore-search/' + new URLSearchParams({ q: query });
+    };
+  }
+  const main = document.querySelector('main');
+  if (main) {
+    main.tabIndex = -1;
+    document.querySelector('#skip-to-content').onclick = () => main.focus();
+    if (routeChanged) main.focus({ preventScroll: true });
+  }
   document.querySelector('#language').onclick = () => {
     language = language === 'en' ? 'kn' : 'en';
     localStorage.setItem('language', language);
     render();
+    document.querySelector('#language').focus();
   };
+  for (const button of document.querySelectorAll('[data-onboarding-language]')) {
+    button.onclick = () => {
+      const next = button.dataset.onboardingLanguage;
+      if (next === language) return;
+      const spoken = document.querySelector('#enable-spoken-setup').checked;
+      document.querySelector('#language').click();
+      document.querySelector('#enable-spoken-setup').checked = spoken;
+      document.querySelector(`[data-onboarding-language="${next}"]`)?.focus();
+    };
+  }
   document.querySelector('#theme').onclick = () => {
     dark = !dark;
     localStorage.setItem('theme', dark ? 'dark' : 'light');
-    render();
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('#theme').setAttribute('aria-pressed', String(dark));
+    document.querySelector('#theme').textContent = dark ? '☀' : '☾';
   };
   bindAssistance(language);
   bindProactiveGuidance(language, account);
+  if (screen === 'home' && routeChanged && account?.details?.spokenInstructions === 'yes') {
+    speak(document.querySelector('#hero-title').textContent, language);
+  }
   if (admin) {
     bindAdmin(language);
     return;
@@ -195,9 +232,9 @@ function render() {
     bindAccountScreen(language, route, account, updateAccount);
     return;
   }
-  bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : '', activityView);
+  bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : '', activityView, searchQuery);
   if (library) return;
-  bindBenefits(language, screen === 'find-benefits');
+  bindBenefits(language, screen === 'find-benefits', account?.details?.spokenInstructions === 'yes');
   bindYuva(language);
   bindPostgraduateChecks(language);
   bindGuide(language, account);

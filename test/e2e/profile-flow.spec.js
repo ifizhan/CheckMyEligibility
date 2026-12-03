@@ -8,8 +8,19 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
     const email = `playwright-${randomUUID()}@example.invalid`;
     const password = 'PlaywrightTest!2026';
     await page.addInitScript(() => {
-      class TestRecognition { start() { queueMicrotask(() => this.onend?.()); } }
+      class TestRecognition {
+        start() {
+          queueMicrotask(() => {
+            const answer = window.testSpeechAnswers?.shift();
+            if (answer) this.onresult?.({ results: [[{ transcript: answer }]] });
+            this.onend?.();
+          });
+        }
+        abort() { this.onend?.(); }
+      }
       Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: TestRecognition });
+      Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: TestRecognition });
+      speechSynthesis.speak = utterance => queueMicrotask(() => utterance.onend?.());
     });
     try {
       await page.goto('/#register');
@@ -24,7 +35,8 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await expect(page.getByRole('button', { name: /Voice Assistant/ })).toBeVisible();
       await expect(page.locator('#profile-welcome').getByText(/We use these answers to match you with scholarships and government schemes/)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Start My Profile' })).toBeVisible();
-      await page.getByRole('button', { name: 'Start My Profile' }).click();
+      await page.locator('#next-step-action').click();
+      await expect(page.locator('#profile-step-title')).toBeFocused();
 
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
       await page.locator('input[name="dateOfBirth"]').fill(today);
@@ -33,7 +45,11 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await expect(page.locator('#account-status')).toHaveText('Please enter a valid date of birth.');
       await expect(page.locator('input[name="dateOfBirth"]')).toHaveAttribute('aria-invalid', 'true');
 
-      await page.locator('input[name="dateOfBirth"]').fill('2010-05-12');
+      await page.evaluate(() => { window.testSpeechAnswers = ['2010 5 12', 'confirm']; });
+      await page.locator('#voice-profile-answer').click();
+      await expect(page.getByRole('button', { name: 'Confirm answer' })).toBeVisible();
+      await page.locator('#voice-profile-answer').click();
+      await expect(page.locator('input[name="dateOfBirth"]')).toHaveValue('2010-05-12');
       await page.getByRole('button', { name: /Next/ }).click();
       await page.locator('input[name="state"]').fill('Karnataka');
       await page.locator('input[name="district"]').fill('Dakshina Kannada');
@@ -55,11 +71,24 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await expect(page.locator('#profile-ready-action')).toBeVisible();
       await page.locator('#profile-ready-action').click();
       await expect(page).toHaveURL(/#find-benefits$/);
-      await expect(page.locator('#benefit-results').getByRole('heading', { name: /We found verified opportunities/ })).toBeVisible();
+      await expect(page.locator('.benefit-summary')).toBeVisible();
       const applicationHelp = page.locator('#benefit-results').getByRole('button', { name: 'Help me apply' }).first();
       await expect(applicationHelp).toBeVisible();
       await applicationHelp.click();
-      await expect(page.locator('.application-steps')).toContainText('9. Track your application');
+      await expect(page.locator('.application-steps > li:visible')).toHaveCount(1);
+      for (let step = 1; step < 8; step += 1) {
+        await page.locator('.apply-next').click();
+      }
+      await page.locator('.application-steps > li:visible').getByRole('button', { name: 'Set reminder' }).click();
+      await page.getByLabel('Reminder date').fill(today);
+      await page.locator('.benefit-reminder').getByRole('button', { name: 'Set reminder' }).click();
+      await expect(page.locator('#benefit-status')).toHaveText('Reminder saved.');
+      await page.locator('.apply-next').click();
+      await expect(page.getByRole('button', { name: 'Track this application' })).toBeVisible();
+      const opportunity = await page.locator('article:has(.apply-help) h3').textContent();
+      await page.getByRole('button', { name: 'Track this application' }).click();
+      await expect(page).toHaveURL(/#library\/applications$/);
+      await expect(page.locator('#catalog-results').getByText(opportunity, { exact: true })).toBeVisible();
 
       await page.goto('/#profile');
       await page.getByRole('button', { name: 'Edit profile' }).click();
@@ -69,6 +98,49 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await page.locator('#profile-photo-zoom').fill('1.4');
       await page.getByRole('button', { name: 'Use this photo' }).click();
       await expect(page.locator('.profile-avatar-image')).toBeVisible();
+    } finally {
+      await connectDatabase()`DELETE FROM public.app_accounts WHERE email = ${email}`;
+    }
+});
+
+test('Kannada farmer can continue with touch when speech is unavailable', async ({ page }) => {
+    const email = `playwright-${randomUUID()}@example.invalid`;
+    const password = 'PlaywrightTest!2026';
+    await page.addInitScript(() => {
+      for (const key of ['SpeechRecognition', 'webkitSpeechRecognition', 'speechSynthesis']) {
+        Object.defineProperty(window, key, { configurable: true, value: undefined });
+      }
+    });
+    try {
+      await page.goto('/#register');
+      await page.getByLabel('Full name').fill('Farmer Test');
+      await page.getByLabel('Email address').fill(email);
+      await page.getByLabel('Password', { exact: true }).fill(password);
+      await page.getByLabel('Confirm password').fill(password);
+      await page.getByText('I agree to the terms').click();
+      await page.getByRole('button', { name: 'Create an account' }).click();
+      await expect(page).toHaveURL(/#onboarding$/);
+      await page.getByRole('button', { name: 'ಕನ್ನಡ', exact: true }).last().click();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'kn');
+      await page.locator('#next-step-action').click();
+      await expect(page.locator('#voice-profile-answer')).toBeHidden();
+      await page.locator('input[name="dateOfBirth"]').fill('1958-05-12');
+      await page.locator('select[name="preferredLanguage"]').selectOption('kn');
+      await page.locator('#next-profile-step').click();
+      await page.locator('input[name="state"]').fill('Karnataka');
+      await page.locator('input[name="district"]').fill('Dakshina Kannada');
+      await page.locator('#next-profile-step').click();
+      await page.locator('input[name="occupationChoice"][value="farmer"]').check();
+      await expect(page.locator('[data-profile-categories="student"]')).toHaveAttribute('data-relevant', 'false');
+      await page.locator('#next-profile-step').click();
+      await page.locator('#next-profile-step').click();
+      await page.locator('select[name="farmerType"]').selectOption({ label: 'ಸ್ವಂತ ಜಮೀನು ಇರುವ ರೈತ' });
+      await page.locator('#next-profile-step').click();
+      await page.locator('#complete-profile').click();
+      await expect(page.locator('#profile-ready-action')).toBeVisible();
+      await page.locator('#next-step-action').click();
+      await expect(page.locator('#benefit-results')).not.toBeEmpty();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'kn');
     } finally {
       await connectDatabase()`DELETE FROM public.app_accounts WHERE email = ${email}`;
     }

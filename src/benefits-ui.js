@@ -1,3 +1,4 @@
+import { listen, speak } from './speech.js';
 import { documents } from './documents.js';
 import { updateProactiveGuidance } from './proactive-guidance.js';
 
@@ -41,13 +42,13 @@ export function benefitsSection(language) {
       <button class="benefit-option" data-benefit-mode="scheme"><strong>${t.scheme}</strong><span>${language === 'kn' ? 'ಕೃಷಿ, ಉದ್ಯೋಗ, ಆರೋಗ್ಯ ಮತ್ತು ಇತರೆ' : 'Farming, work, health and more'}</span></button>
     </div>
     <div id="benefit-question" class="checker" hidden></div>
-    <p id="benefit-status" role="status"></p><div id="benefit-results" aria-live="polite"></div>
+    <p id="benefit-status" role="status"></p><div id="benefit-results"></div>
   </section>`;
 }
 
 const add = (parent, tag, text) => { const node = document.createElement(tag); node.textContent = text; parent.append(node); return node; };
 
-export function bindBenefits(language, autoRun = false) {
+export function bindBenefits(language, autoRun = false, spoken = false) {
   const t = words[language];
   const status = document.querySelector('#benefit-status');
   const output = document.querySelector('#benefit-results');
@@ -56,28 +57,41 @@ export function bindBenefits(language, autoRun = false) {
   let mode = 'all';
   let answers = {};
   let lastData;
+  let request;
+  let openTrigger;
   async function run() {
+    request?.abort();
+    const controller = new AbortController();
+    request = controller;
     status.textContent = t.working;
+    output.setAttribute('aria-busy', 'true');
     output.replaceChildren();
     questionBox.hidden = true;
     try {
-      const response = await fetch('/api/eligibility', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const response = await fetch('/api/eligibility', { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, answers: Object.fromEntries(Object.entries(answers).filter(([, value]) => value === 'yes' || value === 'no')) }) });
       if (!response.ok) throw new Error();
-      lastData = await response.json();
+      const data = await response.json();
+      if (request !== controller || !output.isConnected) return;
+      lastData = data;
       status.textContent = '';
-      askNext(lastData.questions.find(question => answers[question.key] === undefined));
       paint(lastData.results);
+      askNext(lastData.questions.find(question => answers[question.key] === undefined));
     } catch {
-      status.textContent = t.error;
+      if (!controller.signal.aborted) status.textContent = t.error;
+    } finally {
+      if (request === controller) output.removeAttribute('aria-busy');
     }
   }
   function askNext(question) {
     questionBox.replaceChildren();
-    if (!question) { questionBox.hidden = true; return; }
+    if (!question) { questionBox.hidden = true; guideResults(); return; }
     questionBox.hidden = false;
-    add(questionBox, 'h2', t.answer);
-    add(questionBox, 'p', language === 'kn' ? question.kn : question.en);
+    const heading = add(questionBox, 'h2', t.answer);
+    heading.id = 'benefit-question-title';
+    const questionText = language === 'kn' ? question.kn : question.en;
+    add(questionBox, 'p', questionText);
+    updateProactiveGuidance(language, questionText, t.answer, '#benefit-question-title', { activate: false, announce: spoken });
     const reason = add(questionBox, 'p', t.whyAsk + ' ' + question.reason);
     reason.className = 'privacy';
     const actions = add(questionBox, 'div', '');
@@ -94,19 +108,28 @@ export function bindBenefits(language, autoRun = false) {
     if (Recognition) {
       const voice = add(actions, 'button', language === 'kn' ? '🎙 ಮಾತನಾಡಿ ಉತ್ತರಿಸಿ' : '🎙 Answer by speaking');
       voice.className = 'secondary-action';
-      voice.onclick = () => {
-        const recognition = new Recognition(); recognition.lang = language === 'kn' ? 'kn-IN' : 'en-IN'; voice.disabled = true;
-        recognition.onresult = event => {
-          const heard = event.results[0][0].transcript;
-          const value = /^(yes|ಹೌದು)/iu.test(heard.trim()) ? 'yes' : /^(no|ಇಲ್ಲ)/iu.test(heard.trim()) ? 'no' : '';
-          if (!value) { reason.textContent = (language === 'kn' ? 'ಮತ್ತೆ ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ. ಕೇಳಿದ್ದು: ' : 'Please say Yes or No again. Heard: ') + heard; return; }
-          reason.textContent = (language === 'kn' ? 'ನಾನು ಕೇಳಿದ್ದು: ' : 'I heard: ') + (value === 'yes' ? t.yes : t.no) + '. ' + (language === 'kn' ? 'ದೃಢೀಕರಿಸಲು ಕೆಳಗಿನ ಗುಂಡಿ ಒತ್ತಿ.' : 'Press the matching button to confirm.');
-          actions.querySelector(value === 'yes' ? '.action' : 'button:nth-child(2)')?.focus();
-        };
-        recognition.onerror = () => { reason.textContent = language === 'kn' ? 'ಧ್ವನಿ ಉತ್ತರ ಲಭ್ಯವಿಲ್ಲ. ಗುಂಡಿ ಬಳಸಿ.' : 'Voice answering is unavailable. Use a button instead.'; };
-        recognition.onend = () => { voice.disabled = false; };
-        recognition.start();
-      };
+      voice.id = 'voice-benefit-answer';
+      const feedback = add(questionBox, 'p', '');
+      feedback.setAttribute('role', 'status');
+      let pending;
+      voice.onclick = () => listen(voice, language, heard => {
+        const command = heard.toLowerCase().replace(/[.!?।]+$/u, '');
+        if (pending && /^(confirm|ದೃಢೀಕರಿಸಿ)$/iu.test(command)) {
+          answers[question.key] = pending;
+          run();
+          return;
+        }
+        if (/^(cancel|ರದ್ದುಮಾಡಿ)$/iu.test(command)) {
+          pending = undefined;
+          feedback.textContent = '';
+          return;
+        }
+        pending = /^(yes|ಹೌದು)$/iu.test(command) ? 'yes' : /^(no|ಇಲ್ಲ)$/iu.test(command) ? 'no' : undefined;
+        feedback.textContent = pending
+          ? (language === 'kn' ? 'ಕೇಳಿದ್ದು: ' : 'I heard: ') + t[pending] + '. ' + (language === 'kn' ? 'ದೃಢೀಕರಿಸಿ ಎಂದು ಹೇಳಿ ಅಥವಾ ಉತ್ತರದ ಗುಂಡಿ ಒತ್ತಿ.' : 'Press the microphone again and say confirm, or press the matching answer.')
+          : (language === 'kn' ? 'ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.' : 'Please say Yes or No.');
+        speak(feedback.textContent, language);
+      }, () => { feedback.textContent = language === 'kn' ? 'ಧ್ವನಿ ಉತ್ತರ ಲಭ್ಯವಿಲ್ಲ. ಗುಂಡಿ ಬಳಸಿ.' : 'Voice answering is unavailable. Use a button instead.'; });
     }
   }
   function paint(records) {
@@ -116,7 +139,7 @@ export function bindBenefits(language, autoRun = false) {
     const scholarshipCount = openMatches.filter(record => record.kind === 'scholarship').length;
     const schemeCount = openMatches.filter(record => record.kind === 'scheme').length;
     const summary = add(output, 'section', ''); summary.className = 'benefit-summary';
-    add(summary, 'h2', t.found); add(summary, 'p', `${scholarshipCount} ${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ' : 'scholarship(s)'} · ${schemeCount} ${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆ' : 'government benefit(s)'}`);
+    add(summary, 'h2', openMatches.length ? t.found : t.empty); add(summary, 'p', `${scholarshipCount} ${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ' : 'scholarship(s)'} · ${schemeCount} ${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆ' : 'government benefit(s)'}`);
     const groups = [
       [record => record.availability === 'open' && record.eligibility_status === 'meets', t.meets],
       [record => record.availability === 'open' && ['may-qualify', 'information-needed'].includes(record.eligibility_status), t.may],
@@ -127,6 +150,7 @@ export function bindBenefits(language, autoRun = false) {
     const shown = new Set();
     for (const [matches, heading] of groups) {
       const items = records.filter(record => !shown.has(record.slug) && matches(record));
+      if (heading === t.meets) items.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
       if (!items.length) continue;
       items.forEach(record => shown.add(record.slug));
       const section = add(output, 'section', '');
@@ -137,11 +161,15 @@ export function bindBenefits(language, autoRun = false) {
       for (const record of items) paintCard(grid, record);
     }
     add(output, 'p', t.disclaimer).className = 'privacy benefit-disclaimer';
-    const firstApply = output.querySelector('article .source-links button');
-    if (firstApply) updateProactiveGuidance(language, t.chooseNext, t.apply, '#benefit-results article .source-links button');
+  }
+  function guideResults() {
+    const action = '[data-voice-action="apply"]';
+    if (output.querySelector(action)) updateProactiveGuidance(language, t.chooseNext, t.apply, '#benefit-results ' + action, { announce: spoken });
+    else updateProactiveGuidance(language, t.empty, language === 'kn' ? 'ಇತರ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ' : 'Explore opportunities', 'nav a[href="#explore"]', { announce: spoken });
   }
   function paintCard(parent, record) {
     const card = add(parent, 'article', '');
+    card.id = 'match-' + record.slug;
     add(card, 'p', (record.kind === 'scheme' ? t.schemeType : t.scholarshipType) + ' · ' + t[record.availability]).className = 'catalog-category';
     add(card, 'h3', record.title);
     add(card, 'p', record.provider);
@@ -161,31 +189,100 @@ export function bindBenefits(language, autoRun = false) {
     official.href = record.source_url; official.target = '_blank'; official.rel = 'noopener noreferrer';
     const apply = add(actions, 'button', t.apply);
     apply.className = 'secondary-action';
-    apply.onclick = () => showApply(card, record);
+    apply.dataset.voiceAction = 'apply';
+    apply.setAttribute('aria-expanded', 'false');
+    apply.onclick = () => showApply(card, record, apply);
     const save = add(actions, 'button', t.save);
     save.className = 'secondary-action';
+    save.dataset.voiceAction = 'save';
     save.onclick = async () => {
       save.disabled = true;
-      const response = await fetch('/api/account', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', slug: record.slug }) });
-      save.textContent = response.ok ? t.saved : t.error;
-      if (!response.ok) save.disabled = false;
+      try {
+        await updateLibrary({ action: 'save', slug: record.slug });
+        save.textContent = t.saved;
+        updateProactiveGuidance(language, t.saveStep, t.reminder, '#' + CSS.escape(card.id) + ' [data-voice-action=reminder]', { announce: spoken });
+      } catch {
+        status.textContent = t.error;
+        save.disabled = false;
+      }
     };
-    const reminder = add(actions, 'button', t.reminder + ' →');
+    const reminder = add(actions, 'button', t.reminder);
     reminder.className = 'secondary-action';
-    reminder.onclick = async () => {
-      reminder.disabled = true;
-      const response = await fetch('/api/account', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save', slug: record.slug }) });
-      if (response.ok) location.hash = '#library';
-      else { reminder.textContent = t.error; reminder.disabled = false; }
+    reminder.dataset.voiceAction = 'reminder';
+    reminder.setAttribute('aria-expanded', 'false');
+    reminder.onclick = () => {
+      const form = card.querySelector('.benefit-reminder') || reminderForm(card, record, reminder);
+      form.hidden = false;
+      reminder.setAttribute('aria-expanded', 'true');
+      form.querySelector('input').focus();
     };
-    const listen = add(actions, 'button', t.listen);
-    listen.className = 'secondary-action';
-    listen.onclick = () => speak([record.title, ...record.reasons, record.summary].join('. '), language);
+    if (window.speechSynthesis) {
+      const read = add(actions, 'button', t.listen);
+      read.className = 'secondary-action';
+      read.onclick = () => speak([record.title, ...record.reasons, language === 'kn' ? record.summary_kn || record.summary : record.summary].join('. '), language);
+    }
   }
-  function showApply(card, record) {
-    let panel = card.querySelector('.apply-help');
-    if (panel) { panel.remove(); return; }
-    panel = add(card, 'section', ''); panel.className = 'apply-help';
+  async function updateLibrary(payload) {
+    const response = await fetch('/api/account', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error();
+  }
+  function reminderForm(card, record, trigger) {
+    const form = add(card, 'form', '');
+    form.className = 'benefit-reminder';
+    const label = add(form, 'label', language === 'kn' ? 'ಜ್ಞಾಪನೆಯ ದಿನಾಂಕ' : 'Reminder date');
+    const date = add(label, 'input', '');
+    date.type = 'date';
+    date.required = true;
+    date.min = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const actions = add(form, 'div', '');
+    actions.className = 'source-links';
+    const save = add(actions, 'button', t.reminder);
+    save.type = 'submit';
+    save.className = 'action';
+    const cancel = add(actions, 'button', language === 'kn' ? 'ರದ್ದುಮಾಡಿ' : 'Cancel');
+    cancel.type = 'button';
+    cancel.className = 'secondary-action';
+    const close = () => {
+      form.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    };
+    cancel.onclick = close;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const reminder = date.value;
+      save.disabled = true;
+      try {
+        await updateLibrary({ action: 'save', slug: record.slug });
+        await updateLibrary({ action: 'reminder', slug: record.slug, reminder });
+        if (!form.isConnected) return;
+        close();
+        status.textContent = language === 'kn' ? 'ಜ್ಞಾಪನೆ ಉಳಿಸಲಾಗಿದೆ.' : 'Reminder saved.';
+        if (spoken) speak(status.textContent, language);
+      } catch {
+        status.textContent = t.error;
+      } finally {
+        save.disabled = false;
+      }
+    };
+    return form;
+  }
+  function showApply(card, record, trigger) {
+    const open = output.querySelector('.apply-help');
+    if (open) {
+      open.closest('article').querySelector('[data-voice-action="apply"]').setAttribute('aria-expanded', 'false');
+      open.remove();
+      if (trigger === openTrigger) { guideResults(); trigger.focus(); return; }
+    }
+    openTrigger = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
+    const panel = add(card, 'section', '');
+    panel.className = 'apply-help';
     add(panel, 'h4', t.applyHelp); const steps = add(panel, 'ol', ''); steps.className = 'application-steps';
     const benefit = add(steps, 'li', ''); add(benefit, 'strong', language === 'kn' ? '1. ಪ್ರಯೋಜನವನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ' : '1. Understand the benefit'); add(benefit, 'p', language === 'kn' ? record.summary_kn || record.summary : record.summary);
     const requirements = add(steps, 'li', ''); add(requirements, 'strong', language === 'kn' ? '2. ಅರ್ಹತಾ ನಿಯಮಗಳನ್ನು ಪರಿಶೀಲಿಸಿ' : '2. Check the eligibility requirements'); const requirementList = add(requirements, 'ul', ''); record.reasons.forEach(reason => add(requirementList, 'li', reason));
@@ -194,14 +291,88 @@ export function bindBenefits(language, autoRun = false) {
     if (!list) add(documentStep, 'p', t.documentsUnknown);
     else { const ul = add(documentStep, 'ul', ''); list.forEach(item => add(ul, 'li', item[language === 'kn' ? 2 : 1])); }
     const available = add(steps, 'li', ''); add(available, 'strong', language === 'kn' ? '4. ನಿಮ್ಮ ಬಳಿ ಇರುವ ದಾಖಲೆಗಳನ್ನು ಗುರುತಿಸಿ' : '4. Mark the documents you already have');
+    const checklistChanges = Object.create(null);
     if (!list) add(available, 'p', t.documentsUnknown);
-    else { const checklist = add(available, 'fieldset', ''); add(checklist, 'legend', t.documents); list.forEach(item => { const label = add(checklist, 'label', ''); const check = add(label, 'input', ''); check.type = 'checkbox'; label.append(item[language === 'kn' ? 2 : 1]); }); }
+    else {
+      const checklist = add(available, 'fieldset', '');
+      add(checklist, 'legend', t.documents);
+      const checks = new Map();
+      for (const [key, en, kn] of list) {
+        const label = add(checklist, 'label', '');
+        const check = add(label, 'input', '');
+        check.type = 'checkbox';
+        label.append(language === 'kn' ? kn : en);
+        checks.set(key, check);
+        check.onchange = () => { checklistChanges[key] = check.checked; };
+      }
+      fetch('/api/account?view=library').then(async response => {
+        if (!response.ok) return;
+        const { entries } = await response.json();
+        const saved = entries.find(entry => entry.slug === record.slug)?.documents;
+        for (const [key, check] of checks) {
+          if (!Object.hasOwn(checklistChanges, key)) check.checked = Boolean(saved?.[key]);
+        }
+      }).catch(() => {});
+    }
     const missing = add(steps, 'li', ''); add(missing, 'strong', language === 'kn' ? '5. ಕಾಣೆಯಾದ ದಾಖಲೆಗಳನ್ನು ಪಡೆಯಿರಿ' : '5. Obtain missing documents'); add(missing, 'p', language === 'kn' ? 'ಪರಿಶೀಲಿಸಿದ ನಿರ್ದಿಷ್ಟ ಮಾಹಿತಿ ಇಲ್ಲದಿದ್ದರೆ ಅಧಿಕೃತ ಪೂರೈಕೆದಾರ ಅಥವಾ ಸಂಬಂಧಿತ ಸರ್ಕಾರಿ ಕಚೇರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.' : 'Where specific verified instructions are unavailable, contact the official provider or responsible government office.');
     const process = add(steps, 'li', ''); add(process, 'strong', language === 'kn' ? '6. ಅರ್ಜಿ ವಿಧಾನವನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ' : '6. Understand how to apply'); add(process, 'p', t.applyText);
     const applyStep = add(steps, 'li', ''); add(applyStep, 'strong', language === 'kn' ? '7. ಅಧಿಕೃತ ಅರ್ಜಿ ಸ್ಥಳಕ್ಕೆ ಹೋಗಿ' : '7. Use the official application channel'); add(applyStep, 'p', t.officialStep); const official = add(applyStep, 'a', t.details + ' ↗'); official.href = record.source_url; official.target = '_blank'; official.rel = 'noopener noreferrer';
     const saveStep = add(steps, 'li', ''); add(saveStep, 'strong', language === 'kn' ? '8. ಉಳಿಸಿ ಅಥವಾ ಜ್ಞಾಪನೆ ಇಡಿ' : '8. Save or set a reminder'); add(saveStep, 'p', t.saveStep);
-    const finalStep = add(steps, 'li', ''); add(finalStep, 'strong', language === 'kn' ? '9. ಅರ್ಜಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ' : '9. Track your application'); const track = add(finalStep, 'button', t.track); track.className = 'action'; track.onclick = async () => { track.disabled = true; const response = await fetch('/api/account', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'track', slug: record.slug, status: 'preparing' }) }); if (response.ok) location.hash = '#library/applications'; else { track.textContent = t.error; track.disabled = false; } };
-    updateProactiveGuidance(language, language === 'kn' ? 'ಮೊದಲು ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ನಂತರ ಅಧಿಕೃತ ಅರ್ಜಿ ವಿಧಾನವನ್ನು ಅನುಸರಿಸಿ.' : 'First check the documents you need. Then follow the verified application process.', language === 'kn' ? 'ಅರ್ಜಿ ಹಂತಗಳನ್ನು ನೋಡಿ' : 'Review application steps', '#benefit-results .apply-help');
+    const finalStep = add(steps, 'li', '');
+    add(finalStep, 'strong', language === 'kn' ? '9. ಅರ್ಜಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ' : '9. Track your application');
+    add(finalStep, 'p', language === 'kn' ? 'ನೀವು ಗುರುತಿಸಿದ ದಾಖಲೆಗಳನ್ನು ಉಳಿಸಿ ಮತ್ತು ನನ್ನ ಅರ್ಜಿಗಳನ್ನು ತೆರೆಯಿರಿ.' : 'Save your document checklist and open My Applications.');
+    const track = add(finalStep, 'button', t.track);
+    track.className = 'action';
+    track.dataset.trackApplication = '';
+    track.onclick = async () => {
+      track.disabled = true;
+      try {
+        await updateLibrary({ action: 'start-tracking', slug: record.slug, checklist: checklistChanges });
+        if (track.isConnected) location.hash = '#library/applications';
+      } catch {
+        track.disabled = false;
+        status.textContent = t.error;
+      }
+    };
+    const cardSave = card.querySelector('[data-voice-action="save"]');
+    const cardReminder = card.querySelector('[data-voice-action="reminder"]');
+    for (const [label, action] of [[t.save, cardSave], [t.reminder, cardReminder]]) {
+      const button = add(saveStep, 'button', label);
+      button.className = 'secondary-action';
+      button.onclick = () => action.click();
+    }
+    const progress = document.createElement('p');
+    progress.setAttribute('role', 'status');
+    steps.before(progress);
+    const controls = add(panel, 'div', '');
+    controls.className = 'source-links';
+    const previous = add(controls, 'button', language === 'kn' ? 'ಹಿಂದೆ' : 'Back');
+    previous.className = 'secondary-action apply-previous';
+    const next = add(controls, 'button', language === 'kn' ? 'ಮುಂದೆ' : 'Next step');
+    next.className = 'action apply-next';
+    const read = add(controls, 'button', t.listen);
+    read.className = 'secondary-action';
+    read.hidden = !window.speechSynthesis;
+    const items = [...steps.children];
+    let index = 0;
+    function showStep() {
+      const current = items[index];
+      items.forEach((item, position) => { item.hidden = position !== index; });
+      steps.start = index + 1;
+      progress.textContent = language === 'kn' ? 'ಹಂತ ' + (index + 1) + ' / ' + items.length : 'Step ' + (index + 1) + ' of ' + items.length;
+      previous.disabled = index === 0;
+      next.hidden = index === items.length - 1;
+      current.tabIndex = -1;
+      current.focus();
+      const message = current.querySelector('strong').textContent;
+      updateProactiveGuidance(language, message, next.hidden ? t.track : next.textContent, next.hidden ? '.apply-help li:not([hidden]) button' : '.apply-next');
+      if (spoken) speak(current.innerText, language);
+    }
+    previous.onclick = () => { index -= 1; showStep(); };
+    next.onclick = () => { index += 1; showStep(); };
+    read.onclick = () => speak(items[index].innerText, language);
+    showStep();
+
   }
   document.querySelectorAll('[data-benefit-mode]').forEach(button => {
     button.onclick = () => { mode = button.dataset.benefitMode; answers = {}; document.querySelectorAll('[data-benefit-mode]').forEach(item => item.setAttribute('aria-pressed', String(item === button))); run(); };
@@ -211,12 +382,4 @@ export function bindBenefits(language, autoRun = false) {
     sessionStorage.removeItem('cme-benefit-mode');
     document.querySelector(`[data-benefit-mode="${requestedMode}"]`)?.click();
   } else if (autoRun) document.querySelector('[data-benefit-mode="all"]')?.click();
-}
-
-function speak(text, language, rate = 1) {
-  if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = language === 'kn' ? 'kn-IN' : 'en-IN'; utterance.rate = rate;
-  speechSynthesis.speak(utterance);
 }

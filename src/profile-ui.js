@@ -1,3 +1,5 @@
+import { listen, speak } from './speech.js';
+import { updateProactiveGuidance } from './proactive-guidance.js';
 import { ageFromDateOfBirth, localCalendarDate, profileCompletion, profileSuggestions, validDateOfBirth } from './profile-fields.js';
 import { agricultureTypes, beneficiaryOptions, categoryOptions, cropOptions, degreesByLevel, districtLocationSource,
   districtsByState, educationLevels, farmerTypes, indianStates, irrigationSources, institutionSource,
@@ -39,23 +41,30 @@ const escape = value => String(value ?? '').replace(/[&<>"]/g, character => ({
 })[character]);
 
 const value = (account, key) => account.details?.[key] ?? ({ name: account.name, state: account.state, district: account.district }[key] ?? '');
-const option = (item, current) => `<option value="${escape(item)}"${item === current ? ' selected' : ''}>${escape(item)}</option>`;
+const option = (item, current, label = item) => `<option value="${escape(item)}"${item === current ? ' selected' : ''}>${escape(label)}</option>`;
 
 function input(account, key, label, attributes = '') {
   return `<label class="profile-field"><span>${label}</span><input name="${key}" value="${escape(value(account, key))}" ${attributes}></label>`;
 }
 
-function select(account, key, label, options, blank = 'Select') {
+const kannadaOptions = {
+  yes: 'ಹೌದು', no: 'ಇಲ್ಲ', 'not-sure': 'ಖಚಿತವಿಲ್ಲ', 'Not Sure': 'ಖಚಿತವಿಲ್ಲ', Other: 'ಇತರೆ',
+  General: 'ಸಾಮಾನ್ಯ', 'Not applicable': 'ಅನ್ವಯಿಸುವುದಿಲ್ಲ', 'Prefer not to disclose': 'ತಿಳಿಸಲು ಇಷ್ಟವಿಲ್ಲ',
+  Rural: 'ಗ್ರಾಮೀಣ', Urban: 'ನಗರ', Karnataka: 'ಕರ್ನಾಟಕ', 'Dakshina Kannada': 'ದಕ್ಷಿಣ ಕನ್ನಡ',
+  'Landowning Farmer': 'ಸ್ವಂತ ಜಮೀನು ಇರುವ ರೈತ', 'Tenant Farmer': 'ಗುತ್ತಿಗೆ ರೈತ', Sharecropper: 'ಬೆಳೆ ಪಾಲು ರೈತ',
+  'Agricultural Labourer': 'ಕೃಷಿ ಕಾರ್ಮಿಕ', 'Member of a Farming Household': 'ರೈತ ಕುಟುಂಬದ ಸದಸ್ಯ', 'Livestock Farmer': 'ಪಶು ಸಾಕಣೆ ರೈತ',
+  Owned: 'ಸ್ವಂತ ಜಮೀನು', Leased: 'ಗುತ್ತಿಗೆ ಜಮೀನು', 'Household-owned': 'ಕುಟುಂಬದ ಜಮೀನು', None: 'ಜಮೀನು ಇಲ್ಲ',
+  Acre: 'ಎಕರೆ', Gunta: 'ಗುಂಟೆ', Hectare: 'ಹೆಕ್ಟೇರ್', 'Square metre': 'ಚದರ ಮೀಟರ್',
+  'Rainfed Farming': 'ಮಳೆಯಾಶ್ರಿತ ಕೃಷಿ', 'Irrigated Farming': 'ನೀರಾವರಿ ಕೃಷಿ', Both: 'ಎರಡೂ',
+  'Not currently enrolled': 'ಈಗ ಓದುತ್ತಿಲ್ಲ', 'Pre-primary education': 'ಪೂರ್ವ ಪ್ರಾಥಮಿಕ ಶಿಕ್ಷಣ', 'Primary education': 'ಪ್ರಾಥಮಿಕ ಶಿಕ್ಷಣ',
+  'Upper primary education': 'ಹಿರಿಯ ಪ್ರಾಥಮಿಕ ಶಿಕ್ಷಣ', 'Secondary education': 'ಪ್ರೌಢ ಶಿಕ್ಷಣ', 'Higher secondary education': 'ಉನ್ನತ ಪ್ರೌಢ ಶಿಕ್ಷಣ',
+  'PUC or Class 11-12': 'ಪಿಯುಸಿ ಅಥವಾ 11–12ನೇ ತರಗತಿ', Diploma: 'ಡಿಪ್ಲೊಮಾ', Undergraduate: 'ಪದವಿ', Postgraduate: 'ಸ್ನಾತಕೋತ್ತರ ಪದವಿ',
+  normal: 'ಸಾಮಾನ್ಯ', large: 'ದೊಡ್ಡದು', 'extra-large': 'ಇನ್ನೂ ದೊಡ್ಡದು', system: 'ಸಾಧನದ ಆಯ್ಕೆ', light: 'ಬೆಳಕು', dark: 'ಕತ್ತಲೆ'
+};
+
+function selectField(account, key, label, options, language) {
   const current = value(account, key);
-  return `<label class="profile-field"><span>${label}</span><select name="${key}"><option value="">${blank}</option>${options.map(item => option(item, current)).join('')}</select></label>`;
-}
-
-function yesNo(account, key, label) {
-  return select(account, key, label, ['yes', 'no'], 'Choose');
-}
-
-function yesNoSure(account, key, label) {
-  return select(account, key, label, ['yes', 'no', 'not-sure'], 'Choose');
+  return `<label class="profile-field"><span>${label}</span><select name="${key}"><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option>${options.map(item => option(item, current, language === 'kn' ? kannadaOptions[item] || item : item)).join('')}</select></label>`;
 }
 
 const splitValues = raw => String(raw ?? '').split('|').map(item => item.trim()).filter(Boolean);
@@ -76,6 +85,9 @@ function summaryValue(label, content) {
 }
 
 export function profilePanel(account, language, onboarding = false) {
+  const select = (profile, key, label, options) => selectField(profile, key, label, options, language);
+  const yesNo = (profile, key, label) => select(profile, key, label, ['yes', 'no']);
+  const yesNoSure = (profile, key, label) => select(profile, key, label, ['yes', 'no', 'not-sure']);
   const t = copy[language];
   const details = account.details ?? {};
   const completion = profileCompletion(account);
@@ -101,7 +113,7 @@ export function profilePanel(account, language, onboarding = false) {
     input(account, 'mobile', language === 'kn' ? 'ದೇಶ ಕೋಡ್ ಸಹಿತ ಮೊಬೈಲ್' : 'Mobile with country code', 'type="tel" placeholder="+919876543210" maxlength="16"') +
     `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ *' : 'Preferred language *'}</span><select name="preferredLanguage" required><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') === 'en' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>`;
 
-  const location = `<label class="profile-field"><span>Country *</span><input name="country" value="India" readonly required></label>` +
+  const location = `<label class="profile-field"><span>${language === 'kn' ? 'ದೇಶ' : 'Country'} *</span><input name="country" value="India" readonly required></label>` +
     `<label class="profile-field"><span>${language === 'kn' ? 'ಪ್ರಸ್ತುತ ರಾಜ್ಯ *' : 'Current residence state *'}</span><input name="state" list="state-list" value="${escape(account.state)}" maxlength="80" autocomplete="off" required><datalist id="state-list">${stateOptions.map(item => `<option value="${item}">`).join('')}</datalist></label>` +
     `<label class="profile-field"><span>${language === 'kn' ? 'ಜಿಲ್ಲೆ *' : 'District *'}</span><input name="district" list="district-list" value="${escape(account.district)}" maxlength="80" autocomplete="off" required><datalist id="district-list"></datalist><small id="district-help"></small></label>` +
     select(account, 'domicileState', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ರಾಜ್ಯ' : 'Domicile state', stateOptions) +
@@ -143,21 +155,21 @@ export function profilePanel(account, language, onboarding = false) {
     input(account, 'otherBenefit', language === 'kn' ? 'ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲದ ಇತರೆ ಪ್ರಯೋಜನ' : 'Other benefit not listed', 'maxlength="160"');
 
   const farmer = select(account, 'farmerType', language === 'kn' ? 'ರೈತರ ಪ್ರಕಾರ *' : 'Type of farmer *', farmerTypes) +
-    select(account, 'landOwnership', 'Agricultural land', ['Owned', 'Leased', 'Household-owned', 'None', 'Prefer not to disclose']) +
+    select(account, 'landOwnership', language === 'kn' ? 'ಕೃಷಿ ಜಮೀನು' : 'Agricultural land', ['Owned', 'Leased', 'Household-owned', 'None', 'Prefer not to disclose']) +
     input(account, 'landArea', language === 'kn' ? 'ನೀವು ಎಷ್ಟು ಕೃಷಿ ಭೂಮಿಯನ್ನು ಹೊಂದಿದ್ದೀರಿ ಅಥವಾ ಬೆಳೆಸುತ್ತೀರಿ?' : 'How much agricultural land do you own or cultivate?', 'type="number" min="0" step="0.01"') +
-    select(account, 'landUnit', 'Land unit', ['Acre', 'Gunta', 'Hectare', 'Square metre', 'Other']) +
+    select(account, 'landUnit', language === 'kn' ? 'ಜಮೀನಿನ ಅಳತೆ' : 'Land unit', ['Acre', 'Gunta', 'Hectare', 'Square metre', 'Other']) +
     multiCheck(account, 'agricultureTypes', language === 'kn' ? 'ನೀವು ಮಾಡುವ ಕೃಷಿ ಚಟುವಟಿಕೆಗಳು' : 'Types of agriculture', agricultureTypes) +
-    select(account, 'irrigation', 'Irrigation', ['Rainfed Farming', 'Irrigated Farming', 'Both', 'Not Sure', 'Not applicable']) +
-    multiCheck(account, 'irrigationSources', 'Irrigation sources', irrigationSources) +
+    select(account, 'irrigation', language === 'kn' ? 'ನೀರಾವರಿ' : 'Irrigation', ['Rainfed Farming', 'Irrigated Farming', 'Both', 'Not Sure', 'Not applicable']) +
+    multiCheck(account, 'irrigationSources', language === 'kn' ? 'ನೀರಾವರಿಯ ಮೂಲಗಳು' : 'Irrigation sources', irrigationSources) +
     multiCheck(account, 'crops', language === 'kn' ? 'ನೀವು ಯಾವ ಬೆಳೆಗಳನ್ನು ಬೆಳೆಯುತ್ತೀರಿ?' : 'What crops do you grow?', cropOptions, t.cropHelp) +
-    yesNo(account, 'farmerRegistration', 'Farmer registration available?') +
-    yesNo(account, 'fruitsRegistration', 'FRUITS registration available?') +
+    yesNo(account, 'farmerRegistration', language === 'kn' ? 'ರೈತ ನೋಂದಣಿ ಇದೆಯೇ?' : 'Farmer registration available?') +
+    yesNo(account, 'fruitsRegistration', language === 'kn' ? 'FRUITS ನೋಂದಣಿ ಇದೆಯೇ?' : 'FRUITS registration available?') +
     yesNoSure(account, 'livestockStatus', language === 'kn' ? 'ನೀವು ಪ್ರಾಣಿಗಳನ್ನು ಹೊಂದಿದ್ದೀರಾ ಅಥವಾ ಸಾಕುತ್ತೀರಾ?' : 'Do you own or rear any animals?') +
     multiCheck(account, 'livestockTypes', language === 'kn' ? 'ಪ್ರಾಣಿಗಳ ಪ್ರಕಾರ' : 'Animal types', livestockOptions);
 
-  const labour = input(account, 'workType', 'Type of work', 'maxlength="100"') + input(account, 'employmentSector', 'Employment sector', 'maxlength="80"') +
+  const labour = input(account, 'workType', language === 'kn' ? 'ಕೆಲಸದ ಪ್ರಕಾರ' : 'Type of work', 'maxlength="100"') + input(account, 'employmentSector', language === 'kn' ? 'ಉದ್ಯೋಗದ ಕ್ಷೇತ್ರ' : 'Employment sector', 'maxlength="80"') +
     select(account, 'employmentOrganization', 'Employment organization', ['Organized', 'Unorganized', 'Not sure']) +
-    yesNo(account, 'labourCard', 'Labour card available?') + yesNo(account, 'welfareBoardRegistration', 'Welfare board registration available?') +
+    yesNo(account, 'labourCard', language === 'kn' ? 'ಕಾರ್ಮಿಕ ಕಾರ್ಡ್ ಇದೆಯೇ?' : 'Labour card available?') + yesNo(account, 'welfareBoardRegistration', 'Welfare board registration available?') +
     yesNo(account, 'eshramRegistration', 'e-Shram registration available?');
 
   const business = input(account, 'businessType', 'Business or self-employment type', 'maxlength="100"') +
@@ -192,16 +204,20 @@ export function profilePanel(account, language, onboarding = false) {
       <div class="source-links"><button class="action" id="confirm-profile-photo" type="button">${t.cropSave}</button><button class="secondary-action" value="cancel">${t.cancel}</button></div></form></dialog>
     ${suggestions.length ? `<ul class="profile-suggestions">${suggestions.map(item => `<li>${escape(item)}</li>`).join('')}</ul>` : ''}
     ${onboarding ? `<section class="profile-welcome" id="profile-welcome"><span class="eyebrow">${language === 'kn' ? 'ಸ್ವಾಗತ' : 'Welcome'}</span><h2>${language === 'kn' ? `ನಮಸ್ಕಾರ, ${escape(account.name)}` : `Welcome, ${escape(account.name)}`}</h2>
+      <div class="source-links" role="group" aria-label="${language === 'kn' ? 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ' : 'Choose a language'}">
+        <button type="button" class="secondary-action" data-onboarding-language="en" lang="en" aria-pressed="${language === 'en'}">English</button>
+        <button type="button" class="secondary-action" data-onboarding-language="kn" lang="kn" aria-pressed="${language === 'kn'}">ಕನ್ನಡ</button>
+      </div>
       <p>${t.matchingNotice}</p><label class="inline-check"><input id="enable-spoken-setup" type="checkbox"${details.spokenInstructions === 'yes' ? ' checked' : ''}> ${language === 'kn' ? 'ಆ್ಯಪ್ ಸೂಚನೆಗಳನ್ನು ಓದಿ ಹೇಳಿ ಮಾರ್ಗದರ್ಶನ ನೀಡಬೇಕೇ?' : 'Would you like the app to read instructions aloud and guide you?'}</label>
       <button class="action" id="start-profile" type="button">${hasDraft ? (language === 'kn' ? 'ನನ್ನ ಪ್ರೊಫೈಲ್ ಮುಂದುವರಿಸಿ' : 'Continue My Profile') : (language === 'kn' ? 'ನನ್ನ ಪ್ರೊಫೈಲ್ ಪ್ರಾರಂಭಿಸಿ' : 'Start My Profile')}</button></section>` : ''}
     ${view}
     <form id="profile-form" hidden novalidate>
       <div class="profile-data-notice"><strong>${t.required}</strong><p>${t.matchingNotice}</p></div>
-      ${onboarding ? `<div class="profile-wizard-status"><div><strong id="profile-step-title"></strong><span id="profile-step-count"></span></div><progress id="profile-step-progress" max="100" value="0">0%</progress>
-        <div class="source-links"><button class="secondary-action" id="read-profile-step" type="button">🔊 ${language === 'kn' ? 'ಈ ಹಂತ ಓದಿ' : 'Read this step'}</button><button class="secondary-action" id="voice-profile-answer" type="button">🎙 ${language === 'kn' ? 'ಉತ್ತರ ಹೇಳಿ' : 'Answer by voice'}</button></div><p id="profile-voice-confirm" role="status"></p></div>` : ''}
+      ${onboarding ? `<div class="profile-wizard-status"><div><strong id="profile-step-title" tabindex="-1"></strong><span id="profile-step-count"></span></div><progress id="profile-step-progress" aria-labelledby="profile-step-title profile-step-count" max="100" value="0">0%</progress>
+        <div class="source-links"><button class="secondary-action" id="read-profile-step" type="button">🔊 ${language === 'kn' ? 'ಈ ಹಂತ ಓದಿ' : 'Read this step'}</button><button class="secondary-action" id="voice-profile-answer" type="button">🎙 ${language === 'kn' ? 'ಉತ್ತರ ಹೇಳಿ' : 'Answer by voice'}</button></div><p id="profile-voice-status" role="status"></p><div id="profile-voice-confirm" class="source-links"></div></div>` : ''}
       ${section(t.personal, personal)}
       ${section(t.location, location)}
-      ${section(t.categories, `<fieldset class="profile-choice-group"><legend>${t.occupationQuestion} *</legend><input id="occupation-search" type="search" placeholder="${language === 'kn' ? 'ಉದ್ಯೋಗ ಹುಡುಕಿ' : 'Search occupations'}"><div class="category-grid">${occupationCheckboxes}</div></fieldset>
+      ${section(t.categories, `<fieldset class="profile-choice-group"><legend>${t.occupationQuestion} *</legend><input id="occupation-search" type="search" aria-label="${language === 'kn' ? 'ಉದ್ಯೋಗ ಹುಡುಕಿ' : 'Search occupations'}" placeholder="${language === 'kn' ? 'ಉದ್ಯೋಗ ಹುಡುಕಿ' : 'Search occupations'}"><div class="category-grid">${occupationCheckboxes}</div></fieldset>
         <label class="profile-field"><span>${language === 'kn' ? 'ಇತರೆ ಉದ್ಯೋಗ' : 'Other occupation'}</span><input name="occupationOther" value="${escape(details.occupationOther ?? '')}" maxlength="100"></label>
         <fieldset class="profile-choice-group"><legend>${t.beneficiaryQuestion}</legend><div class="category-grid">${beneficiaryCheckboxes}</div></fieldset>`, 'profile-categories')}
       ${section(t.education, education, '', 'student')}
@@ -258,7 +274,7 @@ export function bindProfileEditor(form, account, language) {
   let stepIndex = 0;
 
   function relevantSections() { return wizardSections.filter(section => section.dataset.relevant !== 'false'); }
-  function showWizardStep(requested = stepIndex) {
+  function showWizardStep(requested = stepIndex, moveFocus = false) {
     if (!wizard || form.hidden) return;
     const sections = relevantSections(); stepIndex = Math.max(0, Math.min(requested, sections.length - 1));
     for (const section of wizardSections) section.hidden = section !== sections[stepIndex];
@@ -266,7 +282,13 @@ export function bindProfileEditor(form, account, language) {
     stepTitle.textContent = current.querySelector('h2')?.textContent ?? '';
     stepCount.textContent = ` ${position}/${sections.length}`; stepProgress.value = Math.round(position * 100 / sections.length);
     previousStep.disabled = stepIndex === 0; nextStep.hidden = stepIndex === sections.length - 1; complete.hidden = stepIndex !== sections.length - 1;
-    current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!moveFocus) return;
+    stepTitle.focus();
+    const action = nextStep.hidden ? complete : nextStep;
+    const instruction = language === 'kn' ? stepTitle.textContent + '. ಈ ಹಂತವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.' : 'Complete this step: ' + stepTitle.textContent + '.';
+    updateProactiveGuidance(language, instruction, action.textContent.trim(), '#' + action.id);
+    if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(instruction, language);
+
   }
   function stepError(section) {
     const checks = [
@@ -376,25 +398,109 @@ export function bindProfileEditor(form, account, language) {
     start.onclick = () => {
       welcome.hidden = true; form.hidden = false;
       const spoken = document.querySelector('#enable-spoken-setup').checked;
-      form.elements.namedItem('spokenInstructions').value = spoken ? 'yes' : (form.elements.namedItem('spokenInstructions').value || 'no');
+      form.elements.namedItem('spokenInstructions').value = spoken ? 'yes' : 'no';
       form.elements.namedItem('voiceAssistance').value = spoken ? 'yes' : (form.elements.namedItem('voiceAssistance').value || 'no');
       const resumeAt = relevantSections().findIndex(section => stepError(section));
-      showWizardStep(resumeAt < 0 ? 0 : resumeAt);
+      showWizardStep(resumeAt < 0 ? 0 : resumeAt, true);
     };
-    previousStep.onclick = () => showWizardStep(stepIndex - 1);
-    nextStep.onclick = () => { const error = stepError(relevantSections()[stepIndex]); if (error) return focusProfileField(form, ...error); showWizardStep(stepIndex + 1); };
-    const read = form.querySelector('#read-profile-step'); const voice = form.querySelector('#voice-profile-answer'); const voiceStatus = form.querySelector('#profile-voice-confirm');
-    read.onclick = () => { if (!('speechSynthesis' in window)) return; const speech = new SpeechSynthesisUtterance(relevantSections()[stepIndex].innerText); speech.lang = language === 'kn' ? 'kn-IN' : 'en-IN'; speechSynthesis.cancel(); speechSynthesis.speak(speech); };
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) voice.hidden = true;
-    else voice.onclick = () => {
-      const target = [...relevantSections()[stepIndex].querySelectorAll('input:not([type=checkbox]):not([type=date]),textarea')].find(field => !field.disabled && !field.readOnly && !field.value);
-      if (!target) { voiceStatus.textContent = language === 'kn' ? 'ಈ ಹಂತದಲ್ಲಿ ಧ್ವನಿಯಿಂದ ತುಂಬಬಹುದಾದ ಖಾಲಿ ಮಾಹಿತಿ ಇಲ್ಲ.' : 'There is no empty text answer on this step.'; return; }
-      const recognition = new Recognition(); recognition.lang = language === 'kn' ? 'kn-IN' : 'en-IN'; voice.disabled = true;
-      recognition.onresult = event => { const heard = event.results[0][0].transcript.trim(); voiceStatus.replaceChildren(document.createTextNode((language === 'kn' ? 'ಕೇಳಿದ್ದು: ' : 'Heard: ') + heard + ' ')); const confirm = document.createElement('button'); confirm.type = 'button'; confirm.className = 'action'; confirm.textContent = language === 'kn' ? 'ದೃಢೀಕರಿಸಿ' : 'Confirm'; confirm.onclick = () => { target.value = heard; target.dispatchEvent(new Event('change', { bubbles: true })); voiceStatus.textContent = ''; target.focus(); }; voiceStatus.append(confirm); };
-      recognition.onerror = () => { voiceStatus.textContent = language === 'kn' ? 'ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಆಯ್ಕೆ ಅಥವಾ ಟೈಪಿಂಗ್ ಬಳಸಿ.' : 'Voice is unavailable. Use the selectable controls or type instead.'; };
-      recognition.onend = () => { voice.disabled = false; }; recognition.start();
+    previousStep.onclick = () => showWizardStep(stepIndex - 1, true);
+    nextStep.onclick = () => { const error = stepError(relevantSections()[stepIndex]); if (error) return focusProfileField(form, ...error); showWizardStep(stepIndex + 1, true); };
+    const read = form.querySelector('#read-profile-step');
+    const voice = form.querySelector('#voice-profile-answer');
+    const voiceStatus = form.querySelector('#profile-voice-status');
+    const confirmation = form.querySelector('#profile-voice-confirm');
+    const normalize = text => text.normalize('NFKC').toLowerCase().replace(/[.!?।]+$/u, '').trim();
+    const fieldLabel = field => field.labels?.[0]?.querySelector('span')?.textContent || field.labels?.[0]?.textContent.trim() || field.name;
+    const currentField = () => {
+      const section = relevantSections()[stepIndex];
+      const fields = [...section.querySelectorAll('input, select, textarea')].filter(field =>
+        !field.disabled && !field.readOnly && !field.multiple && field.getClientRects().length &&
+        !['hidden', 'search', 'checkbox', 'file'].includes(field.type));
+      const missing = stepError(section)?.[0];
+      return fields.find(field => field.name === missing) || fields.find(field => !field.value);
     };
+    let pending;
+    const clearAnswer = () => {
+      pending = undefined;
+      confirmation.replaceChildren();
+      voiceStatus.textContent = '';
+    };
+    const prompt = () => {
+      const field = currentField();
+      if (field) {
+        const hint = field.type === 'date' ? (language === 'kn' ? ' ವರ್ಷ, ತಿಂಗಳು, ದಿನ ಕ್ರಮದಲ್ಲಿ ಸಂಖ್ಯೆಗಳನ್ನು ಹೇಳಿ.' : ' Say the year, month and day as numbers.') : '';
+        return fieldLabel(field) + '.' + hint;
+      }
+      if (relevantSections()[stepIndex].classList.contains('profile-categories') && !new FormData(form).getAll('occupationChoice').length) {
+        return language === 'kn' ? 'ನೀವು ಯಾವ ಕೆಲಸ ಮಾಡುತ್ತೀರಿ?' : 'What work do you do?';
+      }
+      return language === 'kn' ? 'ಈ ಹಂತದ ಅಗತ್ಯ ಉತ್ತರಗಳನ್ನು ನೋಡಿ. ನಂತರ ಮುಂದೆ ಒತ್ತಿ.' : 'Review your answers, then choose Next.';
+    };
+    read.onclick = () => speak(prompt(), language);
+    read.hidden = !window.speechSynthesis;
+    previousStep.addEventListener('click', clearAnswer);
+    nextStep.addEventListener('click', clearAnswer);
+    if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) voice.hidden = true;
+    voice.onclick = () => {
+      const unavailable = () => { voiceStatus.textContent = language === 'kn' ? 'ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಆಯ್ಕೆ ಅಥವಾ ಟೈಪಿಂಗ್ ಬಳಸಿ.' : 'Voice is unavailable. Use the selectable controls or type instead.'; };
+      if (pending) {
+        listen(voice, language, heard => {
+          if (/^(yes|confirm|ಹೌದು|ದೃಢೀಕರಿಸಿ)$/iu.test(normalize(heard))) pending?.accept();
+          else if (/^(no|cancel|ಇಲ್ಲ|ರದ್ದುಮಾಡಿ)$/iu.test(normalize(heard))) clearAnswer();
+          else voiceStatus.textContent = language === 'kn' ? 'ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.' : 'Say confirm or cancel.';
+        }, unavailable);
+        return;
+      }
+      const section = relevantSections()[stepIndex];
+      const occupation = section.classList.contains('profile-categories') && !new FormData(form).getAll('occupationChoice').length;
+      const field = occupation ? null : currentField();
+      if (!field && !occupation) { read.click(); return; }
+      const question = occupation ? (language === 'kn' ? 'ನೀವು ಯಾವ ಕೆಲಸ ಮಾಡುತ್ತೀರಿ?' : 'What work do you do?') : prompt();
+      voiceStatus.textContent = question;
+      const record = () => listen(voice, language, heard => {
+        if (section !== relevantSections()[stepIndex]) return;
+        let target = field;
+        let value = heard;
+        if (occupation) {
+          const choice = occupationOptions.find(([key, en, kn]) => [key, en, kn].some(label => normalize(label) === normalize(heard)));
+          target = choice && [...form.querySelectorAll('input[name=occupationChoice]')].find(item => item.value === choice[0]);
+        } else if (field.tagName === 'SELECT' || field.list) {
+          const options = [...(field.options || field.list.options)];
+          const choice = options.find(option => option.value && [option.value, option.textContent, kannadaOptions[option.value]].some(label => label && normalize(label) === normalize(heard)));
+          value = choice?.value ?? (field.tagName === 'SELECT' ? '' : heard);
+        } else if (field.type === 'date') {
+          const parts = heard.replace(/[೦-೯]/gu, digit => String(digit.charCodeAt(0) - 0x0CE6)).match(/\d+/gu);
+          value = parts?.length === 3 && parts[0].length === 4 ? parts.map((part, index) => index ? part.padStart(2, '0') : part).join('-') : '';
+          if (!validDateOfBirth(value)) value = '';
+        }
+        if (!target || !value || (target.type === 'number' && !Number.isFinite(Number(value)))) {
+          voiceStatus.textContent = language === 'kn' ? 'ಉತ್ತರ ಹೊಂದಲಿಲ್ಲ. ಮತ್ತೆ ಹೇಳಿ ಅಥವಾ ಆಯ್ಕೆಮಾಡಿ.' : 'That answer did not match. Try again or choose an option.';
+          speak(voiceStatus.textContent, language);
+          return;
+        }
+        const announced = (language === 'kn' ? 'ಕೇಳಿದ್ದು: ' : 'I heard: ') + heard + '. ' + (language === 'kn' ? 'ದೃಢೀಕರಿಸಲು ಹೌದು ಎಂದು ಹೇಳಿ ಅಥವಾ ಗುಂಡಿ ಒತ್ತಿ.' : 'Press the microphone again and say confirm, or use the buttons.');
+        voiceStatus.textContent = announced;
+        speak(announced, language);
+        const confirm = document.createElement('button');
+        confirm.type = 'button'; confirm.className = 'action'; confirm.textContent = language === 'kn' ? 'ದೃಢೀಕರಿಸಿ' : 'Confirm answer';
+        const cancel = document.createElement('button');
+        cancel.type = 'button'; cancel.className = 'secondary-action'; cancel.textContent = language === 'kn' ? 'ಮತ್ತೆ ಹೇಳಿ' : 'Try again';
+        confirm.onclick = () => {
+          clearAnswer();
+          if (target.type === 'checkbox') target.checked = true;
+          else target.value = value;
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+          target.dispatchEvent(new Event('change', { bubbles: true }));
+          voice.focus();
+        };
+        cancel.onclick = () => { clearAnswer(); voice.focus(); };
+        pending = { accept: confirm.onclick };
+        confirmation.replaceChildren(confirm, cancel);
+      }, unavailable);
+      if (!window.speechSynthesis) record();
+      else speak(question, language, record);
+    };
+
   }
   updateDistricts(); updateDegrees(); updateSpecializations(); updateAge(); updateSections(); updateBenefitPanel(); updateFarmerQuestions(); loadBenefits();
 }
@@ -492,12 +598,19 @@ export function collectProfile(form, existingDetails = {}) {
 
 export function focusProfileField(form, field, message) {
   form.querySelectorAll('.profile-field-error').forEach(node => node.classList.remove('profile-field-error'));
+  form.querySelectorAll('[aria-invalid=true]').forEach(node => {
+    node.removeAttribute('aria-invalid');
+    node.removeAttribute('aria-errormessage');
+  });
   const named = form.elements.namedItem(field);
   const control = named instanceof RadioNodeList ? named[0] : named;
   const target = control || (field === 'occupationTypes' ? form.querySelector('[name="occupationChoice"]') : null);
   const wrapper = target?.closest('.profile-field, fieldset') ?? target;
   wrapper?.classList.add('profile-field-error');
   target?.focus({ preventScroll: true }); wrapper?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  if (target) target.setAttribute('aria-invalid', 'true');
+  if (target) {
+    target.setAttribute('aria-invalid', 'true');
+    target.setAttribute('aria-errormessage', 'account-status');
+  }
   const status = document.querySelector('#account-status'); if (status) status.textContent = message;
 }
