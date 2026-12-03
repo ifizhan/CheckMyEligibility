@@ -1,6 +1,6 @@
 const text = {
   en: {
-    explore: 'Explore opportunities', exploreIntro: 'Choose what you want to look for. You can search and use more filters on the next screen.',
+    explore: 'Explore opportunities', exploreIntro: 'Browse scholarships and government schemes.',
     scholarships: 'Scholarships', scholarshipsHelp: 'Education support from Karnataka, central government, private and international providers.',
     schemes: 'Government schemes', schemesHelp: 'Support for farming, work, health, housing, women, senior citizens, disability and other needs.',
     activity: 'My activity', activityIntro: 'Everything you saved or started is organized here.',
@@ -9,7 +9,7 @@ const text = {
     future: 'Future Opportunities', futureHelp: 'Find suitable opportunities even when applications are closed.', open: 'Open'
   },
   kn: {
-    explore: 'ಅವಕಾಶಗಳನ್ನು ಹುಡುಕಿ', exploreIntro: 'ನೀವು ಏನನ್ನು ಹುಡುಕಬೇಕೆಂದು ಆಯ್ಕೆಮಾಡಿ. ಮುಂದಿನ ಪುಟದಲ್ಲಿ ಹುಡುಕಾಟ ಮತ್ತು ಹೆಚ್ಚಿನ ಫಿಲ್ಟರ್‌ಗಳಿವೆ.',
+    explore: 'ಅವಕಾಶಗಳನ್ನು ಹುಡುಕಿ', exploreIntro: 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ನೋಡಿ.',
     scholarships: 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು', scholarshipsHelp: 'ಕರ್ನಾಟಕ, ಕೇಂದ್ರ ಸರ್ಕಾರ, ಖಾಸಗಿ ಮತ್ತು ಅಂತರರಾಷ್ಟ್ರೀಯ ಶಿಕ್ಷಣ ನೆರವು.',
     schemes: 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು', schemesHelp: 'ಕೃಷಿ, ಕೆಲಸ, ಆರೋಗ್ಯ, ವಸತಿ, ಮಹಿಳೆಯರು, ಹಿರಿಯ ನಾಗರಿಕರು, ಅಂಗವೈಕಲ್ಯ ಮತ್ತು ಇತರೆ ನೆರವು.',
     activity: 'ನನ್ನ ಚಟುವಟಿಕೆ', activityIntro: 'ನೀವು ಉಳಿಸಿದ ಅಥವಾ ಪ್ರಾರಂಭಿಸಿದ ಎಲ್ಲವನ್ನೂ ಇಲ್ಲಿ ನೋಡಬಹುದು.',
@@ -23,8 +23,21 @@ const card = (title, description, href, label) => `<article><h2>${title}</h2><p>
 
 export function exploreHub(language) {
   const t = text[language];
-  return `<section id="explore-hub" class="discovery section-intro"><span class="eyebrow">${language === 'kn' ? 'ಹುಡುಕಿ' : 'Explore'}</span><h1>${t.explore}</h1><p>${t.exploreIntro}</p>
-    <div class="sources hub-grid">${card(t.scholarships, t.scholarshipsHelp, '#explore-scholarships', t.open)}${card(t.schemes, t.schemesHelp, '#explore-schemes', t.open)}</div></section>`;
+  return `<section id="explore-hub" class="discovery section-intro" aria-labelledby="explore-title">
+    <div class="explore-heading"><h1 id="explore-title">${t.explore}</h1><p>${t.exploreIntro}</p></div>
+    <div class="explore-options">
+      <a class="explore-option" href="#explore-scholarships" aria-labelledby="explore-scholarships-title" aria-describedby="explore-scholarships-description">
+        <h2 id="explore-scholarships-title">${t.scholarships}</h2>
+        <p id="explore-scholarships-description">${t.scholarshipsHelp}</p>
+        <span class="explore-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="explore-option" href="#explore-schemes" aria-labelledby="explore-schemes-title" aria-describedby="explore-schemes-description">
+        <h2 id="explore-schemes-title">${t.schemes}</h2>
+        <p id="explore-schemes-description">${t.schemesHelp}</p>
+        <span class="explore-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>`;
 }
 
 export function activityHub(language) {

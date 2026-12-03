@@ -127,7 +127,7 @@ function render() {
         <div class="hero-copy"><p id="greeting"></p><h1 id="hero-title">${language === 'kn' ? 'ನಿಮಗೆ ಸಿಗುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find scholarships and government benefits made for you'}</h1><p>${language === 'kn' ? 'ನೀವು ಅರ್ಹರಾಗಬಹುದಾದ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ.' : 'Find scholarships and government schemes you may qualify for.'}</p>
           <div class="hero-actions home-primary-actions"><a class="action primary-benefit-action" href="#find-benefits">${language === 'kn' ? 'ನನಗೆ ಸಿಗುವ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Find Benefits for Me'}</a><a href="#explore-scholarships">${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು' : 'Explore Scholarships'} →</a><a href="#explore-schemes">${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Government Benefits'} →</a></div>
         </div>
-        <aside class="checker"><span class="eyebrow">${language === 'kn' ? 'ತ್ವರಿತ ಆಯ್ಕೆಗಳು' : 'Quick actions'}</span><h2>${language === 'kn' ? 'ಮುಂದೇನು ಮಾಡಬೇಕು?' : 'What would you like to do?'}</h2>
+        <aside class="checker"><h2>${language === 'kn' ? 'ತ್ವರಿತ ಆಯ್ಕೆಗಳು' : 'Quick actions'}</h2>
           <p><a href="#activity">${language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity'} →</a></p><p><a href="#scam">${language === 'kn' ? 'ಲಿಂಕ್ ಪರಿಶೀಲಿಸಿ' : 'Check a Link'} →</a></p><p><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ ಪಡೆಯಿರಿ' : 'Get Help'} →</a></p>
           <p><a href="#profile">${a.profile}</a> · <span id="profile-progress"></span></p><p><a href="#docs">${vaultTitle(language)} →</a></p></aside>
       </section>
