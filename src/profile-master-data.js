@@ -1,8 +1,8 @@
 export const locationSource = {
   name: 'Local Government Directory (LGD)',
-  url: 'https://data.gov.in/catalog/local-government-directory-lgd',
-  verifiedOn: '2026-12-02',
-  version: 'LGD monthly catalogue, November 2026'
+  url: 'https://lgdirectory.gov.in/',
+  verifiedOn: '2026-12-03',
+  version: 'LGD national directory snapshot, 3 December 2026'
 };
 
 export const institutionSource = {
@@ -16,7 +16,7 @@ export const districtLocationSource = {
   name: 'Dakshina Kannada District Administration',
   url: 'https://dk.nic.in/en/collectorate/',
   verifiedOn: '2026-12-02',
-  coverage: 'Nine current revenue taluks; locality suggestions are limited to published municipal places and are not a complete village directory.'
+  coverage: 'Nine current revenue taluks, with English and Kannada spellings checked against the district administration.'
 };
 
 export const occupationOptions = [
@@ -55,16 +55,6 @@ export const beneficiaryOptions = [
   ['citizen', 'General citizen', 'ಸಾಮಾನ್ಯ ನಾಗರಿಕ']
 ];
 
-export const taluksByDistrict = {
-  'Dakshina Kannada': ['Mangaluru', 'Moodabidri', 'Mulki', 'Ullal', 'Bantwal', 'Belthangady', 'Puttur', 'Sullia', 'Kadaba']
-};
-
-export const localitiesByTaluk = {
-  Mangaluru: ['Mangaluru', 'Bajpe', 'Kinnigoli'], Moodabidri: ['Moodabidri'], Mulki: ['Mulki'],
-  Ullal: ['Ullal', 'Someshwara', 'Kotekar'], Bantwal: ['Bantwal', 'Vittla'], Belthangady: ['Belthangady'],
-  Puttur: ['Puttur'], Sullia: ['Sullia'], Kadaba: ['Kadaba']
-};
-
 export const farmerTypes = ['Landowning Farmer', 'Tenant Farmer', 'Sharecropper', 'Agricultural Labourer',
   'Member of a Farming Household', 'Livestock Farmer', 'Other'];
 export const agricultureTypes = ['Crop Cultivation', 'Horticulture', 'Plantation Farming', 'Dairy Farming',
@@ -82,29 +72,6 @@ export const cropOptions = ['Paddy or Rice', 'Wheat', 'Maize', 'Ragi', 'Jowar', 
   'Other Crop', 'Not Sure'];
 export const livestockOptions = ['Cow', 'Buffalo', 'Goat', 'Sheep', 'Chicken', 'Duck', 'Pig', 'Rabbit',
   'Other livestock or poultry'];
-
-export const indianStates = [
-  ['AN', 'Andaman and Nicobar Islands'], ['AP', 'Andhra Pradesh'], ['AR', 'Arunachal Pradesh'],
-  ['AS', 'Assam'], ['BR', 'Bihar'], ['CH', 'Chandigarh'], ['CG', 'Chhattisgarh'],
-  ['DH', 'Dadra and Nagar Haveli and Daman and Diu'], ['DL', 'Delhi'], ['GA', 'Goa'],
-  ['GJ', 'Gujarat'], ['HR', 'Haryana'], ['HP', 'Himachal Pradesh'], ['JK', 'Jammu and Kashmir'],
-  ['JH', 'Jharkhand'], ['KA', 'Karnataka'], ['KL', 'Kerala'], ['LA', 'Ladakh'],
-  ['LD', 'Lakshadweep'], ['MP', 'Madhya Pradesh'], ['MH', 'Maharashtra'], ['MN', 'Manipur'],
-  ['ML', 'Meghalaya'], ['MZ', 'Mizoram'], ['NL', 'Nagaland'], ['OD', 'Odisha'],
-  ['PY', 'Puducherry'], ['PB', 'Punjab'], ['RJ', 'Rajasthan'], ['SK', 'Sikkim'],
-  ['TN', 'Tamil Nadu'], ['TS', 'Telangana'], ['TR', 'Tripura'], ['UP', 'Uttar Pradesh'],
-  ['UK', 'Uttarakhand'], ['WB', 'West Bengal']
-];
-
-export const districtsByState = {
-  Karnataka: [
-    'Bagalkote', 'Ballari', 'Belagavi', 'Bengaluru Rural', 'Bengaluru Urban', 'Bidar',
-    'Chamarajanagar', 'Chikkaballapura', 'Chikkamagaluru', 'Chitradurga', 'Dakshina Kannada',
-    'Davanagere', 'Dharwad', 'Gadag', 'Hassan', 'Haveri', 'Kalaburagi', 'Kodagu', 'Kolar',
-    'Koppal', 'Mandya', 'Mysuru', 'Raichur', 'Ramanagara', 'Shivamogga', 'Tumakuru',
-    'Udupi', 'Uttara Kannada', 'Vijayapura', 'Vijayanagara', 'Yadgir'
-  ]
-};
 
 export const educationLevels = [
   'Not currently enrolled', 'Pre-primary education', 'Primary education', 'Upper primary education',

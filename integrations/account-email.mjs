@@ -3,14 +3,21 @@ import { connectDatabase } from '../db/neon.mjs';
 
 export const emailTokenHash = token => createHash('sha256').update(token).digest('hex');
 
-export function emailConfigured() {
-  const origin = URL.parse(process.env.APP_URL ?? '');
-  return Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM && origin &&
-    (origin.protocol === 'https:' || (origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname))));
+export function accountEmailIssue(environment = process.env) {
+  const origin = URL.parse(environment.APP_URL ?? '');
+  const from = environment.RESEND_FROM?.trim() ?? '';
+  const address = from.match(/<([^<>]+)>$/)?.[1] ?? from;
+  if (!environment.RESEND_API_KEY?.trim() || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address) ||
+      !origin || origin.username || origin.password ||
+      !(origin.protocol === 'https:' || (origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname)))) {
+    return 'email_unavailable';
+  }
+  if (address.toLowerCase().endsWith('@resend.dev')) return 'email_test_sender';
+  return null;
 }
 
 export async function sendAccountEmail(account, purpose) {
-  if (!emailConfigured()) throw new Error('Email delivery is not configured');
+  if (accountEmailIssue()) throw new Error('Email delivery is not configured');
   const token = randomBytes(32).toString('hex');
   const hash = emailTokenHash(token);
   const sql = connectDatabase();
@@ -30,7 +37,11 @@ export async function sendAccountEmail(account, purpose) {
     body: JSON.stringify({ from: process.env.RESEND_FROM, to: [account.email], subject,
       text: subject + '\n\n' + link.href + '\n\nThis link expires in ' + lifetime + ' minutes. If you did not request it, you can ignore this email.' })
   });
-  if (!response.ok) throw new Error('Email provider rejected delivery');
+  if (!response.ok) {
+    await connectDatabase()`DELETE FROM public.account_email_tokens WHERE token_hash = ${hash}`;
+    // Keep provider status in server logs without recording addresses or reset links.
+    throw Object.assign(new Error('Email provider rejected the request'), { providerStatus: response.status });
+  }
 }
 
 export async function consumeEmailToken(token, purpose, passwordHash) {

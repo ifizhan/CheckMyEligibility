@@ -3,7 +3,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { loadImage } from '@napi-rs/canvas';
-import { readAccount } from './account.mjs';
+import { readProfile } from './account.mjs';
 import { connectDatabase } from '../db/neon.mjs';
 import { privateStorage, storageConfigured } from '../integrations/private-storage.mjs';
 import { accountHasAccess } from '../account-access.mjs';
@@ -32,7 +32,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(async (req, res, next) => {
-  const account = await readAccount(req);
+  const account = await readProfile(req);
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
   if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
   res.locals.account = account;

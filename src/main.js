@@ -1,4 +1,7 @@
 import { speak, stopSpeech } from './speech.js';
+import { icon, routeGraphic } from './icons.js';
+import { bindHomeMotion } from './home-motion.js';
+import { bindProfileSwitcher, profileSwitcher } from './managed-profiles.js';
 import { defineCustomElements } from '@ionic/core/loader';
 import '@ionic/core/css/core.css';
 import './style.css';
@@ -32,7 +35,11 @@ const copy = {
     scholarships: 'National Scholarship Portal', scholarshipInfo: 'Browse scholarships and announcements published by the Government of India.',
     schemes: 'Karnataka Government Schemes', schemeInfo: 'Explore government services through Karnataka’s official Seva Sindhu portal.',
     open: 'Open official portal', error: 'The checker is unavailable. Please try again.', report: 'Security assessment',
-    warnings: 'Warning signs', checks: 'Checks performed', precautions: 'Recommended precautions'
+    warnings: 'Warning signs', checks: 'Checks performed', precautions: 'Recommended precautions',
+    scamExample: 'Use an example', scamHow: 'How the check works',
+    scamLinkHow: 'We compare the website name with known scholarship portals and look for misleading addresses.',
+    scamMessageHow: 'We look for requests for one-time codes or payment, pressure to act quickly, and promises of guaranteed awards.',
+    scamResultHow: 'The result shows warning signs and what to do next. A result with no warning signs cannot confirm the link or message is genuine.'
   },
   kn: {
     home: 'ಮುಖಪುಟ', explore: 'ಅನ್ವೇಷಿಸಿ', scam: 'ವಂಚನೆ ಪರಿಶೀಲನೆ', security: 'ವಿದ್ಯಾರ್ಥಿವೇತನ ವಂಚನೆ ಪರಿಶೀಲಕ',
@@ -44,7 +51,11 @@ const copy = {
     scholarships: 'ರಾಷ್ಟ್ರೀಯ ವಿದ್ಯಾರ್ಥಿವೇತನ ಪೋರ್ಟಲ್', scholarshipInfo: 'ಭಾರತ ಸರ್ಕಾರದ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಪ್ರಕಟಣೆಗಳನ್ನು ನೋಡಿ.',
     schemes: 'ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು', schemeInfo: 'ಕರ್ನಾಟಕದ ಅಧಿಕೃತ ಸೇವಾ ಸಿಂಧು ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಸರ್ಕಾರಿ ಸೇವೆಗಳನ್ನು ನೋಡಿ.',
     open: 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ತೆರೆಯಿರಿ', error: 'ಪರಿಶೀಲನೆ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', report: 'ಸುರಕ್ಷತಾ ವರದಿ',
-    warnings: 'ಎಚ್ಚರಿಕೆಗಳು', checks: 'ಮಾಡಿದ ಪರಿಶೀಲನೆಗಳು', precautions: 'ಮುನ್ನೆಚ್ಚರಿಕೆಗಳು'
+    warnings: 'ಎಚ್ಚರಿಕೆಗಳು', checks: 'ಮಾಡಿದ ಪರಿಶೀಲನೆಗಳು', precautions: 'ಮುನ್ನೆಚ್ಚರಿಕೆಗಳು',
+    scamExample: 'ಉದಾಹರಣೆ ಬಳಸಿ', scamHow: 'ಪರಿಶೀಲನೆ ಹೇಗೆ ನಡೆಯುತ್ತದೆ?',
+    scamLinkHow: 'ವೆಬ್‌ಸೈಟ್ ಹೆಸರನ್ನು ತಿಳಿದಿರುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಪೋರ್ಟಲ್‌ಗಳೊಂದಿಗೆ ಹೋಲಿಸಿ, ತಪ್ಪು ದಾರಿಗೆಳೆಯುವ ವಿಳಾಸಗಳನ್ನು ಹುಡುಕುತ್ತೇವೆ.',
+    scamMessageHow: 'ಒಟಿಪಿ ಅಥವಾ ಹಣ ಕೇಳುವ, ತಕ್ಷಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಲು ಒತ್ತಡ ಹಾಕುವ ಅಥವಾ ಖಚಿತ ಬಹುಮಾನ ನೀಡುವುದಾಗಿ ಹೇಳುವ ಪದಗಳನ್ನು ಹುಡುಕುತ್ತೇವೆ.',
+    scamResultHow: 'ಫಲಿತಾಂಶವು ಎಚ್ಚರಿಕೆಗಳನ್ನೂ ಮುಂದೇನು ಮಾಡಬೇಕೆಂದೂ ತೋರಿಸುತ್ತದೆ. ಎಚ್ಚರಿಕೆ ಸಿಗದಿದ್ದರೂ ಲಿಂಕ್ ಅಥವಾ ಸಂದೇಶ ಅಸಲಿ ಎಂದು ಖಚಿತವಾಗುವುದಿಲ್ಲ.'
   }
 };
 let language = localStorage.getItem('language') === 'kn' ? 'kn' : 'en';
@@ -57,6 +68,7 @@ let googleEnabled = false;
 let eligibilityAnswers = {};
 let hasEligibilityResult = false;
 let account = null;
+let stopHomeMotion;
 
 function applyAccountPreferences(next) {
   const details = next?.details ?? {};
@@ -76,7 +88,7 @@ function applyAccountPreferences(next) {
 function updateAccount(next, route) {
   const previousId = account?.id;
   const sessionAccountId = sessionStorage.getItem('cme-account-id');
-  if (!next) {
+  if (!next || (previousId && previousId !== next.id)) {
     draft = '';
     assessment = undefined;
     eligibilityAnswers = {};
@@ -89,6 +101,8 @@ function updateAccount(next, route) {
   if (next?.id) sessionStorage.setItem('cme-account-id', next.id);
   else sessionStorage.removeItem('cme-account-id');
   account = next;
+  if (next?.profile_owner_id) sessionStorage.setItem('cme-active-person', next.id);
+  else sessionStorage.removeItem('cme-active-person');
   applyAccountPreferences(account);
   if (route) route = resolveScreen(route, account);
   if (route && location.hash !== route) location.hash = route;
@@ -98,6 +112,8 @@ function updateAccount(next, route) {
 let renderedRoute;
 
 function render() {
+  stopHomeMotion?.();
+  stopHomeMotion = undefined;
   stopSpeech();
   const t = copy[language];
   const e = eligibilityCopy[language];
@@ -113,25 +129,27 @@ function render() {
   const activePage = route.split('/')[0];
   const screen = activePage.slice(1) || 'home';
   const searchQuery = screen === 'explore-search' ? new URLSearchParams(route.split('/')[1]).get('q') ?? '' : '';
-  const navLink = (href, label) => `<a href="${href}"${activePage === href || (href === '#explore' && activePage.startsWith('#explore-')) ? ' aria-current="page"' : ''}>${label}</a>`;
+  const navLink = (href, label, symbol) => `<a href="${href}"${activePage === href || (href === '#explore' && activePage.startsWith('#explore-')) ? ' aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`;
   const hasAccountAccess = Boolean(account && (account.email_verified_at || account.requires_email_verification === false));
   const showNavigation = Boolean(hasAccountAccess && account.categories.length);
   const needsProfile = screen === 'home' && Boolean(account && validateProfilePayload(account).length);
   const backTarget = library || vault ? '#activity' : screen.startsWith('explore-') ? '#explore' : '#home';
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#15191e' : '#f7f8f9';
   app.innerHTML = `
     <button class="skip-link" type="button" id="skip-to-content">${language === 'kn' ? 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ' : 'Skip to main content'}</button>
     <header><div class="header-inner${showNavigation ? ' header-with-search' : ''}">
-      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">✓</span> Check My Eligibility</a>
+      <a class="brand" href="#home"><img class="brand-mark" src="/eligibility-mark.svg" width="40" height="40" alt=""> <span>Check My Eligibility</span></a>
       ${showNavigation ? `<form id="global-search" class="global-search" role="search">
         <input name="q" type="search" required maxlength="120" aria-label="${language === 'kn' ? 'ಅವಕಾಶಗಳನ್ನು ಹುಡುಕಿ' : 'Search opportunities'}" placeholder="${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಯೋಜನೆ ಹುಡುಕಿ' : 'Search scholarships and schemes'}">
-        <button class="action" type="submit">${language === 'kn' ? 'ಹುಡುಕಿ' : 'Search'}</button>
+        <button class="action" type="submit">${icon('search')}${language === 'kn' ? 'ಹುಡುಕಿ' : 'Search'}</button>
       </form>` : ''}
       <div class="preferences"><button id="language" lang="${language === 'en' ? 'kn' : 'en'}">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
       <button id="theme" aria-label="${language === 'kn' ? 'ಕತ್ತಲೆ ರೂಪ ಬದಲಿಸಿ' : 'Toggle dark mode'}" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
-      ${showNavigation ? `<div class="header-navigation"><nav aria-label="${language === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary'}">${navLink('#home', t.home)}${navLink('#explore', t.explore)}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity')}${navLink('#profile', a.profile)}</nav>${assistanceBar(language)}</div>` : ''}
+      ${showNavigation ? `<div class="header-navigation"><nav aria-label="${language === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary'}">${navLink('#home', t.home, 'home')}${navLink('#explore', t.explore, 'explore')}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity', 'activity')}${navLink('#profile', a.profile, 'profile')}</nav>${assistanceBar(language)}</div>` : ''}
     </div></header>
+    ${hasAccountAccess ? profileSwitcher(language) : ''}
     ${hasAccountAccess && !showNavigation ? assistanceBar(language) : ''}
     ${hasAccountAccess && screen !== 'home' ? proactiveGuidance(language, route, account) : ''}
     ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
@@ -151,8 +169,9 @@ function render() {
       ${erasmusSection(language)}
       ${guideSection(language)}
       <section id="scam" class="discovery" aria-labelledby="scam-title">
-        <span class="eyebrow">${t.security}</span><h2 id="scam-title">${t.title}</h2><p>${t.intro}</p>
-        <div class="checker">
+        <div class="route-hero scam-hero"><div><h1 id="scam-title">${t.title}</h1><p>${t.intro}</p></div>
+          ${routeGraphic('documents', 'search', 'shield')}</div>
+        <div class="scam-layout"><div class="checker">
           <div class="modes" aria-label="${t.security}">
             <button data-mode="url" aria-pressed="${mode === 'url'}">${t.url}</button>
             <button data-mode="message" aria-pressed="${mode === 'message'}">${t.message}</button>
@@ -162,12 +181,19 @@ function render() {
             ${mode === 'url'
               ? `<input id="value" type="url" maxlength="2048" required placeholder="${t.placeholder}" autocomplete="off" spellcheck="false">`
               : `<textarea id="value" maxlength="6000" rows="4" required placeholder="${t.messagePlaceholder}"></textarea>`}
-            <ion-button id="analyze" type="submit" expand="block">${mode === 'url' ? t.analyze : t.analyzeMessage}</ion-button>
+            <div class="source-links scam-form-actions">
+              <button class="action" id="analyze" type="submit">${mode === 'url' ? t.analyze : t.analyzeMessage}</button>
+              <button class="secondary-action" id="scam-example" type="button">${t.scamExample}</button>
+            </div>
             ${mode === 'url' && reputationEnabled ? `<label class="inline-check"><input id="reputation-opt-in" type="checkbox">
             ${language === 'kn' ? 'ಸೈಟ್ ವಿಳಾಸವನ್ನು Google Safe Browsing ಮೂಲಕ ಪರಿಶೀಲಿಸಿ' : 'Also check the site address with Google Safe Browsing'}</label>` : ''}
           </form>
-          <p class="privacy">${t.privacy}</p>
-        </div>
+          ${mode === 'url' ? `<p class="privacy">${t.privacy}</p>` : ''}
+        </div><aside class="scam-explanation" aria-labelledby="scam-how-title">
+          <h2 id="scam-how-title" class="icon-label">${icon('shield')}${t.scamHow}</h2>
+          <p>${mode === 'url' ? t.scamLinkHow : t.scamMessageHow}</p>
+          <p>${t.scamResultHow}</p>
+        </aside></div>
         <div id="result" aria-live="polite"></div>
       </section>
     </main>`}`;
@@ -206,13 +232,17 @@ function render() {
     dark = !dark;
     localStorage.setItem('theme', dark ? 'dark' : 'light');
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#15191e' : '#f7f8f9';
     document.querySelector('#theme').setAttribute('aria-pressed', String(dark));
     document.querySelector('#theme').textContent = dark ? '☀' : '☾';
   };
   bindAssistance(language);
+  if (screen === 'home') stopHomeMotion = bindHomeMotion(document.querySelector('.home-dashboard'));
+  else if (main?.classList.contains('auth-page')) stopHomeMotion = bindHomeMotion(main);
+  bindProfileSwitcher(account, language, selected => updateAccount(selected, '#home'));
   bindProactiveGuidance(language, account);
   if (screen === 'home' && routeChanged && account?.details?.spokenInstructions === 'yes') {
-    speak(document.querySelector('#hero-title').textContent, language);
+    speak(document.querySelector('.home-feature > p:not(.home-product-name)').textContent, language);
   }
   if (admin) {
     bindAdmin(language);
@@ -229,12 +259,14 @@ function render() {
     document.querySelector('.profile-page article').append(link);
   }
   if (accountRoute) {
-    bindAccountScreen(language, route, account, updateAccount);
+    bindAccountScreen(language, route, account, (next, destination) => {
+      if (main?.isConnected) updateAccount(next, destination);
+    });
     return;
   }
   bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : '', activityView, searchQuery);
   if (library) return;
-  bindBenefits(language, screen === 'find-benefits', account?.details?.spokenInstructions === 'yes');
+  bindBenefits(language, screen === 'find-benefits', account?.details?.spokenInstructions === 'yes', account?.id);
   bindYuva(language);
   bindPostgraduateChecks(language);
   bindGuide(language, account);
@@ -244,6 +276,13 @@ function render() {
   const field = document.querySelector('#value');
   field.value = draft;
   field.addEventListener('input', () => { draft = field.value; });
+  document.querySelector('#scam-example').onclick = () => {
+    draft = mode === 'url' ? 'https://scholarships-gov.example/apply' : 'Send your OTP to claim your guaranteed scholarship.';
+    assessment = undefined;
+    field.value = draft;
+    showAssessment();
+    field.focus();
+  };
   for (const button of document.querySelectorAll('[data-mode]')) {
     button.onclick = () => {
       if (mode === button.dataset.mode) return;
@@ -319,7 +358,7 @@ async function submit(event) {
     const response = await fetch('/api/scam', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: mode, value: draft, checkReputation: Boolean(document.querySelector('#reputation-opt-in')?.checked) })
+      body: JSON.stringify({ kind: mode, value: currentForm.querySelector('#value').value, checkReputation: Boolean(document.querySelector('#reputation-opt-in')?.checked) })
     });
     const data = await response.json();
     if (currentForm.isConnected) assessment = response.ok ? data : { error: data.error || t.error };
@@ -336,6 +375,7 @@ async function submit(event) {
 
 window.addEventListener('hashchange', () => {
   render();
+  if (location.hash === '#home') { window.scrollTo(0, 0); return; }
   const section = document.getElementById(location.hash.slice(1));
   if (section) section.scrollIntoView();
   else window.scrollTo(0, 0);
@@ -343,7 +383,12 @@ window.addEventListener('hashchange', () => {
 
 app.innerHTML = '<main class="profile-page"><h1>Check My Eligibility</h1><p role="status">Checking your session…</p></main>';
 Promise.all([
-  accountRequest().then(saved => { account = saved; applyAccountPreferences(account); }).catch(() => {}),
+  accountRequest('GET', undefined, sessionStorage.getItem('cme-active-person'))
+    .catch(() => {
+      sessionStorage.removeItem('cme-active-person');
+      return accountRequest();
+    })
+    .then(saved => { account = saved; applyAccountPreferences(account); }).catch(() => {}),
   fetch('/api/account?view=google-config', { signal: AbortSignal.timeout(3000) }).then(response => response.json())
     .then(data => { googleEnabled = data.enabled === true; }).catch(() => {}),
   fetch('/api/scam', { signal: AbortSignal.timeout(3000) }).then(response => response.json())

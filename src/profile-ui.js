@@ -1,10 +1,12 @@
+import { bindLocationPickers, locationField } from './location-picker.js';
+import { profileUrl } from './managed-profiles.js';
 import { listen, speak } from './speech.js';
+import { profileIcon } from './profile-icons.js';
 import { updateProactiveGuidance } from './proactive-guidance.js';
 import { ageFromDateOfBirth, localCalendarDate, profileCompletion, profileSuggestions, validDateOfBirth } from './profile-fields.js';
 import { agricultureTypes, beneficiaryOptions, categoryOptions, cropOptions, degreesByLevel, districtLocationSource,
-  districtsByState, educationLevels, farmerTypes, indianStates, irrigationSources, institutionSource,
-  livestockOptions, localitiesByTaluk, locationSource, occupationOptions, specializationsByDegree,
-  taluksByDistrict } from './profile-master-data.js';
+  educationLevels, farmerTypes, irrigationSources, institutionSource,
+  livestockOptions, locationSource, occupationOptions, specializationsByDegree } from './profile-master-data.js';
 
 const copy = {
   en: {
@@ -93,14 +95,13 @@ export function profilePanel(account, language, onboarding = false) {
   const completion = profileCompletion(account);
   const initials = account.name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
   const categoryLabels = account.categories.map(key => categoryOptions.find(item => item[0] === key)?.[language === 'kn' ? 2 : 1] ?? key);
-  const stateOptions = indianStates.map(item => item[1]);
   const beneficiaryCheckboxes = beneficiaryOptions.map(([key, en, kn]) =>
-    `<label><input type="checkbox" name="categories" value="${key}"${account.categories.includes(key) ? ' checked' : ''}> ${language === 'kn' ? kn : en}</label>`).join('');
+    `<label class="illustrated-choice"><input type="checkbox" name="categories" value="${key}"${account.categories.includes(key) ? ' checked' : ''}>${profileIcon(key)}<span>${language === 'kn' ? kn : en}</span></label>`).join('');
   const existingOccupationTypes = splitValues(details.occupationTypes);
   const fallbackOccupations = existingOccupationTypes.length ? existingOccupationTypes : occupationOptions
     .filter(([, , , category]) => account.categories.includes(category)).map(([key]) => key);
   const occupationCheckboxes = occupationOptions.map(([key, en, kn]) =>
-    `<label class="occupation-option" data-search="${escape(`${en} ${kn}`.toLowerCase())}"><input type="checkbox" name="occupationChoice" value="${key}"${fallbackOccupations.includes(key) ? ' checked' : ''}> ${language === 'kn' ? kn : en}</label>`).join('');
+    `<label class="occupation-option illustrated-choice" data-search="${escape(`${en} ${kn}`.toLowerCase())}"><input type="checkbox" name="occupationChoice" value="${key}"${fallbackOccupations.includes(key) ? ' checked' : ''}>${profileIcon(key)}<span>${language === 'kn' ? kn : en}</span></label>`).join('');
   const yesterday = new Date(localCalendarDate() + 'T00:00:00+05:30');
   yesterday.setDate(yesterday.getDate() - 1);
   const maxBirthDate = localCalendarDate(yesterday);
@@ -114,12 +115,12 @@ export function profilePanel(account, language, onboarding = false) {
     `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ *' : 'Preferred language *'}</span><select name="preferredLanguage" required><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') === 'en' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>`;
 
   const location = `<label class="profile-field"><span>${language === 'kn' ? 'ದೇಶ' : 'Country'} *</span><input name="country" value="India" readonly required></label>` +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ಪ್ರಸ್ತುತ ರಾಜ್ಯ *' : 'Current residence state *'}</span><input name="state" list="state-list" value="${escape(account.state)}" maxlength="80" autocomplete="off" required><datalist id="state-list">${stateOptions.map(item => `<option value="${item}">`).join('')}</datalist></label>` +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ಜಿಲ್ಲೆ *' : 'District *'}</span><input name="district" list="district-list" value="${escape(account.district)}" maxlength="80" autocomplete="off" required><datalist id="district-list"></datalist><small id="district-help"></small></label>` +
-    select(account, 'domicileState', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ರಾಜ್ಯ' : 'Domicile state', stateOptions) +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ತಾಲೂಕು ಅಥವಾ ಉಪಜಿಲ್ಲೆ' : 'Taluk or subdistrict'}</span><input name="taluk" list="taluk-list" value="${escape(details.taluk ?? '')}" maxlength="80"><datalist id="taluk-list"></datalist><small id="taluk-help"></small></label>` +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ನಗರ, ಪಟ್ಟಣ ಅಥವಾ ಗ್ರಾಮ' : 'City, town or village'}</span><input name="locality" list="locality-list" value="${escape(details.locality ?? '')}" maxlength="120"><datalist id="locality-list"></datalist><small id="locality-help"></small></label>` +
-    input(account, 'pinCode', language === 'kn' ? 'ಪಿನ್ ಕೋಡ್' : 'PIN code', 'inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6"') +
+    locationField('state', language === 'kn' ? 'ಪ್ರಸ್ತುತ ರಾಜ್ಯ ಅಥವಾ ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶ *' : 'State or Union Territory *', escape(account.state), language, true) +
+    locationField('district', language === 'kn' ? 'ಜಿಲ್ಲೆ *' : 'District *', escape(account.district), language, true) +
+    locationField('taluk', language === 'kn' ? 'ತಾಲೂಕು ಅಥವಾ ಉಪಜಿಲ್ಲೆ' : 'Taluk or subdistrict', escape(details.taluk ?? ''), language) +
+    locationField('locality', language === 'kn' ? 'ನಗರ, ಪಟ್ಟಣ ಅಥವಾ ಗ್ರಾಮ' : 'City, town or village', escape(details.locality ?? ''), language) +
+    locationField('domicileState', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ರಾಜ್ಯ' : 'Domicile state', escape(details.domicileState ?? ''), language) +
+    input(account, 'pinCode', language === 'kn' ? 'ಪಿನ್ ಕೋಡ್' : 'PIN code', 'inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6"') +
     select(account, 'residenceType', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ಪ್ರಕಾರ' : 'Residence type', ['Rural', 'Urban', 'Prefer not to disclose']);
 
   const education = select(account, 'educationLevel', language === 'kn' ? 'ಪ್ರಸ್ತುತ ಶಿಕ್ಷಣ ಮಟ್ಟ' : 'Current education level', educationLevels) +
@@ -185,12 +186,12 @@ export function profilePanel(account, language, onboarding = false) {
   const hasDraft = Object.keys(details).length > 0 || account.state || account.district || account.categories.length;
   const view = `<section id="profile-view"${onboarding ? ' hidden' : ''}>
     <dl class="profile-summary">${summaryValue(t.personal, account.name)}${summaryValue('Email', account.email)}
-      ${summaryValue(t.categories, categoryLabels.join(', '))}${summaryValue(t.location, [account.district, account.state].filter(Boolean).join(', '))}
+      ${summaryValue(t.categories, categoryLabels.join(', '))}${summaryValue(t.location, [details.locality, details.taluk, account.district, account.state, details.pinCode].filter(Boolean).join(', '))}
       ${account.categories.includes('student') ? summaryValue(t.education, [details.degree || details.course, details.educationLevel || details.education, details.institution].filter(Boolean).join(' · ')) : ''}</dl>
     <button type="button" class="action" id="edit-profile">${t.edit}</button></section>`;
 
   const avatar = account.has_profile_photo
-    ? `<img class="profile-avatar profile-avatar-image" src="/api/profile-photo" alt="${language === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ' : 'Profile photograph'}">`
+    ? `<img class="profile-avatar profile-avatar-image" src="${profileUrl('/api/profile-photo', account.id)}" alt="${language === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ' : 'Profile photograph'}">`
     : `<div class="profile-avatar" aria-label="Profile initials">${escape(initials)}</div>`;
   return `<div class="profile-hero">${avatar}<div>
       <h1>${escape(account.name)}</h1><p>${escape(account.email)} · ${t.verified}</p>
@@ -238,16 +239,7 @@ export function bindProfileEditor(form, account, language) {
   const welcome = document.querySelector('#profile-welcome');
   const start = document.querySelector('#start-profile');
   const wizard = Boolean(welcome);
-  const state = form.elements.namedItem('state');
-  const district = form.elements.namedItem('district');
-  const districtList = form.querySelector('#district-list');
-  const districtHelp = form.querySelector('#district-help');
-  const taluk = form.elements.namedItem('taluk');
-  const talukList = form.querySelector('#taluk-list');
-  const talukHelp = form.querySelector('#taluk-help');
-  const locality = form.elements.namedItem('locality');
-  const localityList = form.querySelector('#locality-list');
-  const localityHelp = form.querySelector('#locality-help');
+  const resolveLocation = bindLocationPickers(form, language);
   const education = form.elements.namedItem('educationLevel');
   const degree = form.elements.namedItem('degree');
   const degreeList = form.querySelector('#degree-list');
@@ -298,37 +290,14 @@ export function bindProfileEditor(form, account, language) {
     for (const [name, valid] of checks) {
       const field = form.elements.namedItem(name); if (field && section.contains(field) && !valid(field.value)) return name === 'dateOfBirth' ? ['dateOfBirth', language === 'kn' ? 'ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕ ನಮೂದಿಸಿ.' : 'Please enter a valid date of birth.'] : [name, language === 'kn' ? 'ಈ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.' : 'Please complete this required information.'];
     }
+    const pin = form.elements.namedItem('pinCode');
+    if (section.contains(pin) && pin.value && !/^\d{6}$/.test(pin.value)) return ['pinCode', language === 'kn' ? 'ಆರು ಅಂಕಿಗಳ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Enter a six-digit PIN code.'];
     if (section.classList.contains('profile-categories') && !new FormData(form).getAll('occupationChoice').length) return ['occupationTypes', language === 'kn' ? 'ನೀವು ಈಗ ಏನು ಮಾಡುತ್ತೀರಿ ಎಂದು ಆಯ್ಕೆಮಾಡಿ.' : 'Please select what you currently do.'];
     if (section.dataset.profileCategories?.includes('student') && !education.value) return ['educationLevel', language === 'kn' ? 'ಪ್ರಸ್ತುತ ಶಿಕ್ಷಣ ಮಟ್ಟ ಆಯ್ಕೆಮಾಡಿ.' : 'Please select your current education level.'];
     if (section.dataset.profileCategories?.includes('farmer') && !form.elements.namedItem('farmerType').value) return ['farmerType', language === 'kn' ? 'ರೈತರ ಪ್ರಕಾರ ಆಯ್ಕೆಮಾಡಿ.' : 'Please select the type of farmer.'];
     return null;
   }
 
-  function updateDistricts(reset = false) {
-    const options = districtsByState[state.value] ?? [];
-    districtList.replaceChildren(...options.map(name => Object.assign(document.createElement('option'), { value: name })));
-    districtHelp.textContent = options.length ? (language === 'kn' ? 'ಆಯ್ದ ರಾಜ್ಯದ ಅಧಿಕೃತ ಜಿಲ್ಲೆಗಳು.' : 'Official districts for the selected state.')
-      : (language === 'kn' ? 'ಈ ರಾಜ್ಯದ ಜಿಲ್ಲೆ ಡೇಟಾ ಇನ್ನೂ ಆಮದು ಆಗಿಲ್ಲ; ಕೈಯಾರೆ ನಮೂದಿಸಿ.' : 'District data for this state is not imported yet; enter it manually.');
-    if (reset) district.value = '';
-    updateTaluks(reset);
-  }
-  function updateTaluks(reset = false) {
-    const options = state.value === 'Karnataka' ? taluksByDistrict[district.value] ?? [] : [];
-    talukList.replaceChildren(...options.map(name => Object.assign(document.createElement('option'), { value: name })));
-    talukHelp.textContent = options.length
-      ? (language === 'kn' ? 'ದಕ್ಷಿಣ ಕನ್ನಡ ಜಿಲ್ಲಾಡಳಿತದಿಂದ ಪರಿಶೀಲಿಸಿದ ತಾಲೂಕುಗಳು.' : 'Taluks verified from the Dakshina Kannada district administration.')
-      : (language === 'kn' ? 'ಈ ಜಿಲ್ಲೆಗೆ ತಾಲೂಕು ಪಟ್ಟಿ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ; ಕೈಯಾರೆ ನಮೂದಿಸಬಹುದು.' : 'A verified taluk list is not available for this district yet; you may enter it manually.');
-    if (reset) taluk.value = '';
-    updateLocalities(reset);
-  }
-  function updateLocalities(reset = false) {
-    const options = localitiesByTaluk[taluk.value] ?? [];
-    localityList.replaceChildren(...options.map(name => Object.assign(document.createElement('option'), { value: name })));
-    localityHelp.textContent = options.length
-      ? (language === 'kn' ? 'ಬೆಂಬಲಿತ ಪಟ್ಟಣ/ನಗರ ಆಯ್ಕೆಗಳು. ಗ್ರಾಮ ಪಟ್ಟಿ ಪೂರ್ಣವಾಗಿಲ್ಲ; ಕೈಯಾರೆ ನಮೂದಿಸಬಹುದು.' : 'Supported city/town choices. Village coverage is not complete; manual entry is allowed.')
-      : (language === 'kn' ? 'ಸ್ಥಳವನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿದರೆ ಅದು ಪರಿಶೀಲಿಸದ ನಮೂದು ಆಗಿರುತ್ತದೆ.' : 'A manually entered locality is kept as unverified profile information.');
-    if (reset) locality.value = '';
-  }
   function updateDegrees(reset = false) {
     const options = degreesByLevel[education.value] ?? ['Other'];
     degreeList.replaceChildren(...options.map(name => Object.assign(document.createElement('option'), { value: name })));
@@ -383,9 +352,6 @@ export function bindProfileEditor(form, account, language) {
     for (const option of benefitOptions.options) option.hidden = Boolean(query) && !option.textContent.toLowerCase().includes(query);
   });
 
-  state.addEventListener('change', () => updateDistricts(true));
-  district.addEventListener('change', () => updateTaluks(true));
-  taluk.addEventListener('change', () => updateLocalities(true));
   education.addEventListener('change', () => updateDegrees(true));
   degree.addEventListener('change', () => updateSpecializations(true));
   birth.addEventListener('change', updateAge);
@@ -460,7 +426,7 @@ export function bindProfileEditor(form, account, language) {
       const record = () => listen(voice, language, heard => {
         if (section !== relevantSections()[stepIndex]) return;
         let target = field;
-        let value = heard;
+        let value = field ? resolveLocation(field, heard) : heard;
         if (occupation) {
           const choice = occupationOptions.find(([key, en, kn]) => [key, en, kn].some(label => normalize(label) === normalize(heard)));
           target = choice && [...form.querySelectorAll('input[name=occupationChoice]')].find(item => item.value === choice[0]);
@@ -502,10 +468,10 @@ export function bindProfileEditor(form, account, language) {
     };
 
   }
-  updateDistricts(); updateDegrees(); updateSpecializations(); updateAge(); updateSections(); updateBenefitPanel(); updateFarmerQuestions(); loadBenefits();
+  updateDegrees(); updateSpecializations(); updateAge(); updateSections(); updateBenefitPanel(); updateFarmerQuestions(); loadBenefits();
 }
 
-export function bindProfilePhoto(language, refresh) {
+export function bindProfilePhoto(language, profileId, refresh) {
   const input = document.querySelector('#profile-photo-input');
   const upload = document.querySelector('#upload-profile-photo');
   const remove = document.querySelector('#remove-profile-photo');
@@ -549,7 +515,7 @@ export function bindProfilePhoto(language, refresh) {
     try {
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .86));
       if (!blob) throw new Error('crop_failed');
-      const response = await fetch('/api/profile-photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      const response = await fetch(profileUrl('/api/profile-photo', profileId), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       if (!response.ok) throw new Error((await response.json()).error);
       dialog.close(); await refresh();
     } catch {
@@ -560,7 +526,7 @@ export function bindProfilePhoto(language, refresh) {
   if (remove) remove.onclick = async () => {
     remove.disabled = true;
     try {
-      const response = await fetch('/api/profile-photo', { method: 'DELETE' });
+      const response = await fetch(profileUrl('/api/profile-photo', profileId), { method: 'DELETE' });
       if (!response.ok) throw new Error('remove_failed');
       await refresh();
     } catch {

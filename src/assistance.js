@@ -7,14 +7,14 @@ const labels = {
 
 const tours = {
   en: [
-    ['#home', '.primary-benefit-action', 'Select Find Benefits for Me to check scholarships and government schemes using your profile.'],
+    ['#home', '.primary-benefit-action', 'Select Check My Eligibility to find scholarships and government schemes using your profile.'],
     ['#find-benefits', '[data-benefit-mode="all"]', 'Choose this option to check both scholarships and government benefits.'],
     ['#find-benefits', '#benefit-results article .source-links button', 'Review why an opportunity matches. You can save it or open Help Me Apply.'],
     ['#find-benefits', 'nav a[href="#activity"]', 'Open My Activity to manage saved opportunities, applications, documents and reminders.'],
     ['#activity', '.activity-grid article a', 'Choose the personal activity you want to manage.']
   ],
   kn: [
-    ['#home', '.primary-benefit-action', 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಬಳಸಿ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ನನಗೆ ಸಿಗುವ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ.'],
+    ['#home', '.primary-benefit-action', 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಬಳಸಿ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಲು ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ ಆಯ್ಕೆಮಾಡಿ.'],
     ['#find-benefits', '[data-benefit-mode="all"]', 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಪ್ರಯೋಜನ ಎರಡನ್ನೂ ಪರಿಶೀಲಿಸಲು ಈ ಆಯ್ಕೆಮಾಡಿ.'],
     ['#find-benefits', '#benefit-results article .source-links button', 'ಅವಕಾಶ ಏಕೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ ಎಂದು ನೋಡಿ. ಅದನ್ನು ಉಳಿಸಬಹುದು ಅಥವಾ ಅರ್ಜಿ ಸಹಾಯ ತೆರೆಯಬಹುದು.'],
     ['#find-benefits', 'nav a[href="#activity"]', 'ಉಳಿಸಿದ ಅವಕಾಶಗಳು, ಅರ್ಜಿಗಳು, ದಾಖಲೆಗಳು ಮತ್ತು ಜ್ಞಾಪನೆಗಳಿಗೆ ನನ್ನ ಚಟುವಟಿಕೆ ತೆರೆಯಿರಿ.'],
@@ -112,7 +112,7 @@ export function bindAssistance(language) {
       return true;
     };
     if (/^(what.*next|ಮುಂದೇನು|ಏನು ಮಾಡಬೇಕು)$/iu.test(command)) {
-      const next = find('#next-step-title') || find('.home-feature h1');
+      const next = find('#next-step-title') || find('.home-feature > p:not(.home-product-name)');
       if (next) return speakText(next.textContent, language);
     }
     if (/^(next|continue|ಮುಂದೆ|ಮುಂದುವರಿಸಿ)$/iu.test(command) && (click('#next-profile-step, .apply-next') || click('#next-step-action, .home-feature .primary-benefit-action'))) return;

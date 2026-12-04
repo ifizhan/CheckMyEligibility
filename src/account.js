@@ -1,3 +1,4 @@
+import { profileUrl } from './managed-profiles.js';
 import { bindProfileEditor, bindProfilePhoto, collectProfile, focusProfileField, profilePanel } from './profile-ui.js';
 import { validateProfilePayload } from './profile-fields.js';
 
@@ -13,7 +14,7 @@ const words = {
     privacyBody: 'We store your account email, profile and saved activity so you can use your account across devices. Resend delivers account emails. Delete your account from your profile. Never share banking details or passwords in forms outside sign-in and account settings.',
     termsBody: 'This independent project helps you find opportunities and check published criteria. Confirm rules and deadlines with the official provider before applying. Providers decide awards and benefits.',
     name: 'Full name', email: 'Email address', password: 'Password', confirm: 'Confirm password',
-    show: 'Show password', hide: 'Hide password', tagline: 'Find support for your next step.',
+    show: 'Show password', hide: 'Hide password', tagline: 'Find benefits that match you.',
     description: 'Explore scholarships and Karnataka government schemes, check requirements, and keep your profile in one place.',
     formDescription: 'Use your email address to access your profile.',
     createDescription: 'Use a password with at least 12 characters.',
@@ -21,8 +22,10 @@ const words = {
     exportReport: 'Save student report as PDF', exportData: 'Export raw data (JSON)', logout: 'Sign out', remove: 'Delete account', removeHelp: 'Enter your password to permanently delete your account and saved profile.',
     forgot: 'Forgot password?', reset: 'Reset password', verify: 'Verify email', verified: 'Email verified',
     sendVerification: 'Send verification link', verificationSent: 'Verification link requested. Check your inbox.',
-    recoverySent: 'If this email belongs to a verified account, a reset link may arrive shortly.',
-    email_unavailable: 'Email delivery is not configured yet.', email_delivery_failed: 'This email cannot receive verification from the current test sender. Verification is optional during the pilot.', bad_email_link: 'This link is invalid or has expired.',
+    recoverySent: 'For a verified account, look for the reset link in your inbox or spam folder. You can retry below.',
+    email_unavailable: 'Password reset by email is currently unavailable. If you linked Google sign-in, you can use it from the sign-in page.',
+    email_test_sender: 'The app is using a test email sender. Password-reset emails are unavailable until a verified sending domain is configured.',
+    email_delivery_failed: 'We could not send your verification email. Please try again later.', bad_email_link: 'This link is invalid or has expired.',
     verificationOptional: 'Email verification is optional during the pilot. Password recovery by email may be unavailable until a sending domain is connected.',
     resetDone: 'Password updated. You can now sign in.',
     documents_remaining: 'Delete your files from My documents before deleting your account.',
@@ -31,6 +34,7 @@ const words = {
     invalid_request: 'Check the form fields and try again.', invalid_registration: 'Enter your name and matching passwords of at least 12 characters.',
     invalid_credentials: 'Check your sign-in details or password and try again.',
     missing_required: 'Please complete the highlighted required field.', invalid_date_of_birth: 'Please enter a valid date of birth.',
+    invalid_pin_code: 'Enter a six-digit PIN code.',
     age_occupation_mismatch: 'Your age may not match the selected occupation. Please check your date of birth or select the correct occupation.',
     draftSaved: 'Draft saved. Complete the required fields when you are ready.',
     registration_failed: 'Unable to create the account with those details. Try signing in.',
@@ -48,7 +52,7 @@ const words = {
     privacyBody: 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ವಿವಿಧ ಸಾಧನಗಳಲ್ಲಿ ಬಳಸಲು ಇಮೇಲ್, ಪ್ರೊಫೈಲ್ ಮತ್ತು ಉಳಿಸಿದ ಚಟುವಟಿಕೆಯನ್ನು ಸಂಗ್ರಹಿಸುತ್ತೇವೆ. Resend ಖಾತೆಯ ಇಮೇಲ್‌ಗಳನ್ನು ತಲುಪಿಸುತ್ತದೆ. ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ಖಾತೆ ಅಳಿಸಬಹುದು. ಬ್ಯಾಂಕಿಂಗ್ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.',
     termsBody: 'ಈ ಸ್ವತಂತ್ರ ಯೋಜನೆ ಅವಕಾಶಗಳನ್ನು ಮತ್ತು ಪ್ರಕಟಿತ ಅರ್ಹತಾ ನಿಯಮಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಅಧಿಕೃತ ಮೂಲದಲ್ಲಿ ನಿಯಮಗಳು ಮತ್ತು ದಿನಾಂಕಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
     name: 'ಪೂರ್ಣ ಹೆಸರು', email: 'ಇಮೇಲ್ ವಿಳಾಸ', password: 'ಗುಪ್ತಪದ', confirm: 'ಗುಪ್ತಪದವನ್ನು ದೃಢೀಕರಿಸಿ',
-    show: 'ಗುಪ್ತಪದ ತೋರಿಸಿ', hide: 'ಗುಪ್ತಪದ ಮರೆಮಾಡಿ', tagline: 'ನಿಮ್ಮ ಮುಂದಿನ ಹೆಜ್ಜೆಗೆ ನೆರವು ಹುಡುಕಿ.',
+    show: 'ಗುಪ್ತಪದ ತೋರಿಸಿ', hide: 'ಗುಪ್ತಪದ ಮರೆಮಾಡಿ', tagline: 'ನಿಮಗೆ ಹೊಂದುವ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ.',
     description: 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು ಮತ್ತು ಕರ್ನಾಟಕದ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ, ಅರ್ಹತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ನಿರ್ವಹಿಸಿ.',
     formDescription: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ತೆರೆಯಲು ಇಮೇಲ್ ವಿಳಾಸ ಬಳಸಿ.',
     createDescription: 'ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದ ಬಳಸಿ.',
@@ -56,8 +60,10 @@ const words = {
     exportReport: 'ವಿದ್ಯಾರ್ಥಿ ವರದಿಯನ್ನು PDF ಆಗಿ ಉಳಿಸಿ', exportData: 'ಮೂಲ ಡೇಟಾವನ್ನು ರಫ್ತು ಮಾಡಿ (JSON)', logout: 'ಲಾಗ್ ಔಟ್ ಮಾಡಿ', remove: 'ಖಾತೆ ಅಳಿಸಿ', removeHelp: 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಪ್ರೊಫೈಲ್ ಅಳಿಸಲು ಗುಪ್ತಪದ ನಮೂದಿಸಿ.',
     forgot: 'ಗುಪ್ತಪದ ಮರೆತಿರಾ?', reset: 'ಗುಪ್ತಪದ ಮರುಹೊಂದಿಸಿ', verify: 'ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ', verified: 'ಇಮೇಲ್ ಪರಿಶೀಲಿಸಲಾಗಿದೆ',
     sendVerification: 'ಪರಿಶೀಲನಾ ಲಿಂಕ್ ಕಳುಹಿಸಿ', verificationSent: 'ಪರಿಶೀಲನಾ ಲಿಂಕ್ ವಿನಂತಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್ ನೋಡಿ.',
-    recoverySent: 'ಈ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿದ ಖಾತೆಗೆ ಸೇರಿದ್ದರೆ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಬರಬಹುದು.',
-    email_unavailable: 'ಇಮೇಲ್ ಸೇವೆಯನ್ನು ಇನ್ನೂ ಹೊಂದಿಸಲಾಗಿಲ್ಲ.', email_delivery_failed: 'ಪ್ರಸ್ತುತ ಪರೀಕ್ಷಾ ಕಳುಹಿಸುವವರಿಂದ ಈ ಇಮೇಲ್‌ಗೆ ಪರಿಶೀಲನಾ ಸಂದೇಶ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ. ಪ್ರಾಯೋಗಿಕ ಅವಧಿಯಲ್ಲಿ ಪರಿಶೀಲನೆ ಐಚ್ಛಿಕವಾಗಿದೆ.', bad_email_link: 'ಈ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
+    recoverySent: 'ಪರಿಶೀಲಿಸಿದ ಖಾತೆಯ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್‌ಗಾಗಿ ಇನ್‌ಬಾಕ್ಸ್ ಅಥವಾ ಸ್ಪ್ಯಾಮ್ ಫೋಲ್ಡರ್ ನೋಡಿ. ಕೆಳಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.',
+    email_unavailable: 'ಇಮೇಲ್ ಮೂಲಕ ಗುಪ್ತಪದ ಮರುಹೊಂದಿಸುವ ಸೇವೆ ಈಗ ಲಭ್ಯವಿಲ್ಲ. Google ಲಾಗಿನ್ ಸಂಪರ್ಕಿಸಿದ್ದರೆ ಅದನ್ನು ಬಳಸಿ.',
+    email_test_sender: 'ಆ್ಯಪ್ ಪರೀಕ್ಷಾ ಇಮೇಲ್ ಸೇವೆಯನ್ನು ಬಳಸುತ್ತಿದೆ. ಪರಿಶೀಲಿಸಿದ ಡೊಮೇನ್ ಹೊಂದಿಸುವವರೆಗೆ ಮರುಹೊಂದಿಸುವ ಇಮೇಲ್‌ಗಳು ಲಭ್ಯವಿಲ್ಲ.',
+    email_delivery_failed: 'ಪರಿಶೀಲನಾ ಇಮೇಲ್ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', bad_email_link: 'ಈ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
     verificationOptional: 'ಪ್ರಾಯೋಗಿಕ ಅವಧಿಯಲ್ಲಿ ಇಮೇಲ್ ಪರಿಶೀಲನೆ ಐಚ್ಛಿಕವಾಗಿದೆ. ಕಳುಹಿಸುವ ಡೊಮೇನ್ ಸಂಪರ್ಕಿಸುವವರೆಗೆ ಇಮೇಲ್ ಮೂಲಕ ಗುಪ್ತಪದ ಮರುಪಡೆಯುವಿಕೆ ಲಭ್ಯವಿಲ್ಲದಿರಬಹುದು.',
     resetDone: 'ಗುಪ್ತಪದ ಬದಲಾಗಿದೆ. ಈಗ ಲಾಗಿನ್ ಮಾಡಬಹುದು.',
     documents_remaining: 'ಖಾತೆಯನ್ನು ಅಳಿಸುವ ಮೊದಲು ನನ್ನ ದಾಖಲೆಗಳಿಂದ ನಿಮ್ಮ ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಿ.',
@@ -66,6 +72,7 @@ const words = {
     invalid_request: 'ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', invalid_registration: 'ಹೆಸರು ಮತ್ತು ಹೊಂದಾಣಿಕೆಯಾಗುವ ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದಗಳನ್ನು ನಮೂದಿಸಿ.',
     invalid_credentials: 'ಇಮೇಲ್ ಅಥವಾ ಗುಪ್ತಪದ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     missing_required: 'ಗುರುತಿಸಿದ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.', invalid_date_of_birth: 'ಇಂದಿನ ದಿನಾಂಕಕ್ಕಿಂತ ಹಿಂದಿನ ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ.',
+    invalid_pin_code: 'ಆರು ಅಂಕಿಗಳ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ.',
     age_occupation_mismatch: 'ನಿಮ್ಮ ವಯಸ್ಸು ಆಯ್ದ ಉದ್ಯೋಗಕ್ಕೆ ಹೊಂದದಿರಬಹುದು. ಜನ್ಮ ದಿನಾಂಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಸರಿಯಾದ ಉದ್ಯೋಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     draftSaved: 'ಕರಡು ಉಳಿಸಲಾಗಿದೆ. ಸಿದ್ಧರಾದಾಗ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
     registration_failed: 'ಖಾತೆ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಲಾಗಿನ್ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿ.',
@@ -75,8 +82,8 @@ const words = {
 };
 export const accountWords = language => words[language];
 
-async function accountResponse(method = 'GET', body) {
-  const response = await fetch('/api/account', {
+async function accountResponse(method = 'GET', body, profileId) {
+  const response = await fetch(profileUrl('/api/account', profileId), {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined
@@ -89,8 +96,8 @@ async function accountResponse(method = 'GET', body) {
   return data;
 }
 
-export async function accountRequest(method, body) {
-  return (await accountResponse(method, body)).account;
+export async function accountRequest(method, body, profileId) {
+  return (await accountResponse(method, body, profileId)).account;
 }
 
 export function accountScreen(language, route, googleEnabled, account) {
@@ -132,19 +139,20 @@ export function accountScreen(language, route, googleEnabled, account) {
       ${verify ? `<p>${t.verifyFirst}</p>` : ''}
       <form id="email-verification-form"><button class="secondary-action" type="submit">${t.sendVerification}</button></form>
       <p id="account-status" role="status"></p>
-      ${route === '#profile' && hasAccess ? `<div class="source-links"><a class="action" href="/api/account?view=report&amp;lang=${language}">${t.exportReport}</a><a href="/api/account?view=export" download>${t.exportData}</a></div>` : ''}
-      ${route === '#profile' && hasAccess && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
+      ${route === '#profile' && hasAccess ? `<div class="source-links"><a class="action" href="${profileUrl('/api/account?view=report&lang=' + language, account.id).replaceAll('&', '&amp;')}">${t.exportReport}</a><a href="${profileUrl('/api/account?view=export', account.id).replaceAll('&', '&amp;')}" download>${t.exportData}</a></div>` : ''}
+      ${route === '#profile' && hasAccess && !account.profile_owner_id && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
       <button class="secondary-action" id="logout" type="button">${t.logout}</button>
-      ${googleEnabled && !verify && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
-      <details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
+      ${googleEnabled && !verify && !account.profile_owner_id && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
+      ${account.profile_owner_id ? '' : `<details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
         <form id="delete-form"><label for="remove-password">${t.password}</label><input id="remove-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
         <button type="submit" class="secondary-action">${t.remove}</button></form>
         ${googleEnabled && account.google_linked ? `<button class="secondary-action" id="google-delete" type="button">${t.googleDelete}</button>` : ''}
-      </details>
+      </details>`}
     </article></main>`;
   }
   const register = route === '#register';
   return `<main class="auth-page"><section class="auth-intro">
+    <div class="home-stage auth-stage" aria-hidden="true"></div>
     <h1>${t.tagline}</h1><p>${t.description}</p>
   </section><article class="auth-card"><h2>${register ? t.register : t.signIn}</h2>
     <p>${register ? t.createDescription : t.formDescription}</p>
@@ -193,19 +201,25 @@ export function bindAccountScreen(language, route, account, update) {
       if (action === 'verify-email') update(await accountRequest());
       if (action === 'reset-password') update(null);
       status.textContent = action === 'verify-email' ? t.verified : action === 'reset-password' ? t.resetDone : t.recoverySent;
-      emailForm.hidden = true;
+      if (action !== 'forgot-password') emailForm.hidden = true;
     });
   } else if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
     document.querySelector('#account-email').textContent = account.email;
     const verification = document.querySelector('#email-verification-form');
+    verification.hidden = Boolean(account.email_verified_at || account.profile_owner_id || account.requires_email_verification === false);
     if (account.email_verified_at || account.requires_email_verification === false) {
-      verification.hidden = true;
       document.querySelector('#account-email').append(' · ' + (account.email_verified_at ? t.verified : t.verificationOptional));
-    } else {
+    }
+    if (!account.email_verified_at && !account.profile_owner_id) {
       bind(verification, async () => {
         await accountResponse('POST', { action: 'send-verification' });
         status.textContent = t.verificationSent;
       });
+      if (account.requires_email_verification === false && route === '#profile') {
+        fetch('/api/account?view=email-config').then(response => response.json()).then(({ enabled }) => {
+          if (enabled) verification.hidden = false;
+        }).catch(() => {});
+      }
     }
     const push = document.querySelector('#register-push');
     if (push) push.onclick = async () => {
@@ -227,7 +241,7 @@ export function bindAccountScreen(language, route, account, update) {
     };
     const form = document.querySelector('#profile-form');
     if (form) {
-      bindProfilePhoto(language, async () => update(await accountRequest(), '#profile'));
+      bindProfilePhoto(language, account.id, async () => update(await accountRequest('GET', undefined, account.id), '#profile'));
       bindProfileEditor(form, account, language);
       const view = document.querySelector('#profile-view');
       const edit = document.querySelector('#edit-profile');
@@ -236,10 +250,15 @@ export function bindAccountScreen(language, route, account, update) {
       if (cancel) cancel.onclick = () => { form.hidden = true; view.hidden = false; };
       const draft = document.querySelector('#save-profile-draft');
       if (draft) draft.onclick = async () => {
+        const pin = form.elements.namedItem('pinCode');
+        if (pin.value && !/^\d{6}$/.test(pin.value)) {
+          focusProfileField(form, 'pinCode', t.invalid_pin_code);
+          return;
+        }
         draft.disabled = true; status.textContent = t.busy;
         try {
           const profile = collectProfile(form, account.details);
-          update(await accountRequest('PUT', { action: 'profile-draft', ...profile }));
+          update(await accountRequest('PUT', { action: 'profile-draft', ...profile }, account.id));
           status.textContent = t.draftSaved;
         } catch (error) {
           status.textContent = Object.hasOwn(t, error.message) ? t[error.message] : t.unavailable;
@@ -252,7 +271,7 @@ export function bindAccountScreen(language, route, account, update) {
           focusProfileField(form, error.field, t[error.code] ?? t.invalid_request);
           return;
         }
-        update(await accountRequest('PUT', profile), route === '#onboarding' ? '#profile-complete' : undefined);
+        update(await accountRequest('PUT', profile, account.id), route === '#onboarding' ? '#profile-complete' : undefined);
         status.textContent = t.saved;
       });
     }

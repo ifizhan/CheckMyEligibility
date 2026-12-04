@@ -7,7 +7,7 @@ import { connectDatabase } from '../db/neon.mjs';
 import { studentReport } from '../src/student-report.js';
 import { documents } from '../src/documents.js';
 import { guideAnswer, guideConfigured } from '../integrations/guide-answer.mjs';
-import { consumeEmailToken, emailConfigured, sendAccountEmail } from '../integrations/account-email.mjs';
+import { accountEmailIssue, consumeEmailToken, sendAccountEmail } from '../integrations/account-email.mjs';
 import { profileDetails, validateProfilePayload } from '../src/profile-fields.js';
 import { isApplicationStatus } from '../src/application-status.js';
 import { beginGoogle, finishGoogle, googleConfigured } from '../integrations/google-auth.mjs';
@@ -30,10 +30,14 @@ const hashToken = token => createHash('sha256').update(token).digest('hex');
 const isAdmin = account => Boolean(account?.email_verified_at && process.env.ADMIN_ACCOUNT_ID === account.id);
 
 async function removeProfilePhoto(sql, accountId) {
-  const [photo] = await sql`SELECT object_key FROM public.profile_photos WHERE account_id = ${accountId}`;
-  if (!photo) return;
+  const photos = await sql`
+    SELECT p.object_key FROM public.profile_photos p JOIN public.app_accounts a ON a.id = p.account_id
+    WHERE a.id = ${accountId} OR a.profile_owner_id = ${accountId}
+  `;
+  if (!photos.length) return;
   if (!storageConfigured()) throw new Error('Private storage is unavailable');
-  await (await privateStorage()).remove(photo.object_key);
+  const storage = await privateStorage();
+  for (const photo of photos) await storage.remove(photo.object_key);
 }
 
 async function hasPrivateDocuments(sql, accountId) {
@@ -69,9 +73,30 @@ export async function readAccount(req) {
            a.google_subject IS NOT NULL AS google_linked,
            EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = a.id) AS has_profile_photo
     FROM public.app_sessions s JOIN public.app_accounts a ON a.id = s.account_id
-    WHERE s.token_hash = ${token} AND s.expires_at > now()
+    WHERE s.token_hash = ${token} AND s.expires_at > now() AND a.profile_owner_id IS NULL
   `;
   return exposeAccessPolicy(account);
+}
+
+function profileAccount(row, owner) {
+  return row ? exposeAccessPolicy({
+    ...row, email: owner.email, email_verified_at: owner.email_verified_at,
+    google_linked: false, admin: false, profile_owner_id: owner.id
+  }) : null;
+}
+
+export async function readProfile(req, owner = undefined) {
+  owner ??= await readAccount(req);
+  const profileId = req.query.profile_id;
+  if (profileId === undefined || profileId === owner?.id) return owner;
+  if (!accountHasAccess(owner) || typeof profileId !== 'string' ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(profileId)) return null;
+  const [profile] = await connectDatabase()`
+    SELECT a.id, a.name, a.categories, a.state, a.district, a.details,
+           EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = a.id) AS has_profile_photo
+    FROM public.app_accounts a WHERE a.id = ${profileId} AND a.profile_owner_id = ${owner.id}
+  `;
+  return profileAccount(profile, owner);
 }
 
 async function startSession(res, accountId, remember = false) {
@@ -167,7 +192,16 @@ app.get(['/api/account', '/'], (req, res, next) => {
 });
 
 app.get(['/api/account', '/'], async (req, res) => {
-  const account = await readAccount(req);
+  if (req.query.view === 'email-config') return res.json({ enabled: !accountEmailIssue() });
+  const owner = await readAccount(req);
+  let account = owner;
+  if (req.query.view === 'profiles') {
+    if (!accountHasAccess(owner)) return res.status(403).json({ error: 'verification_required' });
+    const profiles = await connectDatabase()`
+      SELECT id, name FROM public.app_accounts WHERE profile_owner_id = ${owner.id} ORDER BY name, id
+    `;
+    return res.json({ profiles: [{ id: owner.id, name: owner.name, primary: true }, ...profiles] });
+  }
   if (req.query.view === 'admin') {
     if (!isAdmin(account)) return res.status(403).json({ error: 'sign_in_required' });
     const opportunities = await connectDatabase()`
@@ -194,6 +228,8 @@ app.get(['/api/account', '/'], async (req, res) => {
   const report = req.query.view === 'report';
   const exporting = report || req.query.view === 'export';
   const reminders = req.query.view === 'reminders';
+  account = await readProfile(req, owner);
+  if (owner && !account) return res.status(404).json({ error: 'not_found' });
   if (!exporting && !reminders && req.query.view !== 'library') return res.json({ account: account ? { ...account, admin: isAdmin(account) } : null });
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
   if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
@@ -237,7 +273,7 @@ app.get(['/api/account', '/'], async (req, res) => {
 });
 
 async function updateLibrary(req, res) {
-  const account = await readAccount(req);
+  const account = await readProfile(req);
   if (!account) return res.status(401).json({ error: 'sign_in_required' });
   if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
   const { action, slug, status, document: documentId, ready, reminder, notes, submitted } = req.body;
@@ -342,14 +378,16 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     return res.json({ url: destination.href });
   }
   if (action === 'forgot-password' || action === 'send-verification') {
-    if (!emailConfigured()) return res.status(503).json({ error: 'email_unavailable' });
+    const issue = accountEmailIssue();
+    if (issue) return res.status(503).json({ error: issue });
     if (action === 'send-verification') {
       const account = await readAccount(req);
       if (!account) return res.status(401).json({ error: 'sign_in_required' });
       if (!account.email_verified_at) {
         try {
           await sendAccountEmail(account, 'verify');
-        } catch {
+        } catch (error) {
+          console.error('Account verification mail failed:', error.providerStatus ?? error.name);
           return res.status(503).json({ error: 'email_delivery_failed' });
         }
       }
@@ -358,8 +396,13 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ error: 'invalid_request' });
       }
-      const [account] = await connectDatabase()`SELECT id, email FROM public.app_accounts WHERE email = ${email} AND email_verified_at IS NOT NULL`;
-      if (account) await sendAccountEmail(account, 'reset').catch(() => {});
+      const [account] = await connectDatabase()`
+        SELECT id, email FROM public.app_accounts
+        WHERE email = ${email} AND email_verified_at IS NOT NULL AND profile_owner_id IS NULL
+      `;
+      if (account) await sendAccountEmail(account, 'reset').catch(error => {
+        console.error('Account reset mail failed:', error.providerStatus ?? error.name);
+      });
     }
     return res.json({ accepted: true });
   }
@@ -449,7 +492,8 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
            google_subject IS NOT NULL AS google_linked,
            EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
     FROM public.app_accounts
-    WHERE CASE WHEN ${action} = 'delete' THEN id = ${current?.id ?? null}::uuid ELSE email = ${email} END
+    WHERE profile_owner_id IS NULL
+      AND CASE WHEN ${action} = 'delete' THEN id = ${current?.id ?? null}::uuid ELSE email = ${email} END
   `;
   const [salt, stored] = (account?.password_hash ?? dummyHash).split(':');
   const digest = await passwordHash(password, salt);
@@ -474,10 +518,23 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
 
 app.put(['/api/account', '/'], async (req, res) => {
   if (['save', 'remove', 'track', 'start-tracking', 'document', 'reminder', 'application-notes'].includes(req.body?.action)) return updateLibrary(req, res);
-  const current = await readAccount(req);
+  const owner = await readAccount(req);
+  const current = await readProfile(req, owner);
   if (!current) return res.status(401).json({ error: 'sign_in_required' });
   if (!accountHasAccess(current)) return res.status(403).json({ error: 'verification_required' });
+  if (req.body?.action === 'create-profile') {
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    if (!name || name.length > 100 || req.body.consent !== true) return res.status(400).json({ error: 'invalid_request' });
+    const id = randomUUID();
+    const [profile] = await connectDatabase()`
+      INSERT INTO public.app_accounts (id, email, name, password_hash, profile_owner_id, consent_at)
+      VALUES (${id}, ${id + '@profiles.invalid'}, ${name}, ${dummyHash}, ${owner.id}, now())
+      RETURNING id, name, categories, state, district, details
+    `;
+    return res.status(201).json({ account: profileAccount(profile, owner) });
+  }
   if (req.body?.action === 'register-push') {
+    if (current.profile_owner_id) return res.status(403).json({ error: 'invalid_request' });
     const token = req.body.token;
     if (typeof token !== 'string' || token.length < 20 || token.length > 4096 || /\s/.test(token) || req.body.consent !== true) {
       return res.status(400).json({ error: 'invalid_request' });
@@ -512,6 +569,7 @@ app.put(['/api/account', '/'], async (req, res) => {
     if ((typeof name !== 'string') || name.length > 100 || typeof state !== 'string' || state.length > 80 ||
         typeof district !== 'string' || district.length > 80 || !Array.isArray(selected) || selected.length > categories.size ||
         !selected.every(category => categories.has(category))) return res.status(400).json({ error: 'invalid_request' });
+    if (details?.pinCode && !/^\d{6}$/.test(details.pinCode)) return res.status(400).json({ error: 'invalid_pin_code', field: 'pinCode' });
     const normalized = profileDetails(details);
     if (!normalized) return res.status(400).json({ error: details.dateOfBirth ? 'invalid_date_of_birth' : 'invalid_request' });
     const [account] = await connectDatabase()`
@@ -521,7 +579,7 @@ app.put(['/api/account', '/'], async (req, res) => {
         google_subject IS NOT NULL AS google_linked,
         EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
     `;
-    return res.json({ account: exposeAccessPolicy({ ...account, admin: isAdmin(account) }) });
+    return res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : exposeAccessPolicy({ ...account, admin: isAdmin(account) }) });
   }
   const { name, state, district, categories: selected, details = current.details } = req.body ?? {};
   if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
@@ -541,7 +599,7 @@ app.put(['/api/account', '/'], async (req, res) => {
       google_subject IS NOT NULL AS google_linked,
       EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
   `;
-  res.json({ account: account ? exposeAccessPolicy({ ...account, admin: isAdmin(account) }) : null });
+  res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : account ? exposeAccessPolicy({ ...account, admin: isAdmin(account) }) : null });
 });
 
 app.use((error, req, res, next) => {

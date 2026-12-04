@@ -37,7 +37,7 @@ function validField(key, value) {
   if (!value) return true;
   if (key === 'dateOfBirth') return validDateOfBirth(value);
   if (key === 'mobile') return /^\+[1-9]\d{7,14}$/.test(value);
-  if (key === 'pinCode') return /^[1-9]\d{5}$/.test(value);
+  if (key === 'pinCode') return /^\d{6}$/.test(value);
   if (['admissionYear', 'graduationYear'].includes(key)) return /^(19|20)\d{2}$/.test(value);
   if (key === 'semester') return /^([1-9]|1[0-2])$/.test(value);
   if (['percentage', 'attendance', 'disabilityPercentage'].includes(key)) {
@@ -88,6 +88,7 @@ export function validateProfilePayload(profile, today = localCalendarDate()) {
   if (details.country !== 'India') errors.push({ field: 'country', code: 'missing_required' });
   if (typeof profile?.state !== 'string' || !profile.state.trim()) errors.push({ field: 'state', code: 'missing_required' });
   if (typeof profile?.district !== 'string' || !profile.district.trim()) errors.push({ field: 'district', code: 'missing_required' });
+  if (details.pinCode && !validField('pinCode', details.pinCode)) errors.push({ field: 'pinCode', code: 'invalid_pin_code' });
   if (!details.occupationTypes && !details.occupationStatus) errors.push({ field: 'occupationTypes', code: 'missing_required' });
   if (!categories.length) errors.push({ field: 'occupationTypes', code: 'missing_required' });
   if (categories.some(category => studentCategories.has(category)) && !details.educationLevel) errors.push({ field: 'educationLevel', code: 'missing_required' });

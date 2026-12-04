@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env server.mjs",
+    "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
     "db:check": "node --env-file-if-exists=.env db/setup.mjs",
     "db:init": "node --env-file-if-exists=.env db/setup.mjs --init",
+    "db:profiles": "node --env-file-if-exists=.env db/setup.mjs --profiles",
+    "db:locations": "node --env-file-if-exists=.env db/setup.mjs --locations",
     "services:check": "node --env-file-if-exists=.env scripts/check-services.mjs",
     "build": "vite build",
     "android:sync": "npm run build && cap sync android",
@@ -29,6 +31,7 @@
     "jose": "^6.2.18",
     "pdfjs-dist": "^6.5.438",
     "tesseract.js": "^7.0.0",
+    "three": "0.187.0",
     "tldts": "^7.6.2",
     "undici": "^7.30.2",
     "vite": "^7.0.0"

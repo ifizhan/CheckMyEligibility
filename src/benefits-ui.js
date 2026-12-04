@@ -1,6 +1,8 @@
+import { profileUrl } from './managed-profiles.js';
 import { listen, speak } from './speech.js';
 import { documents } from './documents.js';
 import { updateProactiveGuidance } from './proactive-guidance.js';
+import { icon, routeGraphic } from './icons.js';
 
 const words = {
   en: {
@@ -34,12 +36,12 @@ const words = {
 export function benefitsSection(language) {
   const t = words[language];
   return `<section class="discovery benefit-finder" id="benefit-finder" aria-labelledby="benefit-title">
-    <span class="eyebrow">${language === 'kn' ? 'ವೈಯಕ್ತಿಕ ಫಲಿತಾಂಶಗಳು' : 'Personalized results'}</span>
-    <h1 id="benefit-title">${t.title}</h1><p>${t.intro}</p>
+    <div class="route-hero"><div><h1 id="benefit-title">${t.title}</h1><p>${t.intro}</p></div>
+      ${routeGraphic('profile', 'documents', 'search')}</div>
     <div class="benefit-options" role="group" aria-label="${t.title}">
-      <button class="benefit-option" data-benefit-mode="all"><strong>${t.all}</strong><span>${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಯೋಜನೆಗಳು' : 'Scholarships and government benefits'}</span></button>
-      <button class="benefit-option" data-benefit-mode="scholarship"><strong>${t.scholarship}</strong><span>${language === 'kn' ? 'ಶಿಕ್ಷಣ ಮತ್ತು ಆರ್ಥಿಕ ನೆರವು' : 'Education and financial support'}</span></button>
-      <button class="benefit-option" data-benefit-mode="scheme"><strong>${t.scheme}</strong><span>${language === 'kn' ? 'ಕೃಷಿ, ಉದ್ಯೋಗ, ಆರೋಗ್ಯ ಮತ್ತು ಇತರೆ' : 'Farming, work, health and more'}</span></button>
+      <button class="benefit-option" data-benefit-mode="all"><strong class="icon-label">${icon('explore')}${t.all}</strong><span>${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಯೋಜನೆಗಳು' : 'Scholarships and government benefits'}</span></button>
+      <button class="benefit-option" data-benefit-mode="scholarship"><strong class="icon-label">${icon('scholarship')}${t.scholarship}</strong><span>${language === 'kn' ? 'ಶಿಕ್ಷಣ ಮತ್ತು ಆರ್ಥಿಕ ನೆರವು' : 'Education and financial support'}</span></button>
+      <button class="benefit-option" data-benefit-mode="scheme"><strong class="icon-label">${icon('scheme')}${t.scheme}</strong><span>${language === 'kn' ? 'ಕೃಷಿ, ಉದ್ಯೋಗ, ಆರೋಗ್ಯ ಮತ್ತು ಇತರೆ' : 'Farming, work, health and more'}</span></button>
     </div>
     <div id="benefit-question" class="checker" hidden></div>
     <p id="benefit-status" role="status"></p><div id="benefit-results"></div>
@@ -48,7 +50,7 @@ export function benefitsSection(language) {
 
 const add = (parent, tag, text) => { const node = document.createElement(tag); node.textContent = text; parent.append(node); return node; };
 
-export function bindBenefits(language, autoRun = false, spoken = false) {
+export function bindBenefits(language, autoRun = false, spoken = false, profileId) {
   const t = words[language];
   const status = document.querySelector('#benefit-status');
   const output = document.querySelector('#benefit-results');
@@ -68,7 +70,7 @@ export function bindBenefits(language, autoRun = false, spoken = false) {
     output.replaceChildren();
     questionBox.hidden = true;
     try {
-      const response = await fetch('/api/eligibility', { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
+      const response = await fetch(profileUrl('/api/eligibility', profileId), { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, answers: Object.fromEntries(Object.entries(answers).filter(([, value]) => value === 'yes' || value === 'no')) }) });
       if (!response.ok) throw new Error();
       const data = await response.json();
@@ -170,7 +172,9 @@ export function bindBenefits(language, autoRun = false, spoken = false) {
   function paintCard(parent, record) {
     const card = add(parent, 'article', '');
     card.id = 'match-' + record.slug;
-    add(card, 'p', (record.kind === 'scheme' ? t.schemeType : t.scholarshipType) + ' · ' + t[record.availability]).className = 'catalog-category';
+    const category = add(card, 'p', (record.kind === 'scheme' ? t.schemeType : t.scholarshipType) + ' · ' + t[record.availability]);
+    category.className = 'catalog-category icon-label';
+    category.insertAdjacentHTML('afterbegin', icon(record.kind === 'scheme' ? 'scheme' : 'scholarship'));
     add(card, 'h3', record.title);
     add(card, 'p', record.provider);
     add(card, 'p', language === 'kn' ? record.summary_kn || record.summary : record.summary);
@@ -223,7 +227,7 @@ export function bindBenefits(language, autoRun = false, spoken = false) {
     }
   }
   async function updateLibrary(payload) {
-    const response = await fetch('/api/account', {
+    const response = await fetch(profileUrl('/api/account', profileId), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -305,7 +309,7 @@ export function bindBenefits(language, autoRun = false, spoken = false) {
         checks.set(key, check);
         check.onchange = () => { checklistChanges[key] = check.checked; };
       }
-      fetch('/api/account?view=library').then(async response => {
+      fetch(profileUrl('/api/account?view=library', profileId)).then(async response => {
         if (!response.ok) return;
         const { entries } = await response.json();
         const saved = entries.find(entry => entry.slug === record.slug)?.documents;

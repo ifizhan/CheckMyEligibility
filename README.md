@@ -18,7 +18,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the 42-feature release checklist.
 
 ## Account email
 
-Set `RESEND_API_KEY`, `RESEND_FROM` (an address on a domain verified in Resend), and `APP_URL` (the origin users open). Run `npm run db:init` and restart the server. Keep `REQUIRE_EMAIL_VERIFICATION=false` during the no-domain pilot. After verifying a sending domain and testing delivery to ordinary recipients, set it to `true`. Password recovery requires working email delivery and a verified address.
+Set `RESEND_API_KEY`, `RESEND_FROM` (an address on a domain verified in Resend), and `APP_URL` (the origin users open). Run `npm run db:init` and restart the server. The Resend test sender is blocked for account emails. Keep `REQUIRE_EMAIL_VERIFICATION=false` during the no-domain pilot. Once a real sender is configured, signed-in pilot users can verify their address from My Profile. Password recovery requires working email delivery and a verified address.
 
 ## External service setup
 
@@ -53,6 +53,10 @@ npm run build
 ```
 
 Open http://127.0.0.1:5173/#login. The Vite build writes the website to `dist`. Express serves the API alongside the frontend in development.
+
+Running `npm run dev` again prints the existing local address if the app is already running. If another service uses port 5173, choose a free port with `PORT`. For example, in PowerShell run `$env:PORT='5174'; npm run dev`.
+
+One sign-in can manage several people. Use **Add a profile** and choose the active person under **Using profile**. Each profile has its own eligibility details, saved opportunities, application history and in-app reminders. The private document vault and sign-in settings belong to the account. Before deploying this version to an existing database, run `npm run db:profiles` with that database configured. Fresh databases receive the schema through `npm run db:init`.
 
 Playwright uses the installed stable Google Chrome channel and runs the account/profile journey in desktop Chrome and Pixel 7 mobile emulation. It creates isolated synthetic accounts, tests required-field and DOB validation, dynamic occupation sections, visible voice access, profile completion guidance and photo cropping, then removes each account from Neon.
 
@@ -102,7 +106,7 @@ npm run db:init
 
 The initialization command creates the opportunity, account, session and saved opportunity tables. It adds the starter catalog entries if they are missing. The `GET /api/opportunities` endpoint returns published records with verification dates and official source links. The `/api/account` endpoint handles account and library operations. Only publish records after checking their sources.
 
-`npm run db:init` also creates and updates the profile location master table. Its current verified import contains 36 states/Union Territories and 31 Karnataka districts from the [Local Government Directory catalogue](https://data.gov.in/catalog/local-government-directory-lgd). Other-state districts, subdistricts and the [AISHE institution directory](https://dashboard.aishe.gov.in/) remain controlled manual-entry fallbacks until their official datasets are imported. Run `node --env-file=.env scripts/check-profile-live.mjs` while the local server is running to test isolated profile persistence and the private profile-photo upload, download and deletion lifecycle; the synthetic account is deleted in `finally`.
+`npm run db:init` creates and updates the profile location master table. The bundled [Local Government Directory](https://lgdirectory.gov.in/) snapshot covers 36 states and union territories, 790 districts, and 7,112 subdistricts. Run `npm run db:locations` to import the bundled snapshot into an existing database. To refresh the snapshot, run `node scripts/refresh-location-snapshot.mjs <DDMonYYYY>` with a collection date from the LGD archive and a version of `tar` that supports 7z archives, then rerun the import. City, town and village names and unlisted institutions can be entered manually. Run `node --env-file=.env scripts/check-profile-live.mjs` while the local server is running to test isolated profile persistence and the private profile-photo upload, download and deletion lifecycle. The synthetic account is deleted in `finally`.
 
 Run `node scripts/import-catalogue.mjs` to validate and regenerate reviewed CSV datasets, and add `--import` with the local `.env` loaded to upsert records whose verification date is current or newer. Run `node scripts/import-discovery-candidates.mjs` to validate the specification-derived discovery queue. Its `--import` mode stores candidates as unpublished records; it never exposes them to students or assigns a false verification date.
 

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ageFromDateOfBirth, profileCompletion, profileDetails, validateProfilePayload, validDateOfBirth } from '../src/profile-fields.js';
-import { districtsByState, indianStates, localitiesByTaluk, occupationOptions, taluksByDistrict } from '../src/profile-master-data.js';
+import { occupationOptions } from '../src/profile-master-data.js';
 import { profilePanel } from '../src/profile-ui.js';
 
 test('profile validation accepts structured values and rejects unsafe or invalid values', () => {
@@ -12,6 +13,7 @@ test('profile validation accepts structured values and rejects unsafe or invalid
   assert.equal(valid.mobile, '+919876543210');
   assert.equal(profileDetails({ mobile: '9876543210' }), null);
   assert.equal(profileDetails({ percentage: '112' }), null);
+  assert.equal(profileDetails({ pinCode: '57501' }), null);
   assert.equal(profileDetails({ bankAccount: '1234' }), null);
 });
 
@@ -44,12 +46,17 @@ test('profile completion only adds category-relevant requirements', () => {
   assert.equal(profileCompletion({ ...base, categories: ['student', 'farmer'] }) < 100, true);
 });
 
-test('location master data contains every state and union territory and dependent Karnataka districts', () => {
-  assert.equal(indianStates.length, 36);
-  assert.ok(districtsByState.Karnataka.includes('Dakshina Kannada'));
-  assert.ok(!districtsByState.Karnataka.includes('Kasaragod'));
-  assert.equal(taluksByDistrict['Dakshina Kannada'].length, 9);
-  assert.ok(localitiesByTaluk.Mangaluru.includes('Mangaluru'));
+test('LGD data includes every state and union territory with valid district and subdistrict parents', () => {
+  const data = JSON.parse(readFileSync(new URL('../datasets/lgd-locations.json', import.meta.url)));
+  assert.equal(data.states.length, 36);
+  assert.equal(data.districts.length, 790);
+  assert.equal(data.subdistricts.length, 7112);
+  const states = new Set(data.states.map(([code]) => code));
+  const districts = new Map(data.districts.map(([code, , state]) => [code, state]));
+  assert.ok(data.districts.every(([, , state]) => states.has(state)));
+  assert.ok(data.subdistricts.every(([, , district, state]) => districts.get(district) === state));
+  assert.deepEqual(data.subdistricts.filter(([, , district]) => district === '534').map(([code]) => code).sort(),
+    ['5561', '5562', '5563', '5564', '5565', '7102', '7104', '7197', '7198']);
   assert.ok(occupationOptions.some(([key]) => key === 'construction-worker'));
 });
 

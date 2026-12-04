@@ -1,3 +1,4 @@
+import { profileUrl } from './managed-profiles.js';
 import { documents } from './documents.js';
 import { daadDeadlines } from './daad-eligibility.js';
 import { applicationStatuses } from './application-status.js';
@@ -108,7 +109,7 @@ export function bindCatalog(language, account, library = false, initialKind = ''
   const noteDrafts = new Map();
   const comparison = new Set();
   const statusLabel = value => applicationStatuses[value]?.[language === 'kn' ? 1 : 0] ?? value;
-  const accountUrl = '/api/account';
+  const accountUrl = profileUrl('/api/account', account?.id);
   function add(parent, tag, label) {
     const el = document.createElement(tag);
     el.textContent = label;
@@ -396,7 +397,7 @@ export function bindCatalog(language, account, library = false, initialKind = ''
     try {
       const [catalog, saved] = await Promise.all([
         library ? null : request('/api/opportunities'),
-        account ? request(accountUrl + '?view=library') : { entries: [] }
+        account ? request(profileUrl('/api/account?view=library', account?.id)) : { entries: [] }
       ]);
       entries = saved.entries;
       records = library ? entries : catalog.opportunities;
@@ -434,7 +435,7 @@ export function bindCatalog(language, account, library = false, initialKind = ''
     panel.replaceChildren();
     add(panel, 'h2', t.reminderSchedule);
     try {
-      const { reminders } = await request(accountUrl + '?view=reminders');
+      const { reminders } = await request(profileUrl('/api/account?view=reminders', account?.id));
       if (localNotificationsAvailable()) {
         const localStatus = add(panel, 'p', '');
         localStatus.setAttribute('role', 'status');
