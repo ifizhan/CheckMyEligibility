@@ -19,7 +19,11 @@ app.use('/api/profile-photo', profilePhoto);
 app.use('/api/eligibility', eligibility);
 app.use('/api/locations', locations);
 const server = createHttpServer(app);
-const vite = await createServer({ server: { middlewareMode: true, hmr: { server } } });
+const vite = await createServer({
+  // Loading the config directly keeps Node's watcher off Vite's temporary bundles.
+  configLoader: 'native',
+  server: { middlewareMode: true, hmr: { server } }
+});
 app.use(vite.middlewares);
 const port = Number(process.env.PORT || 5173);
 server.on('error', async error => {
