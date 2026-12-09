@@ -22,7 +22,11 @@ try {
   }
 }
 
-const watcher = spawn(process.execPath, ['--watch', '--env-file-if-exists=.env', 'server.mjs'], { stdio: 'inherit' });
+const watch = process.platform === 'win32'
+  ? ['server.mjs', 'vite.config.js', 'account-access.mjs', 'api', 'db', 'integrations',
+    'src/personalized-eligibility.js', 'src/profile-fields.js'].map(path => '--watch-path=' + path)
+  : ['--watch'];
+const watcher = spawn(process.execPath, [...watch, '--env-file-if-exists=.env', 'server.mjs'], { stdio: 'inherit' });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => watcher.kill(signal));
 watcher.on('error', error => {
   console.error('Could not start the development server:', error.message);

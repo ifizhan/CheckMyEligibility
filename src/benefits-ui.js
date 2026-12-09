@@ -39,7 +39,7 @@ export function benefitsSection(language) {
     <div class="route-hero"><div><h1 id="benefit-title">${t.title}</h1><p>${t.intro}</p></div>
       ${routeGraphic('profile', 'documents', 'search')}</div>
     <div class="benefit-options" role="group" aria-label="${t.title}">
-      <button class="benefit-option" data-benefit-mode="all"><strong class="icon-label">${icon('explore')}${t.all}</strong><span>${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಯೋಜನೆಗಳು' : 'Scholarships and government benefits'}</span></button>
+      <button class="benefit-option" data-benefit-mode="all"><strong class="icon-label">${icon('explore')}${t.all}</strong><span>${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಯೋಜನೆಗಳು' : 'Check scholarships and government benefits with your current profile'}</span></button>
       <button class="benefit-option" data-benefit-mode="scholarship"><strong class="icon-label">${icon('scholarship')}${t.scholarship}</strong><span>${language === 'kn' ? 'ಶಿಕ್ಷಣ ಮತ್ತು ಆರ್ಥಿಕ ನೆರವು' : 'Education and financial support'}</span></button>
       <button class="benefit-option" data-benefit-mode="scheme"><strong class="icon-label">${icon('scheme')}${t.scheme}</strong><span>${language === 'kn' ? 'ಕೃಷಿ, ಉದ್ಯೋಗ, ಆರೋಗ್ಯ ಮತ್ತು ಇತರೆ' : 'Farming, work, health and more'}</span></button>
     </div>
@@ -61,7 +61,7 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
   let lastData;
   let request;
   let openTrigger;
-  async function run() {
+  async function run(moveFocus = false) {
     request?.abort();
     const controller = new AbortController();
     request = controller;
@@ -72,6 +72,10 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     try {
       const response = await fetch(profileUrl('/api/eligibility', profileId), { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, answers: Object.fromEntries(Object.entries(answers).filter(([, value]) => value === 'yes' || value === 'no')) }) });
+      if (response.status === 401) {
+        status.textContent = language === 'kn' ? 'ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.' : 'Your session expired. Sign in again to check your eligibility.';
+        return;
+      }
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (request !== controller || !output.isConnected) return;
@@ -79,8 +83,18 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
       status.textContent = '';
       paint(lastData.results);
       askNext(lastData.questions.find(question => answers[question.key] === undefined));
+      if (moveFocus) {
+        const next = questionBox.hidden ? output : questionBox.querySelector('h2');
+        next.tabIndex = -1;
+        next.focus();
+      }
     } catch {
-      if (!controller.signal.aborted) status.textContent = t.error;
+      if (!controller.signal.aborted && output.isConnected) {
+        status.textContent = t.error;
+        const retry = add(output, 'button', language === 'kn' ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : 'Try again');
+        retry.className = 'secondary-action';
+        retry.onclick = () => run(true);
+      }
     } finally {
       if (request === controller) output.removeAttribute('aria-busy');
     }
@@ -106,6 +120,14 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     const skip = add(actions, 'button', t.skip);
     skip.className = 'secondary-action';
     skip.onclick = () => { answers[question.key] = 'skipped'; askNext(lastData.questions.find(item => answers[item.key] === undefined)); };
+    const showResults = add(actions, 'button', language === 'kn' ? 'ಈಗಿನ ಫಲಿತಾಂಶಗಳನ್ನು ನೋಡಿ' : 'See results so far');
+    showResults.className = 'secondary-action';
+    showResults.onclick = () => {
+      questionBox.hidden = true;
+      output.tabIndex = -1;
+      output.focus();
+      guideResults();
+    };
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (Recognition) {
       const voice = add(actions, 'button', language === 'kn' ? '🎙 ಮಾತನಾಡಿ ಉತ್ತರಿಸಿ' : '🎙 Answer by speaking');
@@ -136,7 +158,15 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
   }
   function paint(records) {
     output.replaceChildren();
-    if (!records.length) { add(output, 'p', t.empty); return; }
+    if (!records.length) {
+      add(output, 'p', language === 'kn' ? 'ಈ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದುವ ಅವಕಾಶಗಳು ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಎಲ್ಲ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ.' :
+        'We found no matches for this profile in the current catalogue. Check your profile details or browse all opportunities.');
+      const actions = add(output, 'div', '');
+      actions.className = 'hero-actions';
+      add(actions, 'a', language === 'kn' ? 'ನನ್ನ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ' : 'Check my profile').href = '#profile';
+      add(actions, 'a', language === 'kn' ? 'ಎಲ್ಲ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ' : 'Browse all opportunities').href = '#explore';
+      return;
+    }
     const openMatches = records.filter(record => record.availability === 'open' && record.eligibility_status === 'meets');
     const scholarshipCount = openMatches.filter(record => record.kind === 'scholarship').length;
     const schemeCount = openMatches.filter(record => record.kind === 'scheme').length;
@@ -379,7 +409,7 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
 
   }
   document.querySelectorAll('[data-benefit-mode]').forEach(button => {
-    button.onclick = () => { mode = button.dataset.benefitMode; answers = {}; document.querySelectorAll('[data-benefit-mode]').forEach(item => item.setAttribute('aria-pressed', String(item === button))); run(); };
+    button.onclick = event => { mode = button.dataset.benefitMode; answers = {}; document.querySelectorAll('[data-benefit-mode]').forEach(item => item.setAttribute('aria-pressed', String(item === button))); run(event.isTrusted); };
   });
   const requestedMode = sessionStorage.getItem('cme-benefit-mode');
   if (['all', 'scholarship', 'scheme'].includes(requestedMode)) {

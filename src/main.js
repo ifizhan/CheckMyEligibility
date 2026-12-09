@@ -136,7 +136,7 @@ function render() {
   const backTarget = library || vault ? '#activity' : screen.startsWith('explore-') ? '#explore' : '#home';
   document.documentElement.lang = language;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#15191e' : '#f7f8f9';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#211c2c' : '#f0eaf7';
   app.innerHTML = `
     <button class="skip-link" type="button" id="skip-to-content">${language === 'kn' ? 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ' : 'Skip to main content'}</button>
     <header><div class="header-inner${showNavigation ? ' header-with-search' : ''}">

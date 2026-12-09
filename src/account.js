@@ -32,7 +32,8 @@ const words = {
     busy: 'Please wait…', unavailable: 'The account service is unavailable. Try again.',
     api_missing: 'This preview is missing the account API. Open the address printed by npm run dev.',
     invalid_request: 'Check the form fields and try again.', invalid_registration: 'Enter your name and matching passwords of at least 12 characters.',
-    invalid_credentials: 'Check your sign-in details or password and try again.',
+    invalid_credentials: 'Check the email and password you used to create your account on this site.',
+    cookie_required: 'Your browser did not keep your session. Open this link directly in Chrome, Safari or Firefox and allow cookies for this site.',
     missing_required: 'Please complete the highlighted required field.', invalid_date_of_birth: 'Please enter a valid date of birth.',
     invalid_pin_code: 'Enter a six-digit PIN code.',
     age_occupation_mismatch: 'Your age may not match the selected occupation. Please check your date of birth or select the correct occupation.',
@@ -70,7 +71,8 @@ const words = {
     busy: 'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…', unavailable: 'ಖಾತೆ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     api_missing: 'ಈ ಪೂರ್ವವೀಕ್ಷಣೆಯಲ್ಲಿ ಖಾತೆ ಸೇವೆ ಇಲ್ಲ. npm run dev ತೋರಿಸುವ ವಿಳಾಸವನ್ನು ತೆರೆಯಿರಿ.',
     invalid_request: 'ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', invalid_registration: 'ಹೆಸರು ಮತ್ತು ಹೊಂದಾಣಿಕೆಯಾಗುವ ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದಗಳನ್ನು ನಮೂದಿಸಿ.',
-    invalid_credentials: 'ಇಮೇಲ್ ಅಥವಾ ಗುಪ್ತಪದ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    invalid_credentials: 'ಈ ತಾಣದಲ್ಲಿ ಖಾತೆ ತೆರೆಯಲು ಬಳಸಿದ ಇಮೇಲ್ ಮತ್ತು ಗುಪ್ತಪದವನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    cookie_required: 'ಲಾಗಿನ್ ಸ್ಥಿತಿ ಉಳಿಯಲಿಲ್ಲ. ಈ ತಾಣವನ್ನು Chrome, Safari ಅಥವಾ Firefox ನಲ್ಲಿ ತೆರೆದು ಕುಕಿಗಳಿಗೆ ಅನುಮತಿ ನೀಡಿ.',
     missing_required: 'ಗುರುತಿಸಿದ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.', invalid_date_of_birth: 'ಇಂದಿನ ದಿನಾಂಕಕ್ಕಿಂತ ಹಿಂದಿನ ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ.',
     invalid_pin_code: 'ಆರು ಅಂಕಿಗಳ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ.',
     age_occupation_mismatch: 'ನಿಮ್ಮ ವಯಸ್ಸು ಆಯ್ದ ಉದ್ಯೋಗಕ್ಕೆ ಹೊಂದದಿರಬಹುದು. ಜನ್ಮ ದಿನಾಂಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಸರಿಯಾದ ಉದ್ಯೋಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
@@ -158,7 +160,7 @@ export function accountScreen(language, route, googleEnabled, account) {
     <p>${register ? t.createDescription : t.formDescription}</p>
     <form id="auth-form">
       ${register ? `<div class="account-field"><label for="name">${t.name}</label><input id="name" name="name" autocomplete="name" maxlength="100" required></div>` : ''}
-      <div class="account-field"><label for="email">${t.email}</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+      <div class="account-field"><label for="email">${t.email}</label><input id="email" name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" maxlength="254" required></div>
       <div class="account-field"><label for="password">${t.password}</label><input id="password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" ${register ? 'minlength="12"' : ''} maxlength="128" required></div>
       ${register ? `<div class="account-field"><label for="confirm">${t.confirm}</label><input id="confirm" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>` : ''}
       <button class="secondary-action" type="button" id="toggle-password" aria-pressed="false">${t.show}</button>
@@ -318,8 +320,10 @@ export function bindAccountScreen(language, route, account, update) {
     };
     bind(form, async data => {
       const register = route === '#register';
-      const next = await accountRequest('POST', { ...Object.fromEntries(data), consent: data.has('consent'),
+      await accountRequest('POST', { ...Object.fromEntries(data), consent: data.has('consent'),
         remember: data.has('remember'), action: register ? 'register' : 'login' });
+      const next = await accountRequest('GET');
+      if (!next) throw new Error('cookie_required');
       update(next, '#home');
     });
   }

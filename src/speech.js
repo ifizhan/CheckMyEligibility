@@ -23,30 +23,34 @@ export function speak(text, language, onEnd) {
 export function listen(button, language, onAnswer, onError, onEnd) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition || recognition) {
-    onError();
+    onError(Recognition ? 'busy' : 'unsupported');
     return;
   }
   window.speechSynthesis?.cancel();
   const session = new Recognition();
   recognition = session;
   session.lang = language === 'kn' ? 'kn-IN' : 'en-IN';
+  session.continuous = false;
+  session.interimResults = false;
   button.disabled = true;
   let answer;
-  session.onresult = event => { answer = event.results[0][0].transcript.trim(); };
+  let failure;
+  session.onresult = event => { answer = event.results[event.resultIndex ?? 0]?.[0]?.transcript.trim(); };
   session.onerror = event => {
-    if (event.error !== 'aborted' && button.isConnected) onError();
+    failure = event.error;
   };
   session.onend = () => {
     if (recognition === session) recognition = undefined;
     button.disabled = false;
     if (!button.isConnected) return;
     if (answer) onAnswer(answer);
+    else if (failure !== 'aborted') onError(failure || 'no-speech');
     onEnd?.();
   };
   try {
     session.start();
   } catch {
+    failure = 'not-allowed';
     session.onend();
-    onError();
   }
 }

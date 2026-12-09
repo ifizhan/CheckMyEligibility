@@ -3,17 +3,17 @@
   color-scheme: light;
   --ink: #20252b;
   --muted: #505a66;
-  --paper: #f7f8f9;
-  --surface: #fff;
-  --line: #dce0e4;
+  --paper: #f0eaf7;
+  --surface: #fcf9ff;
+  --line: #d8cde7;
   --field-line: #778494;
-  --accent: #304f70;
-  --primary: #304f70;
-  --primary-hover: #233d58;
+  --accent: #57377b;
+  --primary: #593a7d;
+  --primary-hover: #452964;
   --on-primary: #fff;
-  --highlight: #e9eef4;
-  --soft-panel: #f0f2f4;
-  --focus: #2c598f;
+  --highlight: #e9dcf6;
+  --soft-panel: #f5e8ed;
+  --focus: #643997;
   --guide-outline: #a66d08;
   --error: #a72d29;
   --shadow: 0 4px 16px rgb(24 37 52 / .06);
@@ -23,17 +23,17 @@
   color-scheme: dark;
   --ink: #eef1f4;
   --muted: #bfc7d0;
-  --paper: #15191e;
-  --surface: #1e242b;
-  --line: #383f48;
+  --paper: #211c2c;
+  --surface: #2e253b;
+  --line: #52445f;
   --field-line: #8190a0;
-  --accent: #b8cde4;
-  --primary: #b8cde4;
-  --primary-hover: #d4e1ef;
-  --on-primary: #1b2938;
-  --highlight: #2b3948;
-  --soft-panel: #252c34;
-  --focus: #bed9ff;
+  --accent: #dfc7ff;
+  --primary: #e3cef9;
+  --primary-hover: #f0dfff;
+  --on-primary: #312043;
+  --highlight: #453454;
+  --soft-panel: #3b2c45;
+  --focus: #efd9ff;
   --guide-outline: #edbd63;
   --error: #ffa8a1;
   --shadow: 0 8px 24px rgb(0 0 0 / .16);
@@ -305,6 +305,23 @@ main[data-screen=erasmus-eligibility] > #erasmus-eligibility { display: block; m
 .assistance-bar span { color: var(--muted); font-size: .9rem; max-width: 48ch; }
 #assist-confirm { display: flex; flex-wrap: wrap; gap: 8px; }
 #assist-status:empty, #assist-confirm:empty { display: none; }
+.assist-voice:not([hidden]) {
+  flex: 1 0 100%;
+  min-width: 0;
+  display: grid;
+  gap: .65rem;
+  padding: 1rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.assist-voice select, .assist-voice input { min-height: 44px; width: 100%; }
+.assist-voice button, #assist-speak { min-height: 44px; }
+.assist-voice small { color: var(--muted); }
+.assist-voice p:empty { display: none; }
+.header-navigation:has(#assist-voice:not([hidden])) { flex-wrap: wrap; }
+.header-navigation:has(#assist-voice:not([hidden])) .assistance-bar { width: 100%; }
 .page-context { max-width: 1200px; margin: 14px auto 0; padding: 0 28px; display: flex; justify-content: space-between; gap: 16px; }
 .page-context a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; }
 .section-intro > p { color: var(--muted); max-width: 65ch; line-height: 1.6; }
@@ -426,6 +443,39 @@ main[data-screen=erasmus-eligibility] > #erasmus-eligibility { display: block; m
 .benefit-option strong { font-size: 1.06rem; }
 .benefit-option span { color: var(--muted); line-height: 1.4; }
 .benefit-option:hover, .benefit-option[aria-pressed=true] { border-color: var(--accent); background: var(--highlight); }
+[data-benefit-mode=all] { background: var(--highlight); }
+@media (max-width: 760px) {
+  body:has(.header-navigation) { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+  .header-navigation > nav {
+    position: fixed;
+    z-index: 7;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .header-navigation > nav a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 56px;
+    padding: 4px 2px;
+    font-size: .79rem;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .header-navigation > nav a[aria-current=page] {
+    background: var(--highlight);
+    color: var(--accent);
+    font-weight: 750;
+  }
+}
 .benefit-result-group { margin-top: 30px; }
 .benefit-result-group > h2 { margin-bottom: 14px; }
 .benefit-result-group h4 { margin: 18px 0 8px; }

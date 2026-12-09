@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { connectDatabase } from '../db/neon.mjs';
 import { studentReport } from '../src/student-report.js';
 import { documents } from '../src/documents.js';
-import { guideAnswer, guideConfigured } from '../integrations/guide-answer.mjs';
+import { configuredGeminiModel, guideAnswer, guideConfigured, transcribeSpeech } from '../integrations/guide-answer.mjs';
 import { accountEmailIssue, consumeEmailToken, sendAccountEmail } from '../integrations/account-email.mjs';
 import { profileDetails, validateProfilePayload } from '../src/profile-fields.js';
 import { isApplicationStatus } from '../src/application-status.js';
@@ -121,7 +121,9 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(express.json({ limit: '12kb' }));
+const accountJson = express.json({ limit: '12kb' });
+const speechJson = express.json({ limit: '400kb' });
+app.use((req, res, next) => (req.method === 'POST' && req.query.view === 'speech' ? speechJson : accountJson)(req, res, next));
 
 const limit = rateLimit({ windowMs: 15 * 60_000, limit: 25, standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'try_later' } });
@@ -365,6 +367,19 @@ async function updateLibrary(req, res) {
 }
 
 app.post(['/api/account', '/'], limit, async (req, res) => {
+  if (req.query.view === 'speech') {
+    if (!accountHasAccess(await readAccount(req))) return res.status(401).json({ error: 'sign_in_required' });
+    if (!configuredGeminiModel()) return res.status(503).json({ error: 'unavailable' });
+    const { audio, mimeType, language } = req.body ?? {};
+    if (typeof audio !== 'string' || audio.length < 64 || audio.length > 390_000 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(audio) || !['audio/webm', 'audio/ogg', 'audio/m4a'].includes(mimeType) ||
+        !['en', 'kn'].includes(language)) return res.status(400).json({ error: 'invalid_request' });
+    try {
+      return res.json({ transcript: await transcribeSpeech(audio, mimeType, language) });
+    } catch {
+      return res.status(503).json({ error: 'unavailable' });
+    }
+  }
   const { action, email: rawEmail, password, name: rawName, confirmPassword } = req.body ?? {};
   if (action === 'google-manage') {
     const current = await readAccount(req);

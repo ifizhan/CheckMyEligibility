@@ -24,7 +24,7 @@ app.post(['/api/eligibility', '/'], async (req, res) => {
         source_metadata->>'application_status' AS application_status
       FROM public.opportunities
       WHERE published AND last_verified_on <= CURRENT_DATE
-      ORDER BY title LIMIT 100
+      ORDER BY title
     `;
     res.json(matchOpportunities(account, records, { mode, answers }));
   } catch {

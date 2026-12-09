@@ -101,7 +101,9 @@ export function matchOpportunities(account, records, { mode = 'all', answers = {
       reasons = conditions.filter(item => item.value === true).map(item => item.label);
       const failed = conditions.filter(item => item.value === false);
       missing = conditions.filter(item => item.value === null);
-      for (const item of missing) if (item.key) needed.add(item.key);
+      if (!failed.length && availability(record, today) !== 'closed') {
+        for (const item of missing) if (item.key) needed.add(item.key);
+      }
       status = failed.length ? 'future' : missing.length ? 'may-qualify' : 'meets';
       if (failed.length) reasons = failed.map(item => 'Not currently met: ' + item.label);
     } else {
