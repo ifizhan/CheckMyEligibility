@@ -1,0 +1,135 @@
+@font-face {
+  font-family: Manrope;
+  src: url('/fonts/manrope.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/cormorant.woff2') format('woff2');
+  font-weight: 500 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/cormorant-italic.woff2') format('woff2');
+  font-weight: 500 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans Kannada';
+  src: url('/fonts/kannada.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0C80-0CFF, U+1CD0-1CFF, U+200C-200D;
+}
+
+:root {
+  --espresso: #49362D;
+  --mocha: #826453;
+  --latte: #A98B76;
+  --cashmere: #D0B9A4;
+  --sand: #E9DCCE;
+  --deep-espresso: #30221D;
+  --parchment: #F0E6DA;
+  --cocoa: #695044;
+  --brass: #B49873;
+  --warm-border: #C9B39F;
+  --cream: #F8F1E8;
+  --focus-on-dark: #F5D8AC;
+  --font-ui: Manrope, 'Noto Sans Kannada', 'Nirmala UI', system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --space-xs: .5rem;
+  --space-sm: .75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --radius-sm: .375rem;
+  --radius-md: .625rem;
+  --radius-lg: .875rem;
+  --content-width: 79rem;
+  --gutter: clamp(1rem, 4.1vw, 3.25rem);
+  --ease: cubic-bezier(.2,.7,.3,1);
+  --duration: 180ms;
+
+  color-scheme: light;
+  font-family: var(--font-ui);
+  --ink: var(--deep-espresso);
+  --muted: var(--cocoa);
+  --paper: var(--parchment);
+  --surface: var(--cream);
+  --line: var(--warm-border);
+  --field-line: var(--mocha);
+  --accent: var(--espresso);
+  --primary: var(--espresso);
+  --primary-hover: var(--deep-espresso);
+  --on-primary: var(--cream);
+  --highlight: var(--sand);
+  --soft-panel: var(--sand);
+  --focus: #75451D;
+  --guide-outline: #82562F;
+  --error: #8E251F;
+  --success-text: #27513B;
+  --success-panel: #E2EADC;
+  --warning-text: #684414;
+  --warning-panel: #F2E0BB;
+  --danger-panel: #F5DCD4;
+  --shadow: 0 10px 30px rgb(48 34 29 / .075);
+  --overlay: rgb(38 27 22 / .65);
+
+  --ion-font-family: var(--font-ui);
+  --ion-background-color: var(--paper);
+  --ion-text-color: var(--ink);
+  --ion-border-color: var(--line);
+  --ion-item-background: var(--surface);
+  --ion-card-background: var(--surface);
+  --ion-color-primary: var(--primary);
+  --ion-color-primary-rgb: 73, 54, 45;
+  --ion-color-primary-contrast: var(--on-primary);
+  --ion-color-primary-contrast-rgb: 248, 241, 232;
+  --ion-color-primary-shade: var(--deep-espresso);
+  --ion-color-primary-tint: var(--cocoa);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: var(--parchment);
+  --muted: #D7C0AD;
+  --paper: #261C18;
+  --surface: var(--deep-espresso);
+  --line: #785B4C;
+  --field-line: var(--latte);
+  --accent: #F1D5B8;
+  --primary: var(--cashmere);
+  --primary-hover: var(--parchment);
+  --on-primary: var(--deep-espresso);
+  --highlight: var(--espresso);
+  --soft-panel: #3C2C24;
+  --focus: var(--focus-on-dark);
+  --guide-outline: #D9B484;
+  --error: #FFB8A8;
+  --success-text: #CAE5CA;
+  --success-panel: #2D4235;
+  --warning-text: #F5D59F;
+  --warning-panel: #4B3621;
+  --danger-panel: #502D27;
+  --shadow: 0 10px 30px rgb(0 0 0 / .18);
+  --ion-color-primary-rgb: 208, 185, 164;
+  --ion-color-primary-contrast-rgb: 48, 34, 29;
+  --ion-color-primary-shade: var(--latte);
+  --ion-color-primary-tint: var(--sand);
+}
+
+:root:lang(kn) { --font-display: var(--font-ui); }
+
+ion-button {
+  --background: var(--primary);
+  --background-hover: var(--primary-hover);
+  --color: var(--on-primary);
+  --border-radius: var(--radius-sm);
+}
+ion-progress-bar {
+  --background: var(--line);
+  --progress-background: var(--primary);
+}

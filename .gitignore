@@ -6,3 +6,4 @@ blob-report/
 .vercel/
 .env*
 !.env.example
+.vercel

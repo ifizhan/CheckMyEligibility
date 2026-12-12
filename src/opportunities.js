@@ -1,4 +1,6 @@
 import { profileUrl } from './managed-profiles.js';
+import { atlasCategories } from './information-architecture.js';
+import { speak, stopVoiceOutput } from './speech.js';
 import { documents } from './documents.js';
 import { daadDeadlines } from './daad-eligibility.js';
 import { applicationStatuses } from './application-status.js';
@@ -42,26 +44,31 @@ export function matchesActivityView(record, library, activityView = 'saved') {
   return activityView === 'applications' ? record.status !== 'saved' : record.status === 'saved';
 }
 
-export function catalogSection(language, library = false, activityView = 'saved') {
+export function catalogSection(language, library = false, activityView = 'saved', opportunity = '') {
   const t = copy[language];
   const activityTitles = language === 'kn'
     ? { saved: 'ನಾನು ಉಳಿಸಿದ ಅವಕಾಶಗಳು', applications: 'ನನ್ನ ಅರ್ಜಿಗಳು', calendar: 'ಜ್ಞಾಪನೆಗಳು ಮತ್ತು ಕ್ಯಾಲೆಂಡರ್' }
     : { saved: 'My Saved Opportunities', applications: 'My Applications', calendar: 'Reminders and Deadline Calendar' };
   const calendarOnly = library && activityView === 'calendar';
-  return `<section class="discovery" id="catalog" aria-labelledby="catalog-title">
-    <h1 id="catalog-title">${library ? activityTitles[activityView] ?? t.library : t.catalog}</h1>
-    <div class="catalog-filters"${calendarOnly ? ' hidden' : ''}>
+  return `<section class="discovery${opportunity ? ' catalogue-detail' : ''}" id="catalog" aria-labelledby="catalog-title">
+    ${opportunity ? `<a class="editorial-link" href="#explore-search">← ${t.catalog}</a>` : ''}
+    <h1 id="catalog-title">${opportunity ? (language === 'kn' ? 'ಅವಕಾಶದ ವಿವರಗಳು' : 'Opportunity details') : library ? activityTitles[activityView] ?? t.library : t.catalog}</h1>
+    <div class="catalog-filters"${calendarOnly || opportunity ? ' hidden' : ''}>
       <input id="catalog-search" type="search" aria-label="${t.search}" placeholder="${t.search}">
       <select id="catalog-kind" aria-label="${t.all}">
-        <option value="">${t.all}</option><option value="scholarship">${t.scholarship}</option><option value="international">${t.international}</option><option value="scheme">${t.scheme}</option>
+        <option value="">${t.all}</option><option value="scholarship">${t.scholarship}</option><option value="international">${t.international}</option><option value="scheme">${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Government schemes'}</option>
       </select>
+      ${library ? '' : `<select id="catalog-category" aria-label="${language === 'kn' ? 'ಅವಕಾಶದ ವಿಷಯ' : 'Opportunity topic'}">
+        <option value="">${language === 'kn' ? 'ಎಲ್ಲ ವಿಷಯಗಳು' : 'All topics'}</option>
+        ${atlasCategories.map(([key, en, kn]) => `<option value="${key}">${language === 'kn' ? kn : en}</option>`).join('')}
+      </select>`}
       <select id="catalog-sort" aria-label="${t.sort}">
         <option value="newest">${t.newest}</option><option value="soonest">${t.soonest}</option><option value="name">${t.alphabetical}</option>
       </select>
     </div>
     <p id="catalog-status" role="status"${calendarOnly ? ' hidden' : ''}></p>
     <div id="catalog-results" class="sources"${calendarOnly ? ' hidden' : ''}></div>
-    ${library ? '' : '<section id="catalog-radar"></section>'}
+    ${library ? '' : `<section id="catalog-radar"${opportunity ? ' hidden' : ''}></section>`}
     <section id="catalog-comparison" hidden></section>
     <div id="library-calendar"${library && !calendarOnly ? ' hidden' : ''}></div>
     ${library ? '<section id="library-reminders"></section>' : ''}
@@ -91,7 +98,7 @@ async function request(url, body) {
   return response.json();
 }
 
-export function bindCatalog(language, account, library = false, initialKind = '', activityView = 'saved', initialQuery = '') {
+export function bindCatalog(language, account, library = false, initialKind = '', activityView = 'saved', initialQuery = '', initialCategory = '', opportunity = '') {
   const t = copy[language];
   const output = document.querySelector('#catalog-results');
   const status = document.querySelector('#catalog-status');
@@ -99,6 +106,8 @@ export function bindCatalog(language, account, library = false, initialKind = ''
   search.value = initialQuery;
   const kind = document.querySelector('#catalog-kind');
   const sort = document.querySelector('#catalog-sort');
+  const category = document.querySelector('#catalog-category');
+  if (category && atlasCategories.some(([key]) => key === initialCategory)) category.value = initialCategory;
   if (['scholarship', 'scheme', 'international'].includes(initialKind)) kind.value = initialKind;
   const summary = document.querySelector('#dashboard-summary');
   const metrics = document.querySelector('#dashboard-metrics');
@@ -125,7 +134,9 @@ export function bindCatalog(language, account, library = false, initialKind = ''
     output.replaceChildren();
     const query = search.value.trim().toLowerCase();
     const visible = records.filter(record => matchesActivityView(record, library, activityView) &&
+      (!opportunity || record.slug === opportunity) &&
       (!kind.value || (kind.value === 'international' ? record.international : record.kind === kind.value)) &&
+      (!category?.value || record.category_tags?.includes(category.value)) &&
       [record.title, record.provider, record.summary, record.summary_kn].some(value => value?.toLowerCase().includes(query)));
     visible.sort((a, b) => {
       if (sort.value === 'soonest') return (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31');
@@ -135,6 +146,7 @@ export function bindCatalog(language, account, library = false, initialKind = ''
     status.textContent = visible.length ? '' : t.none;
     for (const record of visible) {
       const card = add(output, 'article', '');
+      card.className = 'opportunity-entry';
       add(card, 'p', record.international ? t.international : record.kind === 'scheme' ? t.scheme : t.scholarship).className = 'catalog-category';
       const heading = add(card, 'h3', record.title);
       heading.id = 'opportunity-' + record.slug;
@@ -142,7 +154,16 @@ export function bindCatalog(language, account, library = false, initialKind = ''
       const suggested = record.slug === 'pm-usp-csss' ? 'student' : record.slug === 'yuva-nidhi' ? 'unemployed' : null;
       if (!library && account?.categories.some(category => category === suggested || record.category_tags?.includes(category))) add(card, 'p', t.recommended).className = 'clear';
       add(card, 'p', record.provider);
-      add(card, 'p', language === 'kn' ? record.summary_kn ?? record.summary : record.summary);
+      const description = language === 'kn' ? record.summary_kn ?? record.summary : record.summary;
+      if (opportunity) {
+        add(card, 'h4', language === 'kn' ? 'ಅವಲೋಕನ' : 'Overview');
+        add(card, 'p', description).className = 'opportunity-overview';
+      } else {
+        const overview = add(card, 'details', '');
+        overview.className = 'opportunity-overview';
+        add(overview, 'summary', language === 'kn' ? 'ಅವಲೋಕನ' : 'Overview');
+        add(overview, 'p', description);
+      }
       if (record.application_status === 'closed') add(card, 'p', t.cycleClosed + (record.cycle ? ' · ' + record.cycle : ''));
       add(card, 'p', [t.checked + ' ' + record.last_verified_on, record.deadline ? t.deadline + ' ' + record.deadline : t.noDeadline].join(' · '));
       if (record.deadline_history?.length) {
@@ -157,6 +178,11 @@ export function bindCatalog(language, account, library = false, initialKind = ''
       }
       const actions = add(card, 'div', '');
       actions.className = 'source-links';
+      if (!library && !opportunity) {
+        const detailLink = link(actions, (language === 'kn' ? 'ವಿವರಗಳನ್ನು ನೋಡಿ' : 'View details') + ' →',
+          '#explore-search/' + new URLSearchParams({ opportunity: record.slug }));
+        detailLink.className = 'editorial-link';
+      }
       if (/^https:\/\//i.test(record.source_url)) {
         const source = link(actions, t.source + ' ↗', record.source_url);
         source.target = '_blank';
@@ -189,6 +215,10 @@ export function bindCatalog(language, account, library = false, initialKind = ''
         continue;
       }
       if (library) {
+        if (activityView === 'applications') {
+          const milestone = add(card, 'p', (language === 'kn' ? 'ನೀವು ದಾಖಲಿಸಿದ ಸ್ಥಿತಿ · ' : 'Your recorded status · ') + statusLabel(entry.status));
+          milestone.className = 'application-milestone';
+        }
         const select = add(actions, 'select', '');
         select.setAttribute('aria-label', t.status + ' — ' + record.title);
         statuses.forEach(value => { add(select, 'option', statusLabel(value)).value = value; });
@@ -219,7 +249,8 @@ export function bindCatalog(language, account, library = false, initialKind = ''
         };
         if (entry.history?.length) {
           add(tracking, 'h4', t.history);
-          const history = add(tracking, 'ul', '');
+          const history = add(tracking, 'ol', '');
+          history.className = 'application-timeline';
           const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
           for (const event of entry.history) {
             add(history, 'li', statusLabel(event.status) + ' · ' + format.format(new Date(event.at)));
@@ -413,11 +444,24 @@ export function bindCatalog(language, account, library = false, initialKind = ''
         ];
         metrics.replaceChildren();
         for (const [title, count] of counts) {
-          const card = add(metrics, 'article', '');
+          const card = add(metrics, 'div', '');
           add(card, 'h3', title);
           add(card, 'p', new Intl.NumberFormat(language).format(count)).className = 'dashboard-number';
-          link(card, t.view + ' →', '#library');
         }
+        const deadlinePanel = document.querySelector('#dashboard-deadlines');
+        const upcoming = entries.filter(entry => entry.deadline && entry.deadline >= today && entry.application_status !== 'closed')
+          .sort((first, second) => first.deadline.localeCompare(second.deadline)).slice(0, 3);
+        deadlinePanel.replaceChildren();
+        if (upcoming.length) {
+          const dates = add(deadlinePanel, 'ul', '');
+          const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
+          for (const item of upcoming) {
+            const row = add(dates, 'li', '');
+            add(row, 'span', item.title);
+            add(row, 'time', format.format(new Date(item.deadline))).dateTime = item.deadline;
+          }
+        }
+        link(deadlinePanel, t.view + ' →', '#library/calendar');
         summary.hidden = false;
       }
       search.disabled = kind.disabled = sort.disabled = false;
@@ -495,15 +539,10 @@ export function bindCatalog(language, account, library = false, initialKind = ''
       if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
         const read = add(panel, 'button', t.readReminders);
         read.type = 'button';
-        read.onclick = () => {
-          window.speechSynthesis.cancel();
-          const speech = new SpeechSynthesisUtterance(Array.from(list.children, item => item.textContent).join('. '));
-          speech.lang = language === 'kn' ? 'kn-IN' : 'en-IN';
-          window.speechSynthesis.speak(speech);
-        };
+        read.onclick = () => speak(Array.from(list.children, item => item.textContent).join('. '), language);
         const stop = add(panel, 'button', t.stopReading);
         stop.type = 'button';
-        stop.onclick = () => window.speechSynthesis.cancel();
+        stop.onclick = stopVoiceOutput;
       }
     } catch {
       const message = add(panel, 'p', t.error);
@@ -530,5 +569,6 @@ export function bindCatalog(language, account, library = false, initialKind = ''
   }
   search.disabled = kind.disabled = sort.disabled = true;
   search.oninput = kind.onchange = sort.onchange = paint;
+  if (category) category.onchange = paint;
   load();
 }

@@ -1,10 +1,11 @@
-import { speak, stopSpeech } from './speech.js';
-import { icon, routeGraphic } from './icons.js';
-import { bindHomeMotion } from './home-motion.js';
+import { setVoiceOutputEnabled, speak, stopSpeech, voiceOutputEnabled } from './speech.js';
+import { icon } from './icons.js';
 import { bindProfileSwitcher, profileSwitcher } from './managed-profiles.js';
 import { defineCustomElements } from '@ionic/core/loader';
 import '@ionic/core/css/core.css';
+import './mocha-theme.css';
 import './style.css';
+import './editorial.css';
 import { eligibilityCopy, eligibilitySection, showEligibility } from './eligibility.js';
 import { accountRequest, accountScreen, accountWords, bindAccountScreen } from './account.js';
 import { bindCatalog, catalogSection } from './opportunities.js';
@@ -18,7 +19,7 @@ import { bindPostgraduateChecks, daadSection, erasmusSection } from './daad-elig
 import { bindLocalNotificationNavigation } from './local-notifications.js';
 import { benefitsSection, bindBenefits } from './benefits-ui.js';
 import { assistanceBar, bindAssistance } from './assistance.js';
-import { activityHub, exploreHub, homeDashboard } from './information-architecture.js';
+import { activityHub, bindFeaturedOpportunity, exploreHub, homeDashboard } from './information-architecture.js';
 import { bindProactiveGuidance, proactiveGuidance } from './proactive-guidance.js';
 
 defineCustomElements(window);
@@ -68,7 +69,11 @@ let googleEnabled = false;
 let eligibilityAnswers = {};
 let hasEligibilityResult = false;
 let account = null;
-let stopHomeMotion;
+
+function applyTheme() {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = '#30221D';
+}
 
 function applyAccountPreferences(next) {
   const details = next?.details ?? {};
@@ -110,10 +115,10 @@ function updateAccount(next, route) {
 }
 
 let renderedRoute;
+let signingOut = false;
+let watchHeader;
 
 function render() {
-  stopHomeMotion?.();
-  stopHomeMotion = undefined;
   stopSpeech();
   const t = copy[language];
   const e = eligibilityCopy[language];
@@ -128,49 +133,58 @@ function render() {
   const accountRoute = route.startsWith('#google-') || ['#profile', '#profile-complete', '#onboarding', '#verify-account', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email', '#privacy', '#terms'].includes(route.split('/')[0]);
   const activePage = route.split('/')[0];
   const screen = activePage.slice(1) || 'home';
-  const searchQuery = screen === 'explore-search' ? new URLSearchParams(route.split('/')[1]).get('q') ?? '' : '';
-  const navLink = (href, label, symbol) => `<a href="${href}"${activePage === href || (href === '#explore' && activePage.startsWith('#explore-')) ? ' aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`;
+  const catalogParams = screen === 'explore-search' ? new URLSearchParams(route.split('/')[1]) : new URLSearchParams();
+  const searchQuery = catalogParams.get('q') ?? '';
+  const opportunity = catalogParams.get('opportunity') ?? '';
+  const navLink = (href, label, symbol) => {
+    const current = activePage === href || (href === '#explore' && activePage.startsWith('#explore-'))
+      || (href === '#activity' && (library || vault));
+    return `<a href="${href}"${current ? ' aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`;
+  };
   const hasAccountAccess = Boolean(account && (account.email_verified_at || account.requires_email_verification === false));
   const showNavigation = Boolean(hasAccountAccess && account.categories.length);
   const needsProfile = screen === 'home' && Boolean(account && validateProfilePayload(account).length);
   const backTarget = library || vault ? '#activity' : screen.startsWith('explore-') ? '#explore' : '#home';
   document.documentElement.lang = language;
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#211c2c' : '#f0eaf7';
+  applyTheme();
+  watchHeader?.disconnect();
   app.innerHTML = `
     <button class="skip-link" type="button" id="skip-to-content">${language === 'kn' ? 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ' : 'Skip to main content'}</button>
-    <header><div class="header-inner${showNavigation ? ' header-with-search' : ''}">
+    <header class="utility-header"><div class="header-inner utility-inner">
       <a class="brand" href="#home"><img class="brand-mark" src="/eligibility-mark.svg" width="40" height="40" alt=""> <span>Check My Eligibility</span></a>
+      <div class="utility-actions">
+        <button id="voice-output" type="button" aria-label="${language === 'kn' ? 'ಧ್ವನಿ' : 'Voice'}"><span></span></button>
+        ${account ? `<button id="logout" type="button"${signingOut ? ' disabled' : ''}>${a.logout}</button>` : ''}
+      </div>
+    </div><p id="logout-status" class="header-inner" role="status"></p></header>
+    <div class="workspace-bar"><div class="header-inner workspace-inner${showNavigation ? ' header-with-search' : ''}">
       ${showNavigation ? `<form id="global-search" class="global-search" role="search">
         <input name="q" type="search" required maxlength="120" aria-label="${language === 'kn' ? 'ಅವಕಾಶಗಳನ್ನು ಹುಡುಕಿ' : 'Search opportunities'}" placeholder="${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಯೋಜನೆ ಹುಡುಕಿ' : 'Search scholarships and schemes'}">
         <button class="action" type="submit">${icon('search')}${language === 'kn' ? 'ಹುಡುಕಿ' : 'Search'}</button>
       </form>` : ''}
       <div class="preferences"><button id="language" lang="${language === 'en' ? 'kn' : 'en'}">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
-      <button id="theme" aria-label="${language === 'kn' ? 'ಕತ್ತಲೆ ರೂಪ ಬದಲಿಸಿ' : 'Toggle dark mode'}" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button></div>
+      <button id="theme" aria-label="${language === 'kn' ? 'ಕತ್ತಲೆ ರೂಪ ಬದಲಿಸಿ' : 'Toggle dark mode'}" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button>
+      <button id="assisted-view" type="button" aria-pressed="false">${language === 'kn' ? 'ಸರಳ ನೋಟ' : 'Easy view'}</button></div>
       ${showNavigation ? `<div class="header-navigation"><nav aria-label="${language === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary'}">${navLink('#home', t.home, 'home')}${navLink('#explore', t.explore, 'explore')}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity', 'activity')}${navLink('#profile', a.profile, 'profile')}</nav>${assistanceBar(language)}</div>` : ''}
-    </div></header>
+    </div></div>
     ${hasAccountAccess ? profileSwitcher(language) : ''}
     ${hasAccountAccess && !showNavigation ? assistanceBar(language) : ''}
     ${hasAccountAccess && screen !== 'home' ? proactiveGuidance(language, route, account) : ''}
     ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
     ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
       ${homeDashboard(language, needsProfile)}
-      <section class="discovery" id="dashboard-summary" hidden aria-live="polite">
-        <h2>${language === 'kn' ? 'ನಿಮ್ಮ ಅರ್ಜಿ ಪ್ರಗತಿ' : 'Your application progress'}</h2>
-        <div class="sources" id="dashboard-metrics"></div>
-      </section>
       ${exploreHub(language)}
       ${activityHub(language)}
       ${benefitsSection(language)}
-      ${catalogSection(language)}
+      ${catalogSection(language, false, 'saved', opportunity)}
       ${eligibilitySection(language)}
       ${yuvaSection(language)}
       ${daadSection(language)}
       ${erasmusSection(language)}
       ${guideSection(language)}
       <section id="scam" class="discovery" aria-labelledby="scam-title">
-        <div class="route-hero scam-hero"><div><h1 id="scam-title">${t.title}</h1><p>${t.intro}</p></div>
-          ${routeGraphic('documents', 'search', 'shield')}</div>
+        <div class="route-hero scam-hero"><div><p class="editorial-label">${t.security}</p><h1 id="scam-title">${t.title}</h1><p>${t.intro}</p></div>
+          <div class="trust-lens" aria-hidden="true">${icon('shield')}</div></div>
         <div class="scam-layout"><div class="checker">
           <div class="modes" aria-label="${t.security}">
             <button data-mode="url" aria-pressed="${mode === 'url'}">${t.url}</button>
@@ -194,9 +208,50 @@ function render() {
           <p>${mode === 'url' ? t.scamLinkHow : t.scamMessageHow}</p>
           <p>${t.scamResultHow}</p>
         </aside></div>
-        <div id="result" aria-live="polite"></div>
+        <ion-progress-bar id="scan-progress" type="indeterminate" aria-hidden="true" hidden></ion-progress-bar>
+        <div id="result" role="status" aria-live="polite"></div>
       </section>
     </main>`}`;
+  const utilityHeader = document.querySelector('.utility-header');
+  const measureHeader = () => {
+    document.documentElement.style.setProperty('--utility-height', utilityHeader.offsetHeight + 'px');
+  };
+  measureHeader();
+  watchHeader = new ResizeObserver(measureHeader);
+  watchHeader.observe(utilityHeader);
+  const voiceOutput = document.querySelector('#voice-output');
+  function renderVoiceOutput() {
+    const enabled = voiceOutputEnabled();
+    voiceOutput.setAttribute('aria-pressed', String(enabled));
+    voiceOutput.querySelector('span').textContent = language === 'kn'
+      ? (enabled ? 'ಧ್ವನಿ ಆನ್' : 'ಧ್ವನಿ ಆಫ್')
+      : (enabled ? 'Voice on' : 'Voice off');
+  }
+  renderVoiceOutput();
+  voiceOutput.onclick = () => {
+    setVoiceOutputEnabled(!voiceOutputEnabled());
+    renderVoiceOutput();
+  };
+  const signOut = document.querySelector('#logout');
+  if (signOut) signOut.onclick = async () => {
+    if (signingOut) return;
+    signingOut = true;
+    signOut.disabled = true;
+    document.querySelector('#logout-status').textContent = '';
+    try {
+      const signedOutAccount = await accountRequest('POST', { action: 'logout' });
+      updateAccount(signedOutAccount, '#login');
+    } catch {
+      const status = document.querySelector('#logout-status');
+      status.textContent = language === 'kn'
+        ? 'ಸೈನ್ ಔಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+        : 'Could not sign out. Please try again.';
+    } finally {
+      signingOut = false;
+      const currentButton = document.querySelector('#logout');
+      if (currentButton) currentButton.disabled = false;
+    }
+  };
   const searchForm = document.querySelector('#global-search');
   if (searchForm) {
     searchForm.elements.q.value = searchQuery;
@@ -231,25 +286,34 @@ function render() {
   document.querySelector('#theme').onclick = () => {
     dark = !dark;
     localStorage.setItem('theme', dark ? 'dark' : 'light');
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#15191e' : '#f7f8f9';
+    applyTheme();
     document.querySelector('#theme').setAttribute('aria-pressed', String(dark));
     document.querySelector('#theme').textContent = dark ? '☀' : '☾';
   };
+  const easyView = document.querySelector('#assisted-view');
+  const updateEasyView = enabled => {
+    document.documentElement.dataset.assisted = String(enabled);
+    easyView.setAttribute('aria-pressed', String(enabled));
+  };
+  updateEasyView(localStorage.getItem('cme-assisted-view') === 'true');
+  easyView.onclick = () => {
+    const enabled = easyView.getAttribute('aria-pressed') !== 'true';
+    localStorage.setItem('cme-assisted-view', String(enabled));
+    updateEasyView(enabled);
+  };
   bindAssistance(language);
-  if (screen === 'home') stopHomeMotion = bindHomeMotion(document.querySelector('.home-dashboard'));
-  else if (main?.classList.contains('auth-page')) stopHomeMotion = bindHomeMotion(main);
+  if (screen === 'home') bindFeaturedOpportunity(language, account?.id);
   bindProfileSwitcher(account, language, selected => updateAccount(selected, '#home'));
   bindProactiveGuidance(language, account);
   if (screen === 'home' && routeChanged && account?.details?.spokenInstructions === 'yes') {
-    speak(document.querySelector('.home-feature > p:not(.home-product-name)').textContent, language);
+    speak(document.querySelector('.home-hero-description').textContent, language);
   }
   if (admin) {
     bindAdmin(language);
     return;
   }
   if (vault) {
-    bindVault(language);
+    bindVault(language, account?.id);
     return;
   }
   if (route === '#profile' && account?.admin) {
@@ -264,7 +328,7 @@ function render() {
     });
     return;
   }
-  bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : '', activityView, searchQuery);
+  bindCatalog(language, account, library, screen === 'explore-scholarships' ? 'scholarship' : screen === 'explore-schemes' ? 'scheme' : catalogParams.get('kind'), activityView, searchQuery, catalogParams.get('category'), opportunity);
   if (library) return;
   bindBenefits(language, screen === 'find-benefits', account?.details?.spokenInstructions === 'yes', account?.id);
   bindYuva(language);
@@ -333,10 +397,13 @@ function showAssessment() {
     badge.className = assessment.category.startsWith('High') ? 'high' : assessment.category.startsWith('Suspicious') ? 'caution' : assessment.category.startsWith('No Known') ? 'clear' : 'unknown';
     if (assessment.host) add('p', assessment.host);
     add('p', assessment.explanation);
+    const findings = add('div', '');
+    findings.className = 'trust-findings';
     for (const [label, items] of [[t.warnings, assessment.warnings], [t.checks, assessment.checks], [t.precautions, assessment.precautions]]) {
       if (!items.length) continue;
-      add('h3', label);
-      const list = add('ul', '');
+      const group = add('section', '', findings);
+      add('h3', label, group);
+      const list = add('ul', '', group);
       for (const item of items) add('li', item, list);
     }
   }
@@ -352,6 +419,10 @@ async function submit(event) {
   const original = button.textContent;
   button.disabled = true;
   button.textContent = t.busy;
+  const scam = currentForm.closest('#scam');
+  const progress = scam.querySelector('#scan-progress');
+  scam.dataset.scanning = 'true';
+  progress.hidden = false;
   assessment = undefined;
   showAssessment();
   try {
@@ -368,6 +439,8 @@ async function submit(event) {
     if (currentForm.isConnected) {
       button.disabled = false;
       button.textContent = original;
+      delete scam.dataset.scanning;
+      progress.hidden = true;
       showAssessment();
     }
   }

@@ -70,10 +70,31 @@ function relevant(record, account) {
   const tags = new Set(record.category_tags ?? []);
   const categories = new Set(account.categories ?? []);
   if (record.kind === 'scholarship' && !categories.has('student')) return false;
-  if (tags.has('women') && !(categories.has('woman') || /female|woman/i.test(account.details?.gender ?? ''))) return false;
+  if (record.kind === 'scholarship' && !educationMatches(record.slug, account.details ?? {})) return false;
+  if (tags.has('women')) {
+    const gender = String(account.details?.gender ?? '').toLowerCase();
+    if (gender === 'male' || !['female', 'woman'].some(value => gender.includes(value))) return false;
+  }
   if (tags.has('disability') && !categories.has('disability')) return false;
   return [...categories].some(category => tags.has(category) || tagAliases[category]?.some(tag => tags.has(tag))) ||
     (record.kind === 'scholarship' && categories.has('student'));
+}
+
+function educationMatches(slug, details) {
+  const level = String(details.educationLevel ?? details.education ?? '').toLowerCase();
+  if (!level) return true;
+  const postgraduate = ['chevening-india', 'national-scholarship-postgraduate-studies'].includes(slug);
+  const college = ['reliance-foundation-ug', 'pm-usp-csss', 'ffe-wsp-scholarship', 'aicte-pragati-technical-degree',
+    'aicte-pragati-technical-diploma', 'aicte-saksham-technical-degree', 'aicte-saksham-technical-diploma',
+    'aicte-swanath-technical-degree', 'aicte-swanath-technical-diploma', 'pm-yasasvi-top-class-college',
+    'top-class-education-sc-students', 'top-class-education-students-with-disabilities',
+    'post-matric-students-with-disabilities', 'workers-education-assistance-post-matric'].includes(slug);
+  const school = ['pm-yasasvi-top-class-school', 'national-means-cum-merit-scholarship',
+    'pre-matric-students-with-disabilities', 'workers-education-assistance-pre-matric'].includes(slug);
+  if (postgraduate) return /postgraduate|doctoral|phd|master/i.test(level);
+  if (college) return /undergraduate|puc|higher secondary|diploma|polytechnic|iti|postgraduate|doctoral|professional|integrated/i.test(level);
+  if (school) return /primary|secondary|school|puc|higher secondary|class/i.test(level);
+  return true;
 }
 
 const tagAliases = {

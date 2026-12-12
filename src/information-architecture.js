@@ -1,4 +1,6 @@
 import { icon, routeGraphic } from './icons.js';
+import { editorialPhoto, editorialPhotoCredit } from './editorial-art.js';
+import { profileUrl } from './managed-profiles.js';
 
 const text = {
   en: {
@@ -26,7 +28,7 @@ const card = (title, description, href, label, symbol) => `<article><h2 class="i
 export function homeDashboard(language, needsProfile) {
   const t = text[language];
   const kn = language === 'kn';
-  const title = kn ? 'ನಿಮಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ' : 'Find scholarships and benefits that match you';
+  const title = kn ? 'ನಿಮಗಾಗಿ ಹೊಸ ಅವಕಾಶಗಳು' : 'A future shaped<br><em>around you.</em>';
   const description = needsProfile
     ? (kn ? 'ನಿಮಗೆ ಹೊಂದುವ ಅವಕಾಶಗಳನ್ನು ಹುಡುಕಲು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಪೂರ್ಣಗೊಳಿಸಿ.' : 'Complete your profile to find opportunities that fit your situation.')
     : (kn ? 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಬಳಸಿ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನ ತಿಳಿಯಿರಿ.' : 'Check which scholarships and government schemes fit your profile, then get help applying.');
@@ -41,31 +43,25 @@ export function homeDashboard(language, needsProfile) {
   ];
   return `<section class="home-dashboard" aria-labelledby="hero-title">
     <div class="home-feature">
-      <div class="home-stage" aria-hidden="true"></div>
-      <p class="home-product-name">Check My Eligibility</p>
-      <h1 id="hero-title">${title}</h1>
-      <p>${description}</p>
-      <div class="home-hero-actions">
-        <a class="action primary-benefit-action" href="${needsProfile ? '#onboarding' : '#find-benefits'}">${kn ? 'ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ' : 'Check My Eligibility'}</a>
-        <a class="action home-hero-secondary" href="#explore">${kn ? 'ಪ್ರಯೋಜನಗಳನ್ನು ನೋಡಿ' : 'Explore Benefits'} <span aria-hidden="true">→</span></a>
+      <div class="home-feature-copy">
+        <p id="greeting" class="editorial-label"></p>
+        <h1 id="hero-title">${title}</h1>
+        <p class="home-hero-description">${description}</p>
+        <div class="home-hero-actions">
+          <a class="action primary-benefit-action" href="${needsProfile ? '#onboarding' : '#find-benefits'}">${kn ? 'ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ' : 'Check My Eligibility'}</a>
+          <a class="action home-hero-secondary" href="#explore">${kn ? 'ಪ್ರಯೋಜನಗಳನ್ನು ನೋಡಿ' : 'Explore Benefits'} <span aria-hidden="true">→</span></a>
+        </div>
       </div>
+      <figure class="editorial-media">${editorialPhoto(language, 'home')}<figcaption>${editorialPhotoCredit(language)}</figcaption></figure>
     </div>
-    <section class="home-discovery" aria-labelledby="home-discovery-title">
-      <div class="home-section-heading"><h2 id="home-discovery-title">${kn ? 'ಅವಕಾಶಗಳನ್ನು ನೋಡಿ' : 'Browse opportunities'}</h2><a href="#explore">${kn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ' : 'View all'} →</a></div>
-      <p class="home-section-intro">${kn ? 'ವಿದ್ಯಾರ್ಥಿಗಳು, ರೈತರು, ಕುಟುಂಬಗಳು ಮತ್ತು ಹಿರಿಯ ನಾಗರಿಕರಿಗೆ ನೆರವು.' : 'Find support for students, farmers, families and older adults.'}</p>
-      <div class="explore-options">
-        <a class="explore-option" href="#explore-scholarships"><h3 class="icon-label">${icon('scholarship')}${t.scholarships}</h3><p>${t.scholarshipsHelp}</p><span class="explore-arrow" aria-hidden="true">→</span></a>
-        <a class="explore-option" href="#explore-schemes"><h3 class="icon-label">${icon('scheme')}${t.schemes}</h3><p>${t.schemesHelp}</p><span class="explore-arrow" aria-hidden="true">→</span></a>
-      </div>
-    </section>
     <div class="home-content">
-      <section class="home-process" aria-labelledby="home-process-title">
-        <h2 id="home-process-title">${kn ? 'ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How it works'}</h2>
-        <ol>${steps.map(([heading, body], index) => `<li><span aria-hidden="true">${index + 1}</span><div><h3>${heading}</h3><p>${body}</p></div></li>`).join('')}</ol>
+      <section class="home-featured" aria-labelledby="home-featured-title">
+        <h2 id="home-featured-title">${kn ? 'ನಿಮಗಾಗಿ ಅವಕಾಶಗಳು' : 'Opportunities for you'}</h2>
+        <div id="featured-opportunity" aria-live="polite"></div>
+        <a class="editorial-link" href="#find-benefits">${kn ? 'ಅರ್ಹತಾ ಫಲಿತಾಂಶಗಳನ್ನು ನೋಡಿ' : 'See your eligibility results'} →</a>
       </section>
       <aside class="home-workspace" aria-labelledby="home-workspace-title">
         <h2 id="home-workspace-title">${t.activity}</h2>
-        <p id="greeting"></p>
         <a href="#library/saved">${icon('saved')}${t.saved}<span aria-hidden="true">→</span></a>
         <a href="#library/applications">${icon('activity')}${t.applications}<span aria-hidden="true">→</span></a>
         <a href="#library/calendar">${icon('calendar')}${t.reminders}<span aria-hidden="true">→</span></a>
@@ -73,6 +69,18 @@ export function homeDashboard(language, needsProfile) {
         <a href="#profile">${icon('profile')}${kn ? 'ನನ್ನ ಪ್ರೊಫೈಲ್' : 'My Profile'}<span id="profile-progress"></span></a>
       </aside>
     </div>
+    <section id="dashboard-summary" class="home-activity" hidden aria-live="polite">
+      <h2>${kn ? 'ನಿಮ್ಮ ಅರ್ಜಿ ಪ್ರಗತಿ' : 'Your application progress'}</h2>
+      <div id="dashboard-metrics"></div>
+      <div id="dashboard-deadlines"></div>
+    </section>
+    <section class="home-discovery" aria-labelledby="home-discovery-title">
+      <div class="home-section-heading"><h2 id="home-discovery-title">${kn ? 'ಅವಕಾಶಗಳನ್ನು ನೋಡಿ' : 'Opportunity Atlas'}</h2><a href="#explore">${kn ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ' : 'Explore the Atlas'} →</a></div>
+      <div class="explore-options">
+        <a class="explore-option" href="#explore-scholarships"><h3 class="icon-label">${icon('scholarship')}${t.scholarships}</h3><p>${t.scholarshipsHelp}</p><span class="explore-arrow" aria-hidden="true">→</span></a>
+        <a class="explore-option" href="#explore-schemes"><h3 class="icon-label">${icon('scheme')}${t.schemes}</h3><p>${t.schemesHelp}</p><span class="explore-arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
     <section class="home-support" aria-labelledby="home-support-title">
       <h2 id="home-support-title">${kn ? 'ಸುರಕ್ಷತೆ ಮತ್ತು ಸಹಾಯ' : 'Safety and support'}</h2>
       <div class="home-support-grid">
@@ -90,14 +98,91 @@ export function homeDashboard(language, needsProfile) {
       </a>
       </div>
     </section>
+    <details class="home-process">
+      <summary>${kn ? 'ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?' : 'How it works'}</summary>
+      <ol>${steps.map(([heading, body], index) => `<li><span aria-hidden="true">${index + 1}</span><div><h3>${heading}</h3><p>${body}</p></div></li>`).join('')}</ol>
+    </details>
   </section>`;
 }
 
+export async function bindFeaturedOpportunity(language, profileId) {
+  const panel = document.querySelector('#featured-opportunity');
+  if (!panel || !profileId) return;
+  const kn = language === 'kn';
+  panel.textContent = kn ? 'ಅವಕಾಶಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…' : 'Checking the catalogue for matches…';
+  function add(tag, content) {
+    const element = document.createElement(tag);
+    element.textContent = content;
+    panel.append(element);
+    return element;
+  }
+  try {
+    const response = await fetch(profileUrl('/api/eligibility', profileId), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'all' })
+    });
+    if (!panel.isConnected) return;
+    if (!response.ok) throw new Error('Eligibility unavailable');
+    const { results } = await response.json();
+    const match = results.find(item => item.availability === 'open' && item.eligibility_status === 'meets')
+      ?? results.find(item => item.availability === 'open' && item.eligibility_status === 'may-qualify')
+      ?? results.find(item => item.availability !== 'closed' && item.eligibility_status !== 'future');
+    panel.replaceChildren();
+    if (!match) {
+      add('p', kn ? 'ಪ್ರಸ್ತುತ ಹೊಂದುವ ಅವಕಾಶ ಸಿಗಲಿಲ್ಲ.' : 'There’s no current match to feature for this profile.');
+      return;
+    }
+    const label = match.eligibility_status === 'meets'
+      ? (kn ? 'ಪೂರ್ವ ಪರಿಶೀಲನೆಗೆ ಹೊಂದುತ್ತದೆ' : 'Meets the pre-check')
+      : (kn ? 'ಹೆಚ್ಚಿನ ಮಾಹಿತಿ ಬೇಕು' : 'More information needed');
+    add('p', label).className = 'editorial-label';
+    add('h3', match.title);
+    add('p', match.provider);
+    const date = match.deadline && new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(match.deadline));
+    if (date) add('p', (kn ? 'ಕೊನೆಯ ದಿನಾಂಕ · ' : 'Deadline · ') + date).className = 'opportunity-date';
+    else if (match.availability === 'verify') add('p', kn ? 'ಅರ್ಜಿ ದಿನಾಂಕವನ್ನು ಅಧಿಕೃತ ಮೂಲದಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.' : 'Check application dates with the official source.');
+    const details = add('a', kn ? 'ಅವಕಾಶದ ವಿವರಗಳು →' : 'View opportunity details →');
+    details.href = '#explore-search/' + new URLSearchParams({ opportunity: match.slug });
+    details.className = 'editorial-link';
+    if (/^https:\/\//i.test(match.source_url)) {
+      const source = add('a', kn ? 'ಅಧಿಕೃತ ಮೂಲ ↗' : 'Official source ↗');
+      source.href = match.source_url;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      source.className = 'editorial-link';
+    }
+  } catch {
+    if (panel.isConnected) panel.textContent = kn ? 'ಅವಕಾಶಗಳನ್ನು ಈಗ ಪಡೆಯಲಾಗಲಿಲ್ಲ.' : 'Matches are temporarily unavailable.';
+  }
+}
+
+export const atlasCategories = [
+  ['student', 'Education', 'ಶಿಕ್ಷಣ', 'scholarship'],
+  ['low-income', 'Financial assistance', 'ಆರ್ಥಿಕ ನೆರವು', 'saved'],
+  ['farmer', 'Agriculture', 'ಕೃಷಿ', 'scheme'],
+  ['worker', 'Worker welfare', 'ಕಾರ್ಮಿಕ ಕಲ್ಯಾಣ', 'activity'],
+  ['women', 'Support for women', 'ಮಹಿಳೆಯರಿಗೆ ನೆರವು', 'profile'],
+  ['disability', 'Disability support', 'ಅಂಗವೈಕಲ್ಯ ನೆರವು', 'help']
+];
+
 export function exploreHub(language) {
   const t = text[language];
+  const kn = language === 'kn';
   return `<section id="explore-hub" class="discovery section-intro" aria-labelledby="explore-title">
-    <div class="explore-heading route-hero"><div><h1 id="explore-title">${t.explore}</h1><p>${t.exploreIntro}</p></div>
-      ${routeGraphic('scholarship', 'scheme', 'explore')}</div>
+    <div class="explore-heading route-hero"><div><h1 id="explore-title">${kn ? 'ಅವಕಾಶಗಳ ನಕ್ಷೆ' : 'Opportunity Atlas'}</h1><p>${t.exploreIntro}</p></div></div>
+    <div class="opportunity-atlas">
+      <div class="atlas-art" aria-hidden="true">
+        <svg viewBox="0 0 300 280" fill="none">
+          <circle cx="150" cy="140" r="108"/><circle cx="150" cy="140" r="80" stroke-dasharray="3 7"/>
+          <circle cx="150" cy="140" r="48"/><path d="M42 140h216M150 32v216M74 64l152 152M226 64 74 216"/>
+          <path class="atlas-path" d="M42 140c77 0 64-84 108-108M150 248c0-72 68-63 108-108"/>
+          <path class="atlas-needle" d="m184 106-21 48-47 20 21-47z"/><circle cx="150" cy="140" r="4" fill="currentColor"/>
+        </svg>
+      </div>
+      <nav class="atlas-categories" aria-label="${kn ? 'ಅವಕಾಶದ ವರ್ಗಗಳು' : 'Opportunity categories'}">
+        ${atlasCategories.map(([key, en, kannada, symbol]) => `<a href="#explore-search/category=${key}">${icon(symbol)}<span>${kn ? kannada : en}</span><span aria-hidden="true">→</span></a>`).join('')}
+        <a href="#explore-search/kind=international">${icon('explore')}<span>${kn ? 'ಅಂತರರಾಷ್ಟ್ರೀಯ ಅವಕಾಶಗಳು' : 'International opportunities'}</span><span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
     <div class="explore-options">
       <a class="explore-option" href="#explore-scholarships" aria-labelledby="explore-scholarships-title" aria-describedby="explore-scholarships-description">
         <h2 class="icon-label" id="explore-scholarships-title">${icon('scholarship')}${t.scholarships}</h2>
@@ -110,6 +195,7 @@ export function exploreHub(language) {
         <span class="explore-arrow" aria-hidden="true">→</span>
       </a>
     </div>
+    <a class="editorial-link" href="#explore-search">${kn ? 'ಪೂರ್ಣ ಪಟ್ಟಿಯಲ್ಲಿ ಹುಡುಕಿ' : 'Search the full catalogue'} →</a>
   </section>`;
 }
 

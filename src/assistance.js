@@ -1,4 +1,4 @@
-import { listen, speak as speakText, stopSpeech } from './speech.js';
+import { listen, speak as speakText, stopSpeech, voiceOutputEnabled } from './speech.js';
 import { findGuideTopics } from './guide-data.js';
 
 const labels = {
@@ -62,8 +62,18 @@ export function bindAssistance(language) {
   toggle.onclick = () => { tools.hidden = !tools.hidden; toggle.setAttribute('aria-expanded', String(!tools.hidden)); if (!tools.hidden) read.focus(); };
   read.onclick = () => {
     if (!('speechSynthesis' in window)) { status.textContent = t.unavailable; return; }
+    if (!voiceOutputEnabled()) {
+      paused = false;
+      read.textContent = '🔊 ' + t.read;
+      status.textContent = language === 'kn' ? 'ಧ್ವನಿ ಆಫ್ ಆಗಿದೆ. ಮೇಲಿನ ಧ್ವನಿ ಗುಂಡಿಯಿಂದ ಆನ್ ಮಾಡಿ.' : 'Voice is off. Use the Voice button at the top to turn it on.';
+      return;
+    }
     if (speechSynthesis.speaking && !speechSynthesis.paused) { speechSynthesis.pause(); paused = true; read.textContent = '▶ ' + t.resume; return; }
-    if (paused) { speechSynthesis.resume(); paused = false; read.textContent = '🔊 ' + t.read; return; }
+    if (paused) {
+      paused = false;
+      read.textContent = '🔊 ' + t.read;
+      if (speechSynthesis.paused && speechSynthesis.speaking) { speechSynthesis.resume(); return; }
+    }
     speakText(document.querySelector('main')?.innerText.slice(0, 5000) ?? '', language);
   };
   slow.onclick = () => { document.documentElement.dataset.speechSlow = document.documentElement.dataset.speechSlow === 'true' ? 'false' : 'true'; slow.setAttribute('aria-pressed', document.documentElement.dataset.speechSlow); };

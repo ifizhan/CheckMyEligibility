@@ -20,6 +20,10 @@ export const districtLocationSource = {
 };
 
 export const occupationOptions = [
+  ['not-yet-school', 'Not Yet Attending School', 'ಇನ್ನೂ ಶಾಲೆಗೆ ಹೋಗುತ್ತಿಲ್ಲ', 'citizen'],
+  ['anganwadi-child', 'Anganwadi or Early Childhood Education', 'ಅಂಗನವಾಡಿ ಅಥವಾ ಬಾಲ್ಯದ ಶಿಕ್ಷಣ', 'student'],
+  ['school-not-attending', 'Not Currently Attending School', 'ಪ್ರಸ್ತುತ ಶಾಲೆಗೆ ಹೋಗುತ್ತಿಲ್ಲ', 'citizen'],
+  ['labourer-family', 'Member of a Labourer Household', 'ಕಾರ್ಮಿಕ ಕುಟುಂಬದ ಸದಸ್ಯ', 'citizen'],
   ['preschool-child', 'Preschool Child', 'ಪೂರ್ವಪ್ರಾಥಮಿಕ ಮಗು', 'student'],
   ['school-student', 'School Student', 'ಶಾಲಾ ವಿದ್ಯಾರ್ಥಿ', 'student'],
   ['college-student', 'College Student', 'ಕಾಲೇಜು ವಿದ್ಯಾರ್ಥಿ', 'student'],

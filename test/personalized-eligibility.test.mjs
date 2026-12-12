@@ -34,3 +34,8 @@ test('eligibility and application availability remain separate', () => {
   assert.equal(results[0].eligibility_status, 'meets');
   assert.equal(results[0].availability, 'closed');
 });
+
+test('women-only opportunities do not match a male beneficiary even if category tags are stale', () => {
+  const account = { categories: ['woman'], state: 'Karnataka', details: { gender: 'Male' } };
+  assert.equal(matchOpportunities(account, records).results.length, 0);
+});

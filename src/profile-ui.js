@@ -3,7 +3,7 @@ import { profileUrl } from './managed-profiles.js';
 import { listen, speak } from './speech.js';
 import { profileIcon } from './profile-icons.js';
 import { updateProactiveGuidance } from './proactive-guidance.js';
-import { ageFromDateOfBirth, localCalendarDate, profileCompletion, profileSuggestions, validDateOfBirth } from './profile-fields.js';
+import { ageFromDateOfBirth, localCalendarDate, normalizeIndianMobile, profileCompletion, profileSuggestions, validDateOfBirth } from './profile-fields.js';
 import { agricultureTypes, beneficiaryOptions, categoryOptions, cropOptions, degreesByLevel, districtLocationSource,
   educationLevels, farmerTypes, irrigationSources, institutionSource,
   livestockOptions, locationSource, occupationOptions, specializationsByDegree } from './profile-master-data.js';
@@ -64,9 +64,9 @@ const kannadaOptions = {
   normal: 'ಸಾಮಾನ್ಯ', large: 'ದೊಡ್ಡದು', 'extra-large': 'ಇನ್ನೂ ದೊಡ್ಡದು', system: 'ಸಾಧನದ ಆಯ್ಕೆ', light: 'ಬೆಳಕು', dark: 'ಕತ್ತಲೆ'
 };
 
-function selectField(account, key, label, options, language) {
+function selectField(account, key, label, options, language, required = false) {
   const current = value(account, key);
-  return `<label class="profile-field"><span>${label}</span><select name="${key}"><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option>${options.map(item => option(item, current, language === 'kn' ? kannadaOptions[item] || item : item)).join('')}</select></label>`;
+  return `<label class="profile-field"><span>${label}</span><select name="${key}"${required ? ' required' : ''}><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option>${options.map(item => option(item, current, language === 'kn' ? kannadaOptions[item] || item : item)).join('')}</select></label>`;
 }
 
 const splitValues = raw => String(raw ?? '').split('|').map(item => item.trim()).filter(Boolean);
@@ -87,7 +87,7 @@ function summaryValue(label, content) {
 }
 
 export function profilePanel(account, language, onboarding = false) {
-  const select = (profile, key, label, options) => selectField(profile, key, label, options, language);
+  const select = (profile, key, label, options, required = false) => selectField(profile, key, label, options, language, required);
   const yesNo = (profile, key, label) => select(profile, key, label, ['yes', 'no']);
   const yesNoSure = (profile, key, label) => select(profile, key, label, ['yes', 'no', 'not-sure']);
   const t = copy[language];
@@ -109,9 +109,10 @@ export function profilePanel(account, language, onboarding = false) {
   const personal = input(account, 'name', language === 'kn' ? 'ಪೂರ್ಣ ಹೆಸರು *' : 'Full name *', 'required maxlength="100" autocomplete="name"') +
     input(account, 'dateOfBirth', language === 'kn' ? 'ಜನ್ಮ ದಿನಾಂಕ *' : 'Date of birth *', `type="date" required max="${maxBirthDate}"`) +
     `<div class="profile-field"><span>${language === 'kn' ? 'ವಯಸ್ಸು' : 'Age'}</span><output id="profile-age">—</output></div>` +
-    select(account, 'gender', language === 'kn' ? 'ಲಿಂಗ' : 'Gender', ['Female', 'Male', 'Non-binary', 'Prefer not to disclose', 'Other']) +
+    select(account, 'gender', language === 'kn' ? 'ಲಿಂಗ *' : 'Gender *', ['Female', 'Male', 'Non-binary', 'Prefer not to disclose', 'Other'], true) +
     `<label class="profile-field"><span>${language === 'kn' ? 'ನೋಂದಾಯಿತ ಇಮೇಲ್' : 'Registered email'}</span><input value="${escape(account.email)}" disabled></label>` +
-    input(account, 'mobile', language === 'kn' ? 'ದೇಶ ಕೋಡ್ ಸಹಿತ ಮೊಬೈಲ್' : 'Mobile with country code', 'type="tel" placeholder="+919876543210" maxlength="16"') +
+    input(account, 'mobile', language === 'kn' ? 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (+91) *' : 'Mobile number (+91) *', 'type="tel" required inputmode="tel" autocomplete="tel" placeholder="10-digit number" maxlength="16" aria-describedby="mobile-help"') +
+    `<small id="mobile-help">${language === 'kn' ? '10 ಅಂಕೆಗಳು. +91 ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಬಳಸಲಾಗುತ್ತದೆ; +91 ಇರುವ ಸಂಖ್ಯೆಯನ್ನೂ ಅಂಟಿಸಬಹುದು. ಮಗುವಿಗೆ ಪೋಷಕರ ಸಂಖ್ಯೆಯನ್ನು ನೀಡಿ.' : 'Enter 10 digits. +91 is used automatically; you can paste it with +91 too. For a child, use a parent or guardian’s number.'}</small>` +
     `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ *' : 'Preferred language *'}</span><select name="preferredLanguage" required><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') === 'en' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>`;
 
   const location = `<label class="profile-field"><span>${language === 'kn' ? 'ದೇಶ' : 'Country'} *</span><input name="country" value="India" readonly required></label>` +
@@ -119,16 +120,21 @@ export function profilePanel(account, language, onboarding = false) {
     locationField('district', language === 'kn' ? 'ಜಿಲ್ಲೆ *' : 'District *', escape(account.district), language, true) +
     locationField('taluk', language === 'kn' ? 'ತಾಲೂಕು ಅಥವಾ ಉಪಜಿಲ್ಲೆ' : 'Taluk or subdistrict', escape(details.taluk ?? ''), language) +
     locationField('locality', language === 'kn' ? 'ನಗರ, ಪಟ್ಟಣ ಅಥವಾ ಗ್ರಾಮ' : 'City, town or village', escape(details.locality ?? ''), language) +
-    locationField('domicileState', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ರಾಜ್ಯ' : 'Domicile state', escape(details.domicileState ?? ''), language) +
+    `<p class="profile-help">${language === 'kn' ? 'ನಿಮ್ಮ ಅಧಿಕೃತ ಶಾಶ್ವತ ನಿವಾಸ ಯಾವ ರಾಜ್ಯ? ಇದು ಈಗಿನ ವಾಸಸ್ಥಳಕ್ಕಿಂತ ಭಿನ್ನವಾಗಿರಬಹುದು.' : 'Which state officially recognizes you as a permanent resident? This can differ from where you live now.'}</p>` +
+    select(account, 'domicileSameAsCurrent', language === 'kn' ? 'ಅಧಿಕೃತ ನಿವಾಸ ಮತ್ತು ಈಗಿನ ರಾಜ್ಯ ಒಂದೇನಾ?' : 'Is your official domicile the same as your current state?', ['yes', 'no']) +
+    locationField('domicileState', language === 'kn' ? 'ಅಧಿಕೃತ ನಿವಾಸದ ರಾಜ್ಯ' : 'Official domicile state', escape(details.domicileState ?? ''), language) +
     input(account, 'pinCode', language === 'kn' ? 'ಪಿನ್ ಕೋಡ್' : 'PIN code', 'inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6"') +
     select(account, 'residenceType', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ಪ್ರಕಾರ' : 'Residence type', ['Rural', 'Urban', 'Prefer not to disclose']);
 
   const education = select(account, 'educationLevel', language === 'kn' ? 'ಪ್ರಸ್ತುತ ಶಿಕ್ಷಣ ಮಟ್ಟ' : 'Current education level', educationLevels) +
+    `<label class="inline-check"><input type="checkbox" id="show-unusual-education"${details.educationReview === 'yes' ? ' checked' : ''}>${language === 'kn' ? 'ಬೇರೆ ಶಿಕ್ಷಣ ಮಟ್ಟ ತೋರಿಸಿ (ವಿಶೇಷ ಪರಿಸ್ಥಿತಿ)' : 'Show other education levels (unusual circumstances)'}</label><input type="hidden" name="educationReview" value="${details.educationReview === 'yes' ? 'yes' : 'no'}">` +
+    `<p class="profile-help">${language === 'kn' ? 'ನೀವು ಯಶಸ್ವಿಯಾಗಿ ಪೂರ್ಣಗೊಳಿಸಿದ ಅತ್ಯುನ್ನತ ಶಿಕ್ಷಣ ಮಟ್ಟ ಯಾವುದು? ಇದು ಐಚ್ಛಿಕ.' : 'What is the highest level of education you have successfully completed? This is optional.'}</p>` +
     input(account, 'highestQualification', language === 'kn' ? 'ಪೂರ್ಣಗೊಳಿಸಿದ ಉನ್ನತ ಅರ್ಹತೆ' : 'Highest completed qualification', 'maxlength="100"') +
     `<label class="profile-field"><span>${language === 'kn' ? 'ಪದವಿ ಅಥವಾ ಅರ್ಹತೆ' : 'Degree or qualification'}</span><input name="degree" list="degree-list" value="${escape(details.degree ?? details.course ?? '')}" maxlength="100"><datalist id="degree-list"></datalist></label>` +
     `<label class="profile-field"><span>${language === 'kn' ? 'ಕೋರ್ಸ್ ಅಥವಾ ವಿಶೇಷತೆ' : 'Course or specialization'}</span><input name="specialization" list="specialization-list" value="${escape(details.specialization ?? '')}" maxlength="120"><datalist id="specialization-list"></datalist></label>` +
+    `<p class="profile-help">${language === 'kn' ? 'ಸಂಪೂರ್ಣ ಪರಿಶೀಲಿತ ಸಂಸ್ಥೆಗಳ ಪಟ್ಟಿ ಲಭ್ಯವಿಲ್ಲ. ಹೆಸರನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ; ಪರಿಶೀಲಿತವೆಂದು ಊಹಿಸಲಾಗುವುದಿಲ್ಲ.' : 'A complete verified institution directory is not connected. Enter the name manually; it will not be treated as verified.'}</p>` +
     input(account, 'institution', language === 'kn' ? 'ಶಿಕ್ಷಣ ಸಂಸ್ಥೆ' : 'Institution', 'maxlength="160" autocomplete="organization"') +
-    select(account, 'institutionStatus', language === 'kn' ? 'ಸಂಸ್ಥೆಯ ಆಯ್ಕೆ' : 'Institution selection status', ['verified-directory', 'not-listed-manual']) +
+    select(account, 'institutionStatus', language === 'kn' ? 'ಸಂಸ್ಥೆಯ ಆಯ್ಕೆ' : 'Institution listing status', ['not-listed-manual']) +
     input(account, 'institutionState', language === 'kn' ? 'ಸಂಸ್ಥೆಯ ರಾಜ್ಯ' : 'Institution state', 'maxlength="80"') +
     input(account, 'institutionDistrict', language === 'kn' ? 'ಸಂಸ್ಥೆಯ ಜಿಲ್ಲೆ' : 'Institution district', 'maxlength="80"') +
     select(account, 'institutionType', language === 'kn' ? 'ಸಂಸ್ಥೆಯ ಪ್ರಕಾರ' : 'Institution type', ['School', 'PU college', 'ITI', 'Polytechnic', 'College', 'University', 'Research institution', 'Other']) +
@@ -149,7 +155,8 @@ export function profilePanel(account, language, onboarding = false) {
     select(account, 'socialCategory', language === 'kn' ? 'ಕೇಂದ್ರ ಸಾಮಾಜಿಕ ವರ್ಗ' : 'Central social category', ['General', 'EWS', 'OBC', 'SC', 'ST', 'Prefer not to disclose']) +
     select(account, 'karnatakaCategory', language === 'kn' ? 'ಕರ್ನಾಟಕ ಮೀಸಲಾತಿ ವರ್ಗ' : 'Karnataka reservation category', ['1', '2A', '2B', '3A', '3B', 'SC', 'ST', 'General', 'Not applicable', 'Prefer not to disclose']) +
     input(account, 'annualIncome', language === 'kn' ? 'ವಾರ್ಷಿಕ ಕುಟುಂಬ ಆದಾಯ (₹)' : 'Annual family income (₹)', 'type="number" min="0" step="1"') +
-    yesNo(account, 'incomeCertificate', language === 'kn' ? 'ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಲಭ್ಯವಿದೆಯೇ?' : 'Income certificate available?') +
+    select(account, 'incomeCertificate', language === 'kn' ? 'ಆದಾಯ ಪ್ರಮಾಣಪತ್ರದ ಸ್ಥಿತಿ' : 'Income certificate status', ['yes', 'no', 'expired', 'applied', 'not-sure']) +
+    `<p class="profile-help">${language === 'kn' ? 'ದಾಖಲೆಗಳನ್ನು ಖಾಸಗಿ ದಾಖಲೆ ಸಂಗ್ರಹದಲ್ಲಿ ಸೇರಿಸಬಹುದು. ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಲು ಅಪ್‌ಲೋಡ್ ಕಡ್ಡಾಯವಲ್ಲ.' : 'You can add a certificate in My Documents. Uploading is not required for an initial eligibility check.'} <a href="#docs">${language === 'kn' ? 'ನನ್ನ ದಾಖಲೆಗಳು ತೆರೆಯಿರಿ' : 'Open My Documents'}</a></p>` +
     yesNo(account, 'domicileCertificate', language === 'kn' ? 'ವಾಸಸ್ಥಳ ಪ್ರಮಾಣಪತ್ರ ಲಭ್ಯವಿದೆಯೇ?' : 'Domicile certificate available?') +
     yesNoSure(account, 'existingBenefitStatus', language === 'kn' ? 'ನೀವು ಈಗ ಯಾವುದೇ ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಸರ್ಕಾರಿ ಪ್ರಯೋಜನ ಪಡೆಯುತ್ತಿದ್ದೀರಾ?' : 'Are you currently receiving any scholarship or government benefit?') +
     `<div class="profile-field existing-benefits" id="existing-benefits-panel" hidden><span>${language === 'kn' ? 'ಪಡೆಯುತ್ತಿರುವ ಪ್ರಯೋಜನಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Select benefits you currently receive'}</span><small>${language === 'kn' ? 'ನಕಲಿ ಅಥವಾ ಸಂಘರ್ಷದ ಪ್ರಯೋಜನ ನಿಯಮಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಇದನ್ನು ಕೇಳುತ್ತೇವೆ.' : 'We ask this to check duplicate-benefit and conflict rules.'}</small><input id="existing-benefits-search" type="search" placeholder="${language === 'kn' ? 'ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಿ' : 'Search benefits'}"><select id="existing-benefits-options" multiple size="6" aria-label="Existing benefits"></select></div>` +
@@ -184,17 +191,27 @@ export function profilePanel(account, language, onboarding = false) {
 
   const suggestions = profileSuggestions(account);
   const hasDraft = Object.keys(details).length > 0 || account.state || account.district || account.categories.length;
+  const readiness = {
+    en: { yes: 'Available', no: 'Unavailable', expired: 'Expired', applied: 'Applied for', 'not-sure': 'Unsure' },
+    kn: { yes: 'ಲಭ್ಯವಿದೆ', no: 'ಲಭ್ಯವಿಲ್ಲ', expired: 'ಅವಧಿ ಮುಗಿದಿದೆ', applied: 'ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ', 'not-sure': 'ಖಚಿತವಿಲ್ಲ' }
+  }[language];
   const view = `<section id="profile-view"${onboarding ? ' hidden' : ''}>
-    <dl class="profile-summary">${summaryValue(t.personal, account.name)}${summaryValue('Email', account.email)}
+    <h2>${language === 'kn' ? 'ಅರ್ಹತಾ ವಿವರಪತ್ರ' : 'Eligibility Passport'}</h2>
+    <p>${language === 'kn' ? 'ಅರ್ಹತೆ ಪರೀಕ್ಷೆಗೆ ನೀವು ನೀಡಿದ ಮಾಹಿತಿ.' : 'The information you provided for your eligibility checks.'}</p>
+    <dl class="profile-summary">
       ${summaryValue(t.categories, categoryLabels.join(', '))}${summaryValue(t.location, [details.locality, details.taluk, account.district, account.state, details.pinCode].filter(Boolean).join(', '))}
+      ${summaryValue(language === 'kn' ? 'ಆದಾಯ ಪ್ರಮಾಣಪತ್ರದ ಸ್ಥಿತಿ' : 'Income certificate status', readiness[details.incomeCertificate])}
+      ${summaryValue(language === 'kn' ? 'ನಿವಾಸ ಪ್ರಮಾಣಪತ್ರದ ಸ್ಥಿತಿ' : 'Domicile certificate status', readiness[details.domicileCertificate])}
       ${account.categories.includes('student') ? summaryValue(t.education, [details.degree || details.course, details.educationLevel || details.education, details.institution].filter(Boolean).join(' · ')) : ''}</dl>
-    <button type="button" class="action" id="edit-profile">${t.edit}</button></section>`;
+    <div class="source-links"><button type="button" class="action" id="edit-profile">${t.edit}</button>
+      <a href="#docs">${language === 'kn' ? 'ನನ್ನ ದಾಖಲೆಗಳನ್ನು ನೋಡಿ' : 'Review My Documents'} →</a>
+      <a href="#find-benefits">${language === 'kn' ? 'ಅರ್ಹತಾ ಷರತ್ತುಗಳನ್ನು ನೋಡಿ' : 'Review eligibility conditions'} →</a></div></section>`;
 
   const avatar = account.has_profile_photo
     ? `<img class="profile-avatar profile-avatar-image" src="${profileUrl('/api/profile-photo', account.id)}" alt="${language === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ' : 'Profile photograph'}">`
     : `<div class="profile-avatar" aria-label="Profile initials">${escape(initials)}</div>`;
   return `<div class="profile-hero">${avatar}<div>
-      <h1>${escape(account.name)}</h1><p>${escape(account.email)} · ${t.verified}</p>
+      <h1>${escape(account.name)}</h1><p>${escape(account.email)}${account.email_verified_at ? ` · ${t.verified}` : ''}</p>
       <label for="profile-progress">${t.completion}: ${completion}%</label><progress id="profile-progress" max="100" value="${completion}">${completion}%</progress>
       <div class="profile-photo-actions"><input id="profile-photo-input" type="file" accept="image/jpeg,image/png" aria-label="${language === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ' : 'Choose profile photograph'}">
       <button class="secondary-action" id="upload-profile-photo" type="button">${account.has_profile_photo ? (language === 'kn' ? 'ಚಿತ್ರ ಬದಲಿಸಿ ಮತ್ತು ಕತ್ತರಿಸಿ' : 'Change and crop photo') : (language === 'kn' ? 'ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ಕತ್ತರಿಸಿ' : 'Choose and crop photo')}</button>
@@ -241,11 +258,17 @@ export function bindProfileEditor(form, account, language) {
   const wizard = Boolean(welcome);
   const resolveLocation = bindLocationPickers(form, language);
   const education = form.elements.namedItem('educationLevel');
+  const showUnusualEducation = form.querySelector('#show-unusual-education');
+  const educationReview = form.elements.namedItem('educationReview');
   const degree = form.elements.namedItem('degree');
   const degreeList = form.querySelector('#degree-list');
   const specialization = form.elements.namedItem('specialization');
   const specializationList = form.querySelector('#specialization-list');
   const birth = form.elements.namedItem('dateOfBirth');
+  const domicileSame = form.elements.namedItem('domicileSameAsCurrent');
+  const domicileState = form.elements.namedItem('domicileState');
+  const currentState = form.elements.namedItem('state');
+  if (domicileSame.value === 'yes') domicileState.value = currentState.value;
   const age = form.querySelector('#profile-age');
   const benefitStatus = form.elements.namedItem('existingBenefitStatus');
   const benefitPanel = form.querySelector('#existing-benefits-panel');
@@ -283,17 +306,32 @@ export function bindProfileEditor(form, account, language) {
 
   }
   function stepError(section) {
+    const mobileField = form.elements.namedItem('mobile');
+    if (mobileField && section.contains(mobileField) && !normalizeIndianMobile(mobileField.value)) return ['mobile', language === 'kn' ? 'ದಯವಿಟ್ಟು 10 ಅಂಕಿಗಳ ಸರಿಯಾದ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.' : 'Please enter a valid 10-digit mobile number.'];
     const checks = [
       ['name', value => Boolean(value.trim())], ['dateOfBirth', value => validDateOfBirth(value)],
-      ['preferredLanguage', Boolean], ['state', value => Boolean(value.trim())], ['district', value => Boolean(value.trim())]
+      ['gender', Boolean], ['mobile', value => Boolean(normalizeIndianMobile(value))], ['preferredLanguage', Boolean], ['state', value => Boolean(value.trim())], ['district', value => Boolean(value.trim())]
     ];
     for (const [name, valid] of checks) {
       const field = form.elements.namedItem(name); if (field && section.contains(field) && !valid(field.value)) return name === 'dateOfBirth' ? ['dateOfBirth', language === 'kn' ? 'ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕ ನಮೂದಿಸಿ.' : 'Please enter a valid date of birth.'] : [name, language === 'kn' ? 'ಈ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.' : 'Please complete this required information.'];
+    }
+    if (section.classList.contains('profile-categories')) {
+      const selected = new FormData(form).getAll('occupationChoice');
+      const study = selected.filter(key => ['preschool-child', 'not-yet-school', 'anganwadi-child', 'school-student', 'school-not-attending', 'college-student', 'university-student', 'research-student'].includes(key));
+      const work = selected.filter(key => ['farmer', 'agricultural-worker', 'daily-wage-worker', 'construction-worker', 'factory-worker', 'domestic-worker', 'driver', 'street-vendor', 'fisherperson', 'artisan', 'government-employee', 'private-employee', 'self-employed', 'small-business', 'entrepreneur', 'homemaker', 'job-seeker', 'retired'].includes(key));
+      if (study.length > 1 || selected.includes('not-working') && work.length) return ['occupationTypes', 'These activities conflict. Choose one current study status and remove any conflicting work status.'];
+      const years = ageFromDateOfBirth(birth.value);
+      if (years !== null && years < 14 && work.length) return ['occupationTypes', 'These work options need an adult profile. Choose a household membership where that applies.'];
+      if (years !== null && years < 14 && selected.some(key => ['college-student', 'university-student', 'research-student'].includes(key)) || years !== null && years >= 14 && selected.some(key => ['preschool-child', 'not-yet-school', 'anganwadi-child'].includes(key))) return ['occupationTypes', 'Choose an age-appropriate current activity, or review the selected date of birth.'];
     }
     const pin = form.elements.namedItem('pinCode');
     if (section.contains(pin) && pin.value && !/^\d{6}$/.test(pin.value)) return ['pinCode', language === 'kn' ? 'ಆರು ಅಂಕಿಗಳ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ.' : 'Enter a six-digit PIN code.'];
     if (section.classList.contains('profile-categories') && !new FormData(form).getAll('occupationChoice').length) return ['occupationTypes', language === 'kn' ? 'ನೀವು ಈಗ ಏನು ಮಾಡುತ್ತೀರಿ ಎಂದು ಆಯ್ಕೆಮಾಡಿ.' : 'Please select what you currently do.'];
     if (section.dataset.profileCategories?.includes('student') && !education.value) return ['educationLevel', language === 'kn' ? 'ಪ್ರಸ್ತುತ ಶಿಕ್ಷಣ ಮಟ್ಟ ಆಯ್ಕೆಮಾಡಿ.' : 'Please select your current education level.'];
+    const years = ageFromDateOfBirth(birth.value);
+    const tertiaryChoice = /undergraduate|postgraduate|doctoral|phd|postdoctoral|integrated degree|professional education/i.test(education.value);
+    const youngSchoolChoice = years !== null && years < 6 && /primary|secondary|higher secondary|puc|iti|diploma|polytechnic/i.test(education.value);
+    if (section.dataset.profileCategories?.includes('student') && years !== null && showUnusualEducation && !showUnusualEducation.checked && (years < 14 && tertiaryChoice || youngSchoolChoice)) return ['educationLevel', 'This education level is unusual for the age entered. Confirm “Show other education levels” if it is correct.'];
     if (section.dataset.profileCategories?.includes('farmer') && !form.elements.namedItem('farmerType').value) return ['farmerType', language === 'kn' ? 'ರೈತರ ಪ್ರಕಾರ ಆಯ್ಕೆಮಾಡಿ.' : 'Please select the type of farmer.'];
     return null;
   }
@@ -310,7 +348,22 @@ export function bindProfileEditor(form, account, language) {
     if (reset) specialization.value = '';
   }
   function updateAge() {
-    age.value = ageFromDateOfBirth(birth.value) ?? '—';
+    const years = ageFromDateOfBirth(birth.value);
+    age.value = years ?? '—';
+    const restrictedEducation = /undergraduate|postgraduate|doctoral|phd|postdoctoral|integrated degree|professional education|primary|secondary|higher secondary|puc|iti|diploma|polytechnic/i;
+    for (const option of education.options) {
+      const mismatch = years !== null && (years < 14 && /undergraduate|postgraduate|doctoral|phd|postdoctoral|integrated degree|professional education/i.test(option.value) || years < 6 && restrictedEducation.test(option.value));
+      option.hidden = mismatch && !showUnusualEducation.checked;
+    }
+    educationReview.value = showUnusualEducation.checked ? 'yes' : 'no';
+    for (const label of form.querySelectorAll('.occupation-option')) {
+      const input = label.querySelector('input');
+      const adultOnly = ['farmer', 'agricultural-worker', 'daily-wage-worker', 'construction-worker', 'factory-worker', 'domestic-worker', 'driver', 'street-vendor', 'fisherperson', 'artisan', 'government-employee', 'private-employee', 'self-employed', 'small-business', 'entrepreneur', 'homemaker', 'job-seeker', 'retired'].includes(input?.value);
+      const higherStudy = ['college-student', 'university-student', 'research-student'].includes(input?.value);
+      const earlyChildhood = ['preschool-child', 'not-yet-school', 'anganwadi-child'].includes(input?.value);
+      const ageUnavailable = years !== null && (years < 14 && (adultOnly || higherStudy) || years >= 14 && earlyChildhood);
+      label.hidden = ageUnavailable && !input.checked;
+    }
   }
   function updateSections() {
     const selected = new Set(new FormData(form).getAll('categories'));
@@ -355,11 +408,14 @@ export function bindProfileEditor(form, account, language) {
   education.addEventListener('change', () => updateDegrees(true));
   degree.addEventListener('change', () => updateSpecializations(true));
   birth.addEventListener('change', updateAge);
+  domicileSame.addEventListener('change', () => { if (domicileSame.value === 'yes') domicileState.value = currentState.value; });
+  currentState.addEventListener('change', () => { if (domicileSame.value === 'yes') domicileState.value = currentState.value; });
+  showUnusualEducation.addEventListener('change', updateAge);
   benefitStatus.addEventListener('change', updateBenefitPanel);
   livestockStatus.addEventListener('change', updateFarmerQuestions);
   irrigation.addEventListener('change', updateFarmerQuestions);
   for (const checkbox of form.querySelectorAll('input[name=categories]')) checkbox.addEventListener('change', updateSections);
-  for (const checkbox of form.querySelectorAll('input[name=occupationChoice]')) checkbox.addEventListener('change', updateSections);
+  for (const checkbox of form.querySelectorAll('input[name=occupationChoice]')) checkbox.addEventListener('change', () => { updateAge(); updateSections(); });
   if (wizard) {
     start.onclick = () => {
       welcome.hidden = true; form.hidden = false;
@@ -370,7 +426,7 @@ export function bindProfileEditor(form, account, language) {
       showWizardStep(resumeAt < 0 ? 0 : resumeAt, true);
     };
     previousStep.onclick = () => showWizardStep(stepIndex - 1, true);
-    nextStep.onclick = () => { const error = stepError(relevantSections()[stepIndex]); if (error) return focusProfileField(form, ...error); showWizardStep(stepIndex + 1, true); };
+    nextStep.onclick = () => { const error = stepError(relevantSections()[stepIndex]); if (error) { focusProfileField(form, ...error); if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(error[1], language); return; } showWizardStep(stepIndex + 1, true); };
     const read = form.querySelector('#read-profile-step');
     const voice = form.querySelector('#voice-profile-answer');
     const voiceStatus = form.querySelector('#profile-voice-status');

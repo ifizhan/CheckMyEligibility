@@ -6,15 +6,21 @@ import { activityHub, exploreHub } from '../src/information-architecture.js';
 import { matchesActivityView } from '../src/opportunities.js';
 import { proactiveGuidance } from '../src/proactive-guidance.js';
 
+const completeAccount = { email_verified_at: '2026-11-28', name: 'Student', state: 'Karnataka', district: 'Mangaluru', categories: ['student'], details: {
+  dateOfBirth: '2005-01-01', gender: 'Prefer not to disclose', mobile: '9876543210', preferredLanguage: 'en', country: 'India',
+  occupationTypes: 'college-student', educationLevel: 'Undergraduate'
+} };
+
 test('dashboard deep links require sign-in but recovery is public', () => {
   assert.equal(resolveScreen('#eligibility', null), '#login');
   assert.equal(resolveScreen('#verify-email/token', null), '#verify-email/token');
+  assert.equal(resolveScreen('', null), '#register');
 });
 
 test('verification and category onboarding precede the dashboard', () => {
   assert.equal(resolveScreen('#home', { email_verified_at: null, categories: [] }), '#verify-account');
   assert.equal(resolveScreen('#login', { email_verified_at: '2026-11-28', categories: [] }), '#onboarding');
-  const account = { email_verified_at: '2026-11-28', categories: ['student'] };
+  const account = completeAccount;
   assert.equal(resolveScreen('', account), '#home');
   assert.equal(resolveScreen('#admin', account), '#home');
 });
@@ -22,11 +28,11 @@ test('verification and category onboarding precede the dashboard', () => {
 test('pilot accounts can continue without email verification when the server marks it optional', () => {
   const account = { email_verified_at: null, requires_email_verification: false, categories: [] };
   assert.equal(resolveScreen('#home', account), '#onboarding');
-  assert.equal(resolveScreen('#home', { ...account, categories: ['student'] }), '#home');
+  assert.equal(resolveScreen('#home', { ...completeAccount, requires_email_verification: false }), '#home');
 });
 
 test('nested My Activity destinations remain accessible to signed-in users', () => {
-  const account = { email_verified_at: '2026-11-28', categories: ['student'] };
+  const account = completeAccount;
   assert.equal(resolveScreen('#library/saved', account), '#library/saved');
   assert.equal(resolveScreen('#library/applications', account), '#library/applications');
   assert.equal(resolveScreen('#library/calendar', account), '#library/calendar');
@@ -55,8 +61,7 @@ test('compact assistance exposes one top-level control and keeps secondary tools
 });
 
 test('profile completion confirmation remains available after onboarding', () => {
-  const account = { email_verified_at: '2026-11-28', categories: ['student'] };
-  assert.equal(resolveScreen('#profile-complete', account), '#profile-complete');
+  assert.equal(resolveScreen('#profile-complete', completeAccount), '#profile-complete');
 });
 
 test('incomplete returning profiles can reopen guided onboarding', () => {
@@ -67,7 +72,7 @@ test('incomplete returning profiles can reopen guided onboarding', () => {
 });
 
 test('profile completion route recommends the eligibility check even when optional profile fields remain', () => {
-  const account = { name: 'Student', state: 'Karnataka', district: 'Mangaluru', categories: ['student'], details: { dateOfBirth: '2005-01-01', preferredLanguage: 'en' } };
+  const account = completeAccount;
   const html = proactiveGuidance('en', '#profile-complete', account);
   assert.match(html, /Your profile is ready/);
   assert.match(html, /href="#find-benefits"/);

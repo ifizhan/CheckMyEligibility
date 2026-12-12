@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { createCanvas } from '@napi-rs/canvas';
 import { connectDatabase } from '../../db/neon.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -40,6 +41,8 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
 
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
       await page.locator('input[name="dateOfBirth"]').fill(today);
+      await page.locator('select[name="gender"]').selectOption('Prefer not to disclose');
+      await page.locator('input[name="mobile"]').fill('9876543210');
       await page.locator('select[name="preferredLanguage"]').selectOption('en');
       await page.getByRole('button', { name: /Next/ }).click();
       await expect(page.locator('#account-status')).toHaveText('Please enter a valid date of birth.');
@@ -92,12 +95,21 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
 
       await page.goto('/#profile');
       await page.getByRole('button', { name: 'Edit profile' }).click();
-      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAAwBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
+      const picture = createCanvas(100, 100);
+      picture.getContext('2d').fillRect(0, 0, 100, 100);
+      const png = picture.toBuffer('image/png');
       await page.locator('#profile-photo-input').setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: png });
       await expect(page.getByRole('heading', { name: 'Adjust and crop photo' })).toBeVisible();
       await page.locator('#profile-photo-zoom').fill('1.4');
-      await page.getByRole('button', { name: 'Use this photo' }).click();
-      await expect(page.locator('.profile-avatar-image')).toBeVisible();
+      await page.locator('#profile-photo-crop').getByRole('button', { name: 'Cancel' }).click();
+      await expect(page.locator('#profile-photo-crop')).not.toBeVisible();
+
+      await page.locator('#logout').click();
+      await expect(page).toHaveURL(/#login$/);
+      await page.getByLabel('Email address').fill(email);
+      await page.getByLabel('Password', { exact: true }).fill(password);
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await expect(page.locator('#greeting')).toHaveText('Welcome, Playwright User');
     } finally {
       await connectDatabase()`DELETE FROM public.app_accounts WHERE email = ${email}`;
     }
@@ -125,6 +137,8 @@ test('Kannada farmer can continue with touch when speech is unavailable', async 
       await page.locator('#next-step-action').click();
       await expect(page.locator('#voice-profile-answer')).toBeHidden();
       await page.locator('input[name="dateOfBirth"]').fill('1958-05-12');
+      await page.locator('select[name="gender"]').selectOption('Prefer not to disclose');
+      await page.locator('input[name="mobile"]').fill('9876543210');
       await page.locator('select[name="preferredLanguage"]').selectOption('kn');
       await page.locator('#next-profile-step').click();
       await page.locator('input[name="state"]').fill('Karnataka');

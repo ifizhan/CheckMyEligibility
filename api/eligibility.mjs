@@ -3,6 +3,8 @@ import { readProfile } from './account.mjs';
 import { connectDatabase } from '../db/neon.mjs';
 import { matchOpportunities } from '../src/personalized-eligibility.js';
 import { accountHasAccess } from '../account-access.mjs';
+import { validateProfilePayload } from '../src/profile-fields.js';
+import { validateLGDProfileLocation } from '../db/locations.mjs';
 
 const app = express();
 app.disable('x-powered-by');
@@ -11,6 +13,10 @@ app.post(['/api/eligibility', '/'], async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const account = await readProfile(req);
   if (!accountHasAccess(account)) return res.status(401).json({ error: 'sign_in_required' });
+  const profileErrors = validateProfilePayload(account);
+  const geographyError = validateLGDProfileLocation({ state: account.state, district: account.district, taluk: account.details?.taluk });
+  if (geographyError) profileErrors.push(geographyError);
+  if (profileErrors.length) return res.status(409).json({ error: 'profile_incomplete', fields: profileErrors.map(item => item.field) });
   const mode = req.body?.mode;
   const answers = req.body?.answers ?? {};
   if (!['all', 'scholarship', 'scheme'].includes(mode) || !answers || typeof answers !== 'object' || Array.isArray(answers) ||

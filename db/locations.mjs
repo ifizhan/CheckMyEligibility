@@ -1,7 +1,26 @@
 import { readFileSync } from 'node:fs';
 
+let master;
+function locationMaster() {
+  master ??= JSON.parse(readFileSync(new URL('../datasets/lgd-locations.json', import.meta.url), 'utf8'));
+  return master;
+}
+
+const normalizeLocation = value => String(value ?? '').trim().toLocaleLowerCase('en-IN').replace(/[.,()'-]/g, '').replace(/\s+/g, ' ');
+export function validateLGDProfileLocation({ state, district, taluk }) {
+  const data = locationMaster();
+  const stateRow = data.states.find(([, name]) => normalizeLocation(name) === normalizeLocation(state));
+  if (!stateRow) return { field: 'state', code: 'invalid_state' };
+  const districtRow = data.districts.find(([, name, stateCode]) => stateCode === stateRow[0] && normalizeLocation(name) === normalizeLocation(district));
+  if (!districtRow) return { field: 'district', code: 'invalid_district' };
+  if (taluk && !data.subdistricts.some(([, name, districtCode]) => districtCode === districtRow[0] && normalizeLocation(name) === normalizeLocation(taluk))) {
+    return { field: 'taluk', code: 'invalid_taluk' };
+  }
+  return null;
+}
+
 export async function setupLocations(sql) {
-  const data = JSON.parse(readFileSync(new URL('../datasets/lgd-locations.json', import.meta.url), 'utf8'));
+  const data = locationMaster();
   const date = new Date(data.version.replace(/^(..)(...)(....)$/, '$1 $2 $3 UTC')).toISOString().slice(0, 10);
   const rows = [
     ...data.states.map(([code, name, kannada]) => [`lgd:state:${code}`, 'state', name, kannada, null, code]),

@@ -9,6 +9,7 @@ import { documents } from '../src/documents.js';
 import { configuredGeminiModel, guideAnswer, guideConfigured, transcribeSpeech } from '../integrations/guide-answer.mjs';
 import { accountEmailIssue, consumeEmailToken, sendAccountEmail } from '../integrations/account-email.mjs';
 import { profileDetails, validateProfilePayload } from '../src/profile-fields.js';
+import { validateLGDProfileLocation } from '../db/locations.mjs';
 import { isApplicationStatus } from '../src/application-status.js';
 import { beginGoogle, finishGoogle, googleConfigured } from '../integrations/google-auth.mjs';
 import { changeConversation, listConversations, loadConversation, saveGuideTurn, validConversationId } from '../db/conversations.mjs';
@@ -604,6 +605,8 @@ app.put(['/api/account', '/'], async (req, res) => {
   }
   const validation = validateProfilePayload({ name, state, district, categories: selected, details });
   if (validation.length) return res.status(400).json({ error: validation[0].code, field: validation[0].field });
+  const locationError = validateLGDProfileLocation({ state, district, taluk: details.taluk });
+  if (locationError) return res.status(400).json(locationError);
   const normalized = profileDetails(details, selected);
   if (!normalized) return res.status(400).json({ error: 'invalid_request' });
   const [account] = await connectDatabase()`

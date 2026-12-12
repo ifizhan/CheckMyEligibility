@@ -1,12 +1,15 @@
 import { profileUrl } from './managed-profiles.js';
 import { bindProfileEditor, bindProfilePhoto, collectProfile, focusProfileField, profilePanel } from './profile-ui.js';
 import { validateProfilePayload } from './profile-fields.js';
+import { speak } from './speech.js';
+import { editorialPhoto, editorialPhotoCredit } from './editorial-art.js';
 
 const words = {
   en: {
     signIn: 'Sign in', register: 'Create an account', profile: 'My profile', setup: 'Set up your profile', continue: 'Continue',
     remember: 'Remember me', consent: 'I agree to the terms and have read the privacy notice.', privacy: 'Privacy notice', terms: 'Terms of use',
     google: 'Continue with Google', googleError: 'Google sign-in could not be completed. Please try again.',
+    googleRegisterConfirm: 'Create a new Check My Eligibility account using this Google account? You can add your beneficiary profile after sign-in.',
     googleExisting: 'This email already has an account. Sign in with its existing password.',
     googleRegisterFirst: 'Create an account with Google first.',
     googleLink: 'Link your Google account', googleDelete: 'Delete account with Google', googleConfirmDelete: 'Permanently delete this account and its saved data?',
@@ -35,10 +38,15 @@ const words = {
     invalid_credentials: 'Check the email and password you used to create your account on this site.',
     cookie_required: 'Your browser did not keep your session. Open this link directly in Chrome, Safari or Firefox and allow cookies for this site.',
     missing_required: 'Please complete the highlighted required field.', invalid_date_of_birth: 'Please enter a valid date of birth.',
+    invalid_indian_mobile: 'Please enter a valid 10-digit mobile number.', age_education_mismatch: 'This education level is unusual for the age entered. Confirm the review option if it is correct.',
+    invalid_occupation: 'Choose an occupation from the available list.', contradictory_occupation: 'These current activities conflict. Review your occupation selections.',
     invalid_pin_code: 'Enter a six-digit PIN code.',
+    invalid_state: 'Choose a state or Union Territory from the official list.', invalid_district: 'Choose a district that belongs to this state.', invalid_taluk: 'Choose a taluk or subdistrict that belongs to this district.',
+    invalid_indian_mobile: 'Please enter a valid 10-digit mobile number.',
+    contradictory_occupation: 'These current activities do not fit together. Choose one current study level and remove any conflicting work status.',
     age_occupation_mismatch: 'Your age may not match the selected occupation. Please check your date of birth or select the correct occupation.',
     draftSaved: 'Draft saved. Complete the required fields when you are ready.',
-    registration_failed: 'Unable to create the account with those details. Try signing in.',
+    registration_failed: 'We could not create the account. If you already have an account, sign in or reset your password. Otherwise, check your details and try again.',
     try_later: 'Too many requests. Try again later.', sign_in_required: 'Sign in to continue.',
     categories: ['Student', 'Farmer', 'Woman', 'Senior citizen', 'Person with disability', 'Entrepreneur', 'Unemployed', 'Low-income household', 'General citizen']
   },
@@ -46,6 +54,7 @@ const words = {
     signIn: 'ಲಾಗಿನ್ ಮಾಡಿ', register: 'ಖಾತೆ ತೆರೆಯಿರಿ', profile: 'ನನ್ನ ಪ್ರೊಫೈಲ್', setup: 'ಪ್ರೊಫೈಲ್ ಸಿದ್ಧಪಡಿಸಿ', continue: 'ಮುಂದುವರಿಯಿರಿ',
     remember: 'ನನ್ನನ್ನು ನೆನಪಿಡಿ', consent: 'ನಾನು ಬಳಕೆಯ ನಿಯಮಗಳಿಗೆ ಒಪ್ಪುತ್ತೇನೆ ಮತ್ತು ಗೌಪ್ಯತಾ ಸೂಚನೆಯನ್ನು ಓದಿದ್ದೇನೆ.', privacy: 'ಗೌಪ್ಯತಾ ಸೂಚನೆ', terms: 'ಬಳಕೆಯ ನಿಯಮಗಳು',
     google: 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ', googleError: 'Google ಲಾಗಿನ್ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    googleRegisterConfirm: 'ಈ Google ಖಾತೆಯಿಂದ Check My Eligibility ಖಾತೆ ರಚಿಸಬೇಕೇ? ಲಾಗಿನ್ ಆದ ನಂತರ ಕುಟುಂಬದ ಪ್ರೊಫೈಲ್ ಸೇರಿಸಬಹುದು.',
     googleExisting: 'ಈ ಇಮೇಲ್‌ಗೆ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ. ಅದರ ಗುಪ್ತಪದ ಬಳಸಿ ಲಾಗಿನ್ ಮಾಡಿ.',
     googleRegisterFirst: 'ಮೊದಲು Google ಮೂಲಕ ಖಾತೆ ತೆರೆಯಿರಿ.',
     googleLink: 'Google ಖಾತೆಯನ್ನು ಸಂಪರ್ಕಿಸಿ', googleDelete: 'Google ಮೂಲಕ ಖಾತೆ ಅಳಿಸಿ', googleConfirmDelete: 'ಈ ಖಾತೆ ಮತ್ತು ಉಳಿಸಿದ ಡೇಟಾವನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೇ?',
@@ -74,7 +83,10 @@ const words = {
     invalid_credentials: 'ಈ ತಾಣದಲ್ಲಿ ಖಾತೆ ತೆರೆಯಲು ಬಳಸಿದ ಇಮೇಲ್ ಮತ್ತು ಗುಪ್ತಪದವನ್ನು ಪರಿಶೀಲಿಸಿ.',
     cookie_required: 'ಲಾಗಿನ್ ಸ್ಥಿತಿ ಉಳಿಯಲಿಲ್ಲ. ಈ ತಾಣವನ್ನು Chrome, Safari ಅಥವಾ Firefox ನಲ್ಲಿ ತೆರೆದು ಕುಕಿಗಳಿಗೆ ಅನುಮತಿ ನೀಡಿ.',
     missing_required: 'ಗುರುತಿಸಿದ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.', invalid_date_of_birth: 'ಇಂದಿನ ದಿನಾಂಕಕ್ಕಿಂತ ಹಿಂದಿನ ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ.',
+    invalid_indian_mobile: 'ದಯವಿಟ್ಟು 10 ಅಂಕಿಗಳ ಸರಿಯಾದ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.', age_education_mismatch: 'ಈ ಶಿಕ್ಷಣ ಮಟ್ಟವು ನಮೂದಿಸಿದ ವಯಸ್ಸಿಗೆ ಸಾಮಾನ್ಯವಲ್ಲ. ಸರಿಯಾಗಿದ್ದರೆ ಪರಿಶೀಲನೆ ಆಯ್ಕೆಯನ್ನು ದೃಢಪಡಿಸಿ.',
+    invalid_occupation: 'ಪಟ್ಟಿಯಲ್ಲಿರುವ ಉದ್ಯೋಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.', contradictory_occupation: 'ಆಯ್ದ ಪ್ರಸ್ತುತ ಚಟುವಟಿಕೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ.',
     invalid_pin_code: 'ಆರು ಅಂಕಿಗಳ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ.',
+    invalid_state: 'ಅಧಿಕೃತ ಪಟ್ಟಿಯಿಂದ ರಾಜ್ಯ ಅಥವಾ ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ.', invalid_district: 'ಈ ರಾಜ್ಯಕ್ಕೆ ಸೇರಿದ ಜಿಲ್ಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', invalid_taluk: 'ಈ ಜಿಲ್ಲೆಗೆ ಸೇರಿದ ತಾಲೂಕು ಅಥವಾ ಉಪಜಿಲ್ಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     age_occupation_mismatch: 'ನಿಮ್ಮ ವಯಸ್ಸು ಆಯ್ದ ಉದ್ಯೋಗಕ್ಕೆ ಹೊಂದದಿರಬಹುದು. ಜನ್ಮ ದಿನಾಂಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಸರಿಯಾದ ಉದ್ಯೋಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     draftSaved: 'ಕರಡು ಉಳಿಸಲಾಗಿದೆ. ಸಿದ್ಧರಾದಾಗ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
     registration_failed: 'ಖಾತೆ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಲಾಗಿನ್ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿ.',
@@ -143,7 +155,6 @@ export function accountScreen(language, route, googleEnabled, account) {
       <p id="account-status" role="status"></p>
       ${route === '#profile' && hasAccess ? `<div class="source-links"><a class="action" href="${profileUrl('/api/account?view=report&lang=' + language, account.id).replaceAll('&', '&amp;')}">${t.exportReport}</a><a href="${profileUrl('/api/account?view=export', account.id).replaceAll('&', '&amp;')}" download>${t.exportData}</a></div>` : ''}
       ${route === '#profile' && hasAccess && !account.profile_owner_id && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
-      <button class="secondary-action" id="logout" type="button">${t.logout}</button>
       ${googleEnabled && !verify && !account.profile_owner_id && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
       ${account.profile_owner_id ? '' : `<details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
         <form id="delete-form"><label for="remove-password">${t.password}</label><input id="remove-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
@@ -154,8 +165,13 @@ export function accountScreen(language, route, googleEnabled, account) {
   }
   const register = route === '#register';
   return `<main class="auth-page"><section class="auth-intro">
-    <div class="home-stage auth-stage" aria-hidden="true"></div>
-    <h1>${t.tagline}</h1><p>${t.description}</p>
+    <div class="auth-editorial">
+      <p class="editorial-label">${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ನೆರವು' : 'Scholarships & public benefits'}</p>
+      <h1>${language === 'kn' ? 'ನಿಮ್ಮ ಸಾಮರ್ಥ್ಯ. ನಿಮ್ಮ ಅವಕಾಶಗಳು.' : 'Your potential.<br><em>Your opportunities.</em>'}</h1>
+      <p>${language === 'kn' ? 'ನಿಮ್ಮ ಶಿಕ್ಷಣ, ಕೆಲಸ ಮತ್ತು ಕುಟುಂಬಕ್ಕೆ ಹೊಂದುವ ನೆರವನ್ನು ಹುಡುಕಿ.' : 'Find support for your studies, your work and your family.'}</p>
+      ${editorialPhotoCredit(language)}
+    </div>
+    ${editorialPhoto(language, 'auth')}
   </section><article class="auth-card"><h2>${register ? t.register : t.signIn}</h2>
     <p>${register ? t.createDescription : t.formDescription}</p>
     <form id="auth-form">
@@ -170,8 +186,9 @@ export function accountScreen(language, route, googleEnabled, account) {
       ${googleEnabled ? `<button class="secondary-action account-submit" id="google-sign-in" type="button">${t.google}</button>` : ''}
       <p id="account-status" role="status"></p>
     </form>
-    <div class="source-links"><a href="${register ? '#login' : '#register'}">${register ? t.signIn : t.register}</a>
-    ${register ? '' : `<a href="#forgot-password">${t.forgot}</a>`}<a href="#privacy">${t.privacy}</a><a href="#terms">${t.terms}</a></div>
+    <div class="auth-alternate"><span>${register ? (language === 'kn' ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?' : 'Already have an account?') : (language === 'kn' ? 'ಇಲ್ಲಿ ಹೊಸಬರೇ?' : 'New here?')}</span>
+      <a href="${register ? '#login' : '#register'}">${register ? t.signIn : t.register} →</a></div>
+    <div class="source-links auth-footer">${register ? '' : `<a href="#forgot-password">${t.forgot}</a>`}<a href="#privacy">${t.privacy}</a><a href="#terms">${t.terms}</a></div>
   </article></main>`;
 }
 
@@ -271,6 +288,7 @@ export function bindAccountScreen(language, route, account, update) {
         const error = validateProfilePayload(profile)[0];
         if (error) {
           focusProfileField(form, error.field, t[error.code] ?? t.invalid_request);
+          if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(t[error.code] ?? t.invalid_request, language);
           return;
         }
         update(await accountRequest('PUT', profile, account.id), route === '#onboarding' ? '#profile-complete' : undefined);
@@ -295,13 +313,6 @@ export function bindAccountScreen(language, route, account, update) {
         }
       };
     }
-    document.querySelector('#logout').onclick = async () => {
-      try {
-        update(await accountRequest('POST', { action: 'logout' }), '#login');
-      } catch {
-        status.textContent = t.unavailable;
-      }
-    };
   } else {
     const form = document.querySelector('#auth-form');
     const google = document.querySelector('#google-sign-in');
@@ -309,6 +320,7 @@ export function bindAccountScreen(language, route, account, update) {
       const register = route === '#register';
       const consent = form.elements.namedItem('consent');
       if (register && !consent.reportValidity()) return;
+      if (register && !window.confirm(t.googleRegisterConfirm)) return;
       location.href = '/api/account?view=google-start&intent=' + (register ? 'register&consent=1' : 'login');
     };
     const toggle = document.querySelector('#toggle-password');

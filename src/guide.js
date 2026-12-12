@@ -1,4 +1,5 @@
 import { findGuideTopics } from './guide-data.js';
+import { speak } from './speech.js';
 
 const words = {
   en: { title: 'Opportunity guide', question: 'Ask about scholarships, Yuva Nidhi, or deadlines', search: 'Find guidance',
@@ -21,7 +22,13 @@ const words = {
 
 export function guideSection(language) {
   const t = words[language];
-  return `<section class="discovery" id="guide"><h2>${t.title}</h2><article>
+  const kn = language === 'kn';
+  const suggestions = kn ? ['ಪಿಎಂ-ಯುಎಸ್‌ಪಿ', 'ಯುವ ನಿಧಿ', 'ಕೊನೆಯ ದಿನಾಂಕ'] : ['PM-USP scholarship', 'Yuva Nidhi', 'Application deadlines'];
+  return `<section class="discovery" id="guide">
+    <div class="route-hero guide-hero"><div><h1>${t.title}</h1>
+      <p>${kn ? 'ಅರ್ಹತೆ, ದಾಖಲೆಗಳು ಮತ್ತು ಅರ್ಜಿ ದಿನಾಂಕಗಳ ಬಗ್ಗೆ ಕೇಳಿ.' : 'Ask about eligibility, documents and application dates.'}</p></div>
+      <span class="guide-wave" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="guide-workspace">
     <section id="guide-conversations" hidden>
       <h3>${t.conversations}</h3>
       <div class="catalog-filters"><select id="guide-active" aria-label="${t.conversations}"></select>
@@ -34,13 +41,16 @@ export function guideSection(language) {
       <p id="guide-conversation-status" role="status"></p>
       <div id="guide-history" aria-live="polite"></div>
     </section>
-    <form id="guide-form"><label for="guide-query">${t.question}</label>
+    <article class="guide-desk"><form id="guide-form"><label for="guide-query">${t.question}</label>
       <input id="guide-query" type="search" maxlength="300" required>
       <div class="hero-actions"><button class="action">${t.search}</button>
         <button id="guide-microphone" class="secondary-action" type="button" hidden>${t.voice}</button></div>
     </form><p id="guide-voice-notice" hidden>${t.micNotice}</p>
+    <div class="guide-prompts" role="group" aria-label="${kn ? 'ಸೂಚಿಸಿದ ಪ್ರಶ್ನೆಗಳು' : 'Suggested questions'}">
+      ${suggestions.map(question => `<button type="button" class="secondary-action" data-guide-prompt>${question}</button>`).join('')}
+    </div>
     <div id="guide-result" aria-live="polite"></div>
-  </article></section>`;
+  </article></div></section>`;
 }
 
 export function bindGuide(language, account) {
@@ -49,6 +59,7 @@ export function bindGuide(language, account) {
   const field = document.querySelector('#guide-query');
   const output = document.querySelector('#guide-result');
   const microphone = document.querySelector('#guide-microphone');
+  const guide = form.closest('#guide');
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let aiEnabled = false;
   let active = '';
@@ -99,8 +110,9 @@ export function bindGuide(language, account) {
     const { conversation } = await api('?view=conversation&id=' + encodeURIComponent(active));
     for (const turn of conversation.turns) {
       const entry = add(history, 'article', '');
-      add(entry, 'h4', turn.question);
-      add(entry, 'p', turn.answer);
+      entry.className = 'guide-turn';
+      add(entry, 'h4', turn.question).className = 'guide-question';
+      add(entry, 'p', turn.answer).className = 'guide-answer';
       appendSources(entry, turn.sources, t);
     }
   }
@@ -162,6 +174,7 @@ export function bindGuide(language, account) {
     const responseCopy = words[responseLanguage];
     const topics = findGuideTopics(question);
     output.replaceChildren();
+    add(output, 'p', question).className = 'guide-question';
     if (!topics.length && !(aiEnabled && active)) {
       add(output, 'p', responseCopy.none);
       return;
@@ -176,15 +189,10 @@ export function bindGuide(language, account) {
     const actions = add(output, 'div', '');
     actions.className = 'hero-actions';
     if (topics.length && 'speechSynthesis' in window) {
-      const speak = add(actions, 'button', responseCopy.listen);
-      speak.className = 'secondary-action';
-      speak.onclick = () => {
-        const utterance = new SpeechSynthesisUtterance(topics.map(topic => topic[responseLanguage]).join(' '));
-        utterance.lang = responseLanguage === 'kn' ? 'kn-IN' : 'en-IN';
-        utterance.onerror = () => add(output, 'p', responseCopy.voiceError);
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      };
+      const read = add(actions, 'button', responseCopy.listen);
+      read.className = 'secondary-action';
+      read.onclick = () => speak(topics.map(topic => topic[responseLanguage]).join(' '), responseLanguage,
+        undefined, () => add(output, 'p', responseCopy.voiceError));
     }
     if (aiEnabled) {
       add(output, 'p', responseCopy.aiNotice);
@@ -192,22 +200,32 @@ export function bindGuide(language, account) {
       ai.className = 'secondary-action';
       ai.onclick = async () => {
         ai.disabled = true;
-        const answer = add(actions, 'p', responseCopy.wait);
+        const answer = add(output, 'p', responseCopy.wait);
+        answer.className = 'guide-answer';
+        answer.setAttribute('aria-busy', 'true');
         const conversationId = active || undefined;
         try {
           const result = await api('', { action: 'guide', question, language: responseLanguage, conversationId });
           answer.textContent = result.answer ?? responseCopy.aiError;
           if (result.answer) {
-            appendSources(actions, result.sources, responseCopy);
+            appendSources(output, result.sources, responseCopy);
             if (conversationId && conversationId === active) await loadHistory();
           }
         } catch {
           answer.textContent = responseCopy.aiError;
           ai.disabled = false;
+        } finally {
+          answer.removeAttribute('aria-busy');
         }
       };
     }
   };
+  for (const button of guide.querySelectorAll('[data-guide-prompt]')) {
+    button.onclick = () => {
+      field.value = button.textContent;
+      form.requestSubmit();
+    };
+  }
   if (SpeechRecognition) {
     microphone.hidden = false;
     document.querySelector('#guide-voice-notice').hidden = false;
@@ -217,6 +235,7 @@ export function bindGuide(language, account) {
       microphone.textContent = t.listening;
       microphone.disabled = true;
       const reset = () => {
+        delete guide.dataset.listening;
         microphone.textContent = t.voice;
         microphone.disabled = false;
       };
@@ -225,6 +244,7 @@ export function bindGuide(language, account) {
       };
       recognition.onerror = () => add(output, 'p', t.voiceError);
       recognition.onend = reset;
+      recognition.onstart = () => { guide.dataset.listening = 'true'; };
       try {
         recognition.start();
       } catch {

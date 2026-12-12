@@ -209,14 +209,24 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     add(card, 'p', record.provider);
     add(card, 'p', language === 'kn' ? record.summary_kn || record.summary : record.summary);
     add(card, 'p', t.verified + ': ' + record.last_verified_on + (record.deadline ? ' · ' + t.deadline + ': ' + record.deadline : ''));
-    add(card, 'h4', t.why);
-    const reasons = add(card, 'ul', '');
-    record.reasons.forEach(reason => add(reasons, 'li', reason));
-    if (record.missing.length) {
-      add(card, 'h4', t.missing);
-      const missing = add(card, 'ul', '');
-      record.missing.forEach(item => add(missing, 'li', item));
+    const explanation = add(card, 'details', '');
+    explanation.className = 'eligibility-explanation';
+    explanation.open = true;
+    add(explanation, 'summary', t.why);
+    const conditions = add(explanation, 'ul', '');
+    const kn = language === 'kn';
+    function condition(reason, outcome, label) {
+      const item = add(conditions, 'li', '');
+      item.dataset.outcome = outcome;
+      add(item, 'strong', label);
+      add(item, 'span', reason);
     }
+    for (const reason of record.reasons) {
+      if (!record.rule_based) condition(reason, 'unknown', kn ? 'ನಿರ್ಧರಿಸಲಾಗಿಲ್ಲ' : 'Unable to determine');
+      else if (reason.startsWith('Not currently met: ')) condition(reason.slice('Not currently met: '.length), 'unmet', kn ? 'ಷರತ್ತು ಪೂರೈಸಿಲ್ಲ' : 'Requirement not satisfied');
+      else condition(reason, 'met', kn ? 'ಷರತ್ತು ಪೂರೈಸಿದೆ' : 'Requirement satisfied');
+    }
+    for (const item of record.missing) condition(item, 'missing', kn ? 'ಹೆಚ್ಚಿನ ಮಾಹಿತಿ ಬೇಕು' : 'More information required');
     const actions = add(card, 'div', '');
     actions.className = 'source-links';
     const official = add(actions, 'a', t.details + ' ↗');

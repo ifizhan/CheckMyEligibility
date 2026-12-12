@@ -8,7 +8,7 @@ import english from '@tesseract.js-data/eng';
 import kannada from '@tesseract.js-data/kan';
 
 export const documentTypes = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
-export const categories = ['marksheet', 'income', 'bonafide', 'domicile', 'admission'];
+export const categories = ['marksheet', 'income', 'bonafide', 'domicile', 'admission', 'caste'];
 export const maxDocumentBytes = 3_000_000;
 const maxPixels = 12_000_000;
 const maxPages = 3;
@@ -19,7 +19,8 @@ const documentLabels = {
   income: /income\s*certificate|ಆದಾಯ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
   bonafide: /bona\s*fide|ಬೋನಾಫೈಡ್/iu,
   domicile: /domicile|residence\s*certificate|ನಿವಾಸ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
-  admission: /admission|fee\s*receipt|ದಾಖಲಾತಿ|ಪ್ರವೇಶ/iu
+  admission: /admission|fee\s*receipt|ದಾಖಲಾತಿ|ಪ್ರವೇಶ/iu,
+  caste: /caste|category certificate|caste certificate/iu
 };
 
 function jpegSize(bytes) {

@@ -32,8 +32,12 @@ const labels = {
     categories: ['ಅಂಕಪಟ್ಟಿ', 'ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ', 'ಬೋನಾಫೈಡ್ ಪ್ರಮಾಣಪತ್ರ', 'ನಿವಾಸ ಪ್ರಮಾಣಪತ್ರ', 'ಪ್ರವೇಶ ರಸೀದಿ']
   }
 };
-const categories = ['marksheet', 'income', 'bonafide', 'domicile', 'admission'];
+labels.en.categories.push('Caste or category certificate');
+labels.kn.categories.push('ಜಾತಿ ಅಥವಾ ವರ್ಗ ಪ್ರಮಾಣಪತ್ರ');
+const categories = ['marksheet', 'income', 'bonafide', 'domicile', 'admission', 'caste'];
 const endpoint = '/api/documents';
+let activeProfileId;
+const withProfile = path => activeProfileId ? path + (path.includes('?') ? '&' : '?') + 'profile_id=' + encodeURIComponent(activeProfileId) : path;
 const options = t => categories.map((id, i) => `<option value="${id}">${t.categories[i]}</option>`).join('');
 
 export const vaultTitle = language => labels[language].title;
@@ -64,7 +68,7 @@ export function vaultScreen(language) {
 }
 
 async function request(path = '', init) {
-  const response = await fetch(endpoint + path, init);
+  const response = await fetch(endpoint + withProfile(path), init);
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
     throw new Error(result.error ?? 'failed');
@@ -72,7 +76,8 @@ async function request(path = '', init) {
   return response.status === 204 ? null : response.json();
 }
 
-export function bindVault(language) {
+export function bindVault(language, profileId) {
+  activeProfileId = profileId;
   const t = labels[language];
   const upload = document.querySelector('#vault-upload');
   const status = document.querySelector('#vault-status');
@@ -120,14 +125,14 @@ export function bindVault(language) {
       const preview = add(actions, 'button', t.preview);
       preview.className = 'secondary-action';
       const download = add(actions, 'a', t.download);
-      download.href = endpoint + url;
+      download.href = endpoint + withProfile(url);
       const image = add(card, 'img', '');
       image.hidden = true;
       image.alt = doc.name;
       image.onerror = () => { localStatus.textContent = t.failed; };
       preview.onclick = () => {
         image.hidden = !image.hidden;
-        if (!image.hidden && !image.hasAttribute('src')) image.src = endpoint + url + '&preview=1';
+        if (!image.hidden && !image.hasAttribute('src')) image.src = endpoint + withProfile(url + '&preview=1');
         preview.textContent = image.hidden ? t.preview : t.hide;
       };
       const edit = add(card, 'details', '');

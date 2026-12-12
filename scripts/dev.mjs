@@ -22,14 +22,12 @@ try {
   }
 }
 
-const watch = process.platform === 'win32'
-  ? ['server.mjs', 'vite.config.js', 'account-access.mjs', 'api', 'db', 'integrations',
-    'src/personalized-eligibility.js', 'src/profile-fields.js'].map(path => '--watch-path=' + path)
-  : ['--watch'];
-const watcher = spawn(process.execPath, [...watch, '--env-file-if-exists=.env', 'server.mjs'], { stdio: 'inherit' });
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => watcher.kill(signal));
-watcher.on('error', error => {
+// Vite watches browser files itself. Node's recursive watch mode also sees
+// Vite's generated node_modules/.vite files and repeatedly restarts the app.
+const server = spawn(process.execPath, ['--env-file-if-exists=.env', 'server.mjs'], { stdio: 'inherit' });
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
+server.on('error', error => {
   console.error('Could not start the development server:', error.message);
   process.exitCode = 1;
 });
-watcher.on('exit', code => { process.exitCode = code ?? 0; });
+server.on('exit', code => { process.exitCode = code ?? 0; });

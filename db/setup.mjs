@@ -105,6 +105,8 @@ try {
         CHECK (issue_date IS NULL OR expiry_date IS NULL OR issue_date <= expiry_date)
       )
     `;
+    await sql`ALTER TABLE public.vault_documents DROP CONSTRAINT IF EXISTS vault_documents_category_check`;
+    await sql`ALTER TABLE public.vault_documents ADD CONSTRAINT vault_documents_category_check CHECK (category IN ('marksheet', 'income', 'bonafide', 'domicile', 'admission', 'caste'))`;
     await sql`CREATE INDEX IF NOT EXISTS vault_account_created ON public.vault_documents(account_id, created_at DESC)`;
     await sql`
       CREATE TABLE IF NOT EXISTS public.guide_conversations (

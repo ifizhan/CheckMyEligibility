@@ -12,7 +12,7 @@ test('one sign-in switches between isolated libraries and rejects other accounts
   });
   const profile = (name, categories, details) => ({
     name, categories, state: 'Karnataka', district: 'Dakshina Kannada',
-    details: { preferredLanguage: 'en', country: 'India', dateOfBirth: '1997-05-10', ...details }
+    details: { preferredLanguage: 'en', country: 'India', dateOfBirth: '1997-05-10', gender: 'Prefer not to disclose', mobile: '9876543210', ...details }
   });
   try {
     const registration = await register(page.request, ownerEmail);
@@ -31,6 +31,9 @@ test('one sign-in switches between isolated libraries and rejects other accounts
     await expect(page.locator('#active-person')).not.toHaveValue(owner.id);
     const member = await page.locator('#active-person').inputValue();
     expect(member).toMatch(/^[0-9a-f-]{36}$/);
+    const memberDocuments = await page.request.get('/api/documents?profile_id=' + encodeURIComponent(member));
+    expect(memberDocuments.ok()).toBe(true);
+    expect((await memberDocuments.json()).documents).toEqual([]);
     const scope = new URLSearchParams({ profile_id: member });
     const saved = await page.request.put('/api/account?' + scope, { data: profile('Family member', ['farmer'], {
       occupationTypes: 'farmer', farmerType: 'Landowning Farmer'

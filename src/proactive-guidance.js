@@ -1,4 +1,4 @@
-import { speak } from './speech.js';
+import { speak, stopVoiceOutput } from './speech.js';
 import { profileCompletion } from './profile-fields.js';
 
 const guidance = {
@@ -91,7 +91,7 @@ export function bindProactiveGuidance(language, account) {
     setTarget(panel, '', false);
     panel.remove();
     document.querySelector('main')?.focus();
-    window.speechSynthesis?.cancel();
+    stopVoiceOutput();
   };
   if (account?.details?.spokenInstructions === 'yes') repeat.click();
 }
