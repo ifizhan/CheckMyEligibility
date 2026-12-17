@@ -20,6 +20,7 @@ export const districtLocationSource = {
 };
 
 export const occupationOptions = [
+  ['infant', 'Infant or newborn', 'ಶಿಶು ಅಥವಾ ನವಜಾತ ಮಗು', 'citizen'],
   ['not-yet-school', 'Not Yet Attending School', 'ಇನ್ನೂ ಶಾಲೆಗೆ ಹೋಗುತ್ತಿಲ್ಲ', 'citizen'],
   ['anganwadi-child', 'Anganwadi or Early Childhood Education', 'ಅಂಗನವಾಡಿ ಅಥವಾ ಬಾಲ್ಯದ ಶಿಕ್ಷಣ', 'student'],
   ['school-not-attending', 'Not Currently Attending School', 'ಪ್ರಸ್ತುತ ಶಾಲೆಗೆ ಹೋಗುತ್ತಿಲ್ಲ', 'citizen'],
@@ -89,9 +90,9 @@ export const degreesByLevel = {
   Undergraduate: ['B.E.', 'B.Tech.', 'B.Sc.', 'B.Com.', 'B.A.', 'BCA', 'BBA', 'BMS', 'B.Arch.',
     'B.Des.', 'B.Pharm.', 'Pharm.D.', 'MBBS', 'BDS', 'BAMS', 'BHMS', 'BUMS', 'B.Sc. Nursing',
     'BPT', 'B.Ed.', 'LLB', 'BSW', 'B.Voc.', 'B.Sc. Agriculture', 'Other'],
-  Postgraduate: ['M.E.', 'M.Tech.', 'M.Sc.', 'M.Com.', 'M.A.', 'MCA', 'MBA', 'M.Pharm.', 'M.Arch.',
+  Postgraduate: ['M.E.', 'M.Tech.', 'M.Sc.', 'M.Sc. Nursing', 'M.Com.', 'M.A.', 'MCA', 'MBA', 'M.Pharm.', 'M.Arch.',
     'M.Des.', 'MD', 'MS', 'MDS', 'LLM', 'M.Ed.', 'MSW', 'Other'],
-  Diploma: ['Diploma in Engineering', 'Diploma in Pharmacy', 'Diploma in Nursing', 'Other'],
+  Diploma: ['Diploma in Engineering', 'Diploma in Pharmacy', 'General Nursing and Midwifery (GNM)', 'Auxiliary Nurse Midwife (ANM)', 'Diploma in Nursing', 'Other'],
   Polytechnic: ['Diploma in Engineering', 'Other'],
   ITI: ['Engineering trade', 'Non-engineering trade', 'Other'],
   'Integrated degree': ['Integrated B.Tech.-M.Tech.', 'Integrated B.Sc.-M.Sc.', 'Integrated BBA-MBA',

@@ -1,5 +1,6 @@
 import { listen, speak as speakText, stopSpeech, voiceOutputEnabled } from './speech.js';
 import { findGuideTopics } from './guide-data.js';
+import { profileUrl } from './managed-profiles.js';
 
 const labels = {
   en: { toggle: 'Help & voice', read: 'Read for Me', speak: 'Voice Assistant', guide: 'Show Me What to Do', resume: 'Continue', stop: 'Stop', slow: 'Speak slowly', repeat: 'Repeat', back: 'Previous step', skip: 'Skip step', listening: 'Listening…', unavailable: 'Voice help is not available in this browser.', confirm: 'Please confirm:', yes: 'Confirm', no: 'Cancel', done: 'Guidance complete.' },
@@ -50,7 +51,7 @@ export function assistanceBar(language) {
     </div><span id="assist-status" role="status"></span><span id="assist-confirm"></span></aside>`;
 }
 
-export function bindAssistance(language) {
+export function bindAssistance(language, profileId) {
   const t = labels[language];
   const find = id => document.querySelector(id);
   const toggle = find('#assist-toggle'); const tools = find('#assist-tools'); const read = find('#assist-read'); const voice = find('#assist-speak');
@@ -225,7 +226,7 @@ export function bindAssistance(language) {
     let answer = fallback;
     if (topics.length) {
       try {
-        const response = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        const response = await fetch(profileUrl('/api/account', profileId), { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'guide', question: questionText, language: responseLanguage }) });
         if (response.ok) answer = (await response.json()).answer || fallback;
       } catch { /* The verified reference notes are still available. */ }

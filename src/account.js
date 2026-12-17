@@ -1,6 +1,6 @@
 import { profileUrl } from './managed-profiles.js';
 import { bindProfileEditor, bindProfilePhoto, collectProfile, focusProfileField, profilePanel } from './profile-ui.js';
-import { validateProfilePayload } from './profile-fields.js';
+import { validDateOfBirth, validateProfilePayload } from './profile-fields.js';
 import { speak } from './speech.js';
 import { editorialPhoto, editorialPhotoCredit } from './editorial-art.js';
 
@@ -38,7 +38,13 @@ const words = {
     invalid_credentials: 'Check the email and password you used to create your account on this site.',
     cookie_required: 'Your browser did not keep your session. Open this link directly in Chrome, Safari or Firefox and allow cookies for this site.',
     missing_required: 'Please complete the highlighted required field.', invalid_date_of_birth: 'Please enter a valid date of birth.',
-    invalid_indian_mobile: 'Please enter a valid 10-digit mobile number.', age_education_mismatch: 'This education level is unusual for the age entered. Confirm the review option if it is correct.',
+    invalid_indian_mobile: 'Please enter a valid 10-digit mobile number.', age_education_mismatch: 'Review the date of birth and choose an education level available for this profile.',
+    invalid_school_class: 'Choose the actual class within the selected school level.',
+    invalid_qualification: 'Choose the qualification you completed, or choose Other to enter it.',
+    invalid_grading_format: 'Choose a result format available for this education level.',
+    invalid_marks: 'Enter both marks and maximum marks. The maximum must be greater than zero and at least as high as the marks.',
+    invalid_grading_scale: 'Enter the scale from the result. The score must fit within that scale.',
+    contradictory_study_status: 'Review the education status and current activity so they agree.',
     invalid_occupation: 'Choose an occupation from the available list.', contradictory_occupation: 'These current activities conflict. Review your occupation selections.',
     invalid_pin_code: 'Enter a six-digit PIN code.',
     invalid_state: 'Choose a state or Union Territory from the official list.', invalid_district: 'Choose a district that belongs to this state.', invalid_taluk: 'Choose a taluk or subdistrict that belongs to this district.',
@@ -82,10 +88,16 @@ const words = {
     invalid_request: 'ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', invalid_registration: 'ಹೆಸರು ಮತ್ತು ಹೊಂದಾಣಿಕೆಯಾಗುವ ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದಗಳನ್ನು ನಮೂದಿಸಿ.',
     invalid_credentials: 'ಈ ತಾಣದಲ್ಲಿ ಖಾತೆ ತೆರೆಯಲು ಬಳಸಿದ ಇಮೇಲ್ ಮತ್ತು ಗುಪ್ತಪದವನ್ನು ಪರಿಶೀಲಿಸಿ.',
     cookie_required: 'ಲಾಗಿನ್ ಸ್ಥಿತಿ ಉಳಿಯಲಿಲ್ಲ. ಈ ತಾಣವನ್ನು Chrome, Safari ಅಥವಾ Firefox ನಲ್ಲಿ ತೆರೆದು ಕುಕಿಗಳಿಗೆ ಅನುಮತಿ ನೀಡಿ.',
-    missing_required: 'ಗುರುತಿಸಿದ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.', invalid_date_of_birth: 'ಇಂದಿನ ದಿನಾಂಕಕ್ಕಿಂತ ಹಿಂದಿನ ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ.',
+    missing_required: 'ಗುರುತಿಸಿದ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.', invalid_date_of_birth: 'ಇಂದು ಅಥವಾ ಅದಕ್ಕೂ ಹಿಂದಿನ ಸರಿಯಾದ ಜನ್ಮ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ.',
     invalid_indian_mobile: 'ದಯವಿಟ್ಟು 10 ಅಂಕಿಗಳ ಸರಿಯಾದ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.', age_education_mismatch: 'ಈ ಶಿಕ್ಷಣ ಮಟ್ಟವು ನಮೂದಿಸಿದ ವಯಸ್ಸಿಗೆ ಸಾಮಾನ್ಯವಲ್ಲ. ಸರಿಯಾಗಿದ್ದರೆ ಪರಿಶೀಲನೆ ಆಯ್ಕೆಯನ್ನು ದೃಢಪಡಿಸಿ.',
     invalid_occupation: 'ಪಟ್ಟಿಯಲ್ಲಿರುವ ಉದ್ಯೋಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.', contradictory_occupation: 'ಆಯ್ದ ಪ್ರಸ್ತುತ ಚಟುವಟಿಕೆಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ.',
     invalid_pin_code: 'ಆರು ಅಂಕಿಗಳ ಪಿನ್ ಕೋಡ್ ನಮೂದಿಸಿ.',
+    invalid_school_class: 'ಆಯ್ದ ಶಾಲಾ ಹಂತದೊಳಗೆ ನಿಜವಾದ ತರಗತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    invalid_qualification: 'ಪೂರ್ಣಗೊಳಿಸಿದ ಅರ್ಹತೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಇತರೆ ಆಯ್ಕೆಮಾಡಿ.',
+    invalid_grading_format: 'ಈ ಶಿಕ್ಷಣ ಮಟ್ಟಕ್ಕೆ ಸರಿಹೊಂದುವ ಫಲಿತಾಂಶದ ಸ್ವರೂಪವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+    invalid_marks: 'ಪಡೆದ ಅಂಕಗಳು ಮತ್ತು ಗರಿಷ್ಠ ಅಂಕಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    invalid_grading_scale: 'ಫಲಿತಾಂಶದಲ್ಲಿರುವ ಮಾಪಕ ಮತ್ತು ಅಂಕಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
+    contradictory_study_status: 'ಶಿಕ್ಷಣದ ಸ್ಥಿತಿ ಮತ್ತು ಪ್ರಸ್ತುತ ಚಟುವಟಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
     invalid_state: 'ಅಧಿಕೃತ ಪಟ್ಟಿಯಿಂದ ರಾಜ್ಯ ಅಥವಾ ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ.', invalid_district: 'ಈ ರಾಜ್ಯಕ್ಕೆ ಸೇರಿದ ಜಿಲ್ಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', invalid_taluk: 'ಈ ಜಿಲ್ಲೆಗೆ ಸೇರಿದ ತಾಲೂಕು ಅಥವಾ ಉಪಜಿಲ್ಲೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     age_occupation_mismatch: 'ನಿಮ್ಮ ವಯಸ್ಸು ಆಯ್ದ ಉದ್ಯೋಗಕ್ಕೆ ಹೊಂದದಿರಬಹುದು. ಜನ್ಮ ದಿನಾಂಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಸರಿಯಾದ ಉದ್ಯೋಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     draftSaved: 'ಕರಡು ಉಳಿಸಲಾಗಿದೆ. ಸಿದ್ಧರಾದಾಗ ಅಗತ್ಯ ಮಾಹಿತಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
@@ -95,6 +107,22 @@ const words = {
   }
 };
 export const accountWords = language => words[language];
+
+const openProfileDrafts = new Map();
+const editorAccount = account => ({ ...account, ...openProfileDrafts.get(account.id) });
+
+export function rememberOpenProfile() {
+  const form = document.querySelector('#profile-form[data-dirty=true]');
+  if (!form) return;
+  const previous = openProfileDrafts.get(form.dataset.profileId);
+  openProfileDrafts.set(form.dataset.profileId, collectProfile(form, previous?.details ?? form.profileDetails));
+}
+
+export function clearProfileDrafts() {
+  openProfileDrafts.clear();
+  const form = document.querySelector('#profile-form');
+  if (form) delete form.dataset.dirty;
+}
 
 async function accountResponse(method = 'GET', body, profileId) {
   const response = await fetch(profileUrl('/api/account', profileId), {
@@ -124,7 +152,7 @@ export function accountScreen(language, route, googleEnabled, account) {
   }
   if (route === '#privacy' || route === '#terms') {
     const privacy = route === '#privacy';
-    return `<main class="profile-page"><article><h1>${privacy ? t.privacy : t.terms}</h1><p>${privacy ? t.privacyBody : t.termsBody}</p><a href="#login">${t.continue}</a></article></main>`;
+    return `<main class="profile-page"><article><h1>${privacy ? t.privacy : t.terms}</h1><p>${privacy ? t.privacyBody : t.termsBody}</p>${privacy ? `<p>${editorialPhotoCredit(language)}</p>` : ''}<a href="#login">${t.continue}</a></article></main>`;
   }
   if (route === '#profile-complete') {
     return `<main class="profile-page"><article class="profile-ready"><span class="profile-ready-mark" aria-hidden="true">✓</span>
@@ -148,7 +176,7 @@ export function accountScreen(language, route, googleEnabled, account) {
     const verify = route === '#verify-account';
     const hasAccess = Boolean(account.email_verified_at || account.requires_email_verification === false);
     return `<main class="profile-page"><article>
-      ${verify ? `<h1>${t.verify}</h1>` : profilePanel(account, language, route === '#onboarding')}
+      ${verify ? `<h1>${t.verify}</h1>` : profilePanel(editorAccount(account), language, route === '#onboarding')}
       <p id="account-email" class="profile-verification"></p>
       ${verify ? `<p>${t.verifyFirst}</p>` : ''}
       <form id="email-verification-form"><button class="secondary-action" type="submit">${t.sendVerification}</button></form>
@@ -156,6 +184,7 @@ export function accountScreen(language, route, googleEnabled, account) {
       ${route === '#profile' && hasAccess ? `<div class="source-links"><a class="action" href="${profileUrl('/api/account?view=report&lang=' + language, account.id).replaceAll('&', '&amp;')}">${t.exportReport}</a><a href="${profileUrl('/api/account?view=export', account.id).replaceAll('&', '&amp;')}" download>${t.exportData}</a></div>` : ''}
       ${route === '#profile' && hasAccess && !account.profile_owner_id && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
       ${googleEnabled && !verify && !account.profile_owner_id && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
+      ${route === '#profile' && hasAccess && !account.profile_owner_id ? `<details id="sessions"><summary>${language === 'kn' ? 'ಸಕ್ರಿಯ ಅಧಿವೇಶನಗಳು' : 'Active sessions'}</summary><div role="status"></div></details>` : ''}
       ${account.profile_owner_id ? '' : `<details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
         <form id="delete-form"><label for="remove-password">${t.password}</label><input id="remove-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
         <button type="submit" class="secondary-action">${t.remove}</button></form>
@@ -169,7 +198,6 @@ export function accountScreen(language, route, googleEnabled, account) {
       <p class="editorial-label">${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ನೆರವು' : 'Scholarships & public benefits'}</p>
       <h1>${language === 'kn' ? 'ನಿಮ್ಮ ಸಾಮರ್ಥ್ಯ. ನಿಮ್ಮ ಅವಕಾಶಗಳು.' : 'Your potential.<br><em>Your opportunities.</em>'}</h1>
       <p>${language === 'kn' ? 'ನಿಮ್ಮ ಶಿಕ್ಷಣ, ಕೆಲಸ ಮತ್ತು ಕುಟುಂಬಕ್ಕೆ ಹೊಂದುವ ನೆರವನ್ನು ಹುಡುಕಿ.' : 'Find support for your studies, your work and your family.'}</p>
-      ${editorialPhotoCredit(language)}
     </div>
     ${editorialPhoto(language, 'auth')}
   </section><article class="auth-card"><h2>${register ? t.register : t.signIn}</h2>
@@ -182,6 +210,11 @@ export function accountScreen(language, route, googleEnabled, account) {
       <button class="secondary-action" type="button" id="toggle-password" aria-pressed="false">${t.show}</button>
       ${register ? `<label class="inline-check"><input type="checkbox" name="consent" required> ${t.consent}</label>`
         : `<label class="inline-check"><input type="checkbox" name="remember"> ${t.remember}</label>`}
+      <label class="inline-check"><input type="checkbox" name="sharedDevice" autocomplete="off">
+        ${language === 'kn' ? 'ಇದು ಸಾರ್ವಜನಿಕ ಅಥವಾ ಹಂಚಿದ ಸಾಧನ' : 'I’m using a public or shared device'}</label>
+      <p class="profile-help" id="shared-device-help" hidden>${language === 'kn'
+        ? 'ಪಾಸ್‌ವರ್ಡ್ ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ. 10 ನಿಮಿಷ ನಿಷ್ಕ್ರಿಯವಾದರೆ ಪ್ರವೇಶ ಮುಗಿಯುತ್ತದೆ. ಈ ಸಾಧನದಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ.'
+        : 'Sign in with your password. Inactive sessions expire after 10 minutes. Files you download may stay on this device until you delete them.'}</p>
       <button class="action account-submit" type="submit">${register ? t.register : t.signIn}</button>
       ${googleEnabled ? `<button class="secondary-action account-submit" id="google-sign-in" type="button">${t.google}</button>` : ''}
       <p id="account-status" role="status"></p>
@@ -223,6 +256,8 @@ export function bindAccountScreen(language, route, account, update) {
       if (action !== 'forgot-password') emailForm.hidden = true;
     });
   } else if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
+    const sessions = document.querySelector('#sessions');
+    if (sessions) bindSessions(sessions, language, t);
     document.querySelector('#account-email').textContent = account.email;
     const verification = document.querySelector('#email-verification-form');
     verification.hidden = Boolean(account.email_verified_at || account.profile_owner_id || account.requires_email_verification === false);
@@ -261,12 +296,46 @@ export function bindAccountScreen(language, route, account, update) {
     const form = document.querySelector('#profile-form');
     if (form) {
       bindProfilePhoto(language, account.id, async () => update(await accountRequest('GET', undefined, account.id), '#profile'));
-      bindProfileEditor(form, account, language);
+      const workingAccount = editorAccount(account);
+      form.dataset.profileId = account.id;
+      form.profileDetails = workingAccount.details;
+      const revealField = bindProfileEditor(form, workingAccount, language, t);
       const view = document.querySelector('#profile-view');
       const edit = document.querySelector('#edit-profile');
       const cancel = document.querySelector('#cancel-profile');
-      if (edit) edit.onclick = () => { view.hidden = true; form.hidden = false; form.querySelector('input,select')?.focus(); };
-      if (cancel) cancel.onclick = () => { form.hidden = true; view.hidden = false; };
+      const editProfile = () => { view.hidden = true; form.hidden = false; form.querySelector('input,select')?.focus(); };
+      if (edit) {
+        edit.onclick = editProfile;
+        if (openProfileDrafts.has(account.id)) editProfile();
+      }
+      const markDirty = () => { form.dataset.dirty = 'true'; };
+      const markSaved = details => {
+        openProfileDrafts.delete(account.id);
+        delete form.dataset.dirty;
+        if (details) form.profileDetails = details;
+      };
+      form.addEventListener('input', markDirty);
+      form.addEventListener('change', markDirty);
+      if (openProfileDrafts.has(account.id)) markDirty();
+      for (const link of form.querySelectorAll('[data-profile-document]')) link.onclick = async event => {
+        event.preventDefault();
+        if (link.getAttribute('aria-busy') === 'true') return;
+        const profile = collectProfile(form, form.profileDetails);
+        if (!validDateOfBirth(profile.details.dateOfBirth)) {
+          revealField('dateOfBirth');
+          focusProfileField(form, 'dateOfBirth', t.invalid_date_of_birth);
+          return;
+        }
+        link.setAttribute('aria-busy', 'true');
+        try {
+          const saved = await accountRequest('PUT', { action: 'profile-draft', ...profile }, account.id);
+          markSaved(saved.details);
+          update(saved, link.hash);
+        } catch (error) {
+          status.textContent = t[error.message] ?? t.unavailable;
+        } finally { link.removeAttribute('aria-busy'); }
+      };
+      if (cancel) cancel.onclick = () => { rememberOpenProfile(); form.hidden = true; view.hidden = false; };
       const draft = document.querySelector('#save-profile-draft');
       if (draft) draft.onclick = async () => {
         const pin = form.elements.namedItem('pinCode');
@@ -276,23 +345,29 @@ export function bindAccountScreen(language, route, account, update) {
         }
         draft.disabled = true; status.textContent = t.busy;
         try {
-          const profile = collectProfile(form, account.details);
-          update(await accountRequest('PUT', { action: 'profile-draft', ...profile }, account.id));
+          const profile = collectProfile(form, form.profileDetails);
+          const saved = await accountRequest('PUT', { action: 'profile-draft', ...profile }, account.id);
+          markSaved(saved.details);
+          update(saved);
           status.textContent = t.draftSaved;
         } catch (error) {
           status.textContent = Object.hasOwn(t, error.message) ? t[error.message] : t.unavailable;
         } finally { draft.disabled = false; }
       };
       bind(form, async data => {
-        const profile = collectProfile(form, account.details);
+        const profile = collectProfile(form, form.profileDetails);
         const error = validateProfilePayload(profile)[0];
         if (error) {
+          revealField(error.field);
           focusProfileField(form, error.field, t[error.code] ?? t.invalid_request);
           if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(t[error.code] ?? t.invalid_request, language);
           return;
         }
-        update(await accountRequest('PUT', profile, account.id), route === '#onboarding' ? '#profile-complete' : undefined);
-        status.textContent = t.saved;
+        const saved = await accountRequest('PUT', profile, account.id);
+        markSaved(saved.details);
+        update(saved, route === '#onboarding' ? '#profile-complete' : '#profile');
+        const currentStatus = document.querySelector('#account-status');
+        if (currentStatus) currentStatus.textContent = t.saved;
       });
     }
     bind(document.querySelector('#delete-form'), async data => {
@@ -316,6 +391,18 @@ export function bindAccountScreen(language, route, account, update) {
   } else {
     const form = document.querySelector('#auth-form');
     const google = document.querySelector('#google-sign-in');
+    const sharedDevice = form.elements.namedItem('sharedDevice');
+    const remember = form.elements.namedItem('remember');
+    sharedDevice.onchange = () => {
+      const shared = sharedDevice.checked;
+      document.querySelector('#shared-device-help').hidden = !shared;
+      if (remember) {
+        if (shared) remember.checked = false;
+        remember.disabled = shared;
+      }
+      if (google) google.disabled = shared;
+    };
+    sharedDevice.onchange();
     if (google) google.onclick = () => {
       const register = route === '#register';
       const consent = form.elements.namedItem('consent');
@@ -333,10 +420,46 @@ export function bindAccountScreen(language, route, account, update) {
     bind(form, async data => {
       const register = route === '#register';
       await accountRequest('POST', { ...Object.fromEntries(data), consent: data.has('consent'),
-        remember: data.has('remember'), action: register ? 'register' : 'login' });
+        remember: data.has('remember'), sharedDevice: data.has('sharedDevice'), action: register ? 'register' : 'login' });
       const next = await accountRequest('GET');
       if (!next) throw new Error('cookie_required');
       update(next, '#home');
     });
   }
+}
+
+function bindSessions(panel, language, t) {
+  const result = panel.querySelector('[role=status]');
+  const kn = language === 'kn';
+  async function load() {
+    try {
+      const response = await fetch('/api/account?view=sessions');
+      if (!response.ok) throw new Error();
+      const { sessions, failedUnlocks } = await response.json();
+      result.replaceChildren();
+      if (failedUnlocks > 0) {
+        const recent = document.createElement('p');
+        recent.textContent = kn ? `ಕಳೆದ 24 ಗಂಟೆಗಳಲ್ಲಿ ವಿಫಲವಾದ ದಾಖಲೆ ಪ್ರವೇಶ ಪ್ರಯತ್ನಗಳು · ${failedUnlocks}`
+          : `Failed vault unlocks in the last 24 hours · ${failedUnlocks}`;
+        result.append(recent);
+      }
+      for (const session of sessions) {
+        const row = document.createElement('p');
+        row.textContent = new Intl.DateTimeFormat(kn ? 'kn-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(session.created_at))
+          + ' · ' + (session.current ? (kn ? 'ಈ ಅಧಿವೇಶನ' : 'This session') : (kn ? 'ಇನ್ನೊಂದು ಅಧಿವೇಶನ' : 'Another session'));
+        result.append(row);
+        if (session.current) continue;
+        const button = document.createElement('button');
+        button.className = 'secondary-action';
+        button.textContent = kn ? 'ಅಧಿವೇಶನ ಮುಗಿಸಿ' : 'End session';
+        row.append(' ', button);
+        button.onclick = async () => {
+          button.disabled = true;
+          try { await accountResponse('POST', { action: 'revoke-session', id: session.id }); await load(); }
+          catch { button.disabled = false; row.append(' ' + t.unavailable); }
+        };
+      }
+    } catch { result.textContent = t.unavailable; }
+  }
+  panel.ontoggle = () => { if (panel.open) load(); };
 }

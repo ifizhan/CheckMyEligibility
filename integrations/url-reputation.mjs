@@ -35,6 +35,8 @@ export async function lookupReputation(input) {
     });
     if (!response.ok) return { status: 'unavailable' };
     const data = await response.json();
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        Object.hasOwn(data, 'matches') && !Array.isArray(data.matches)) return { status: 'unavailable' };
     const matches = data.matches ?? [];
     const result = { status: matches.length ? 'matched' : 'clear' };
     const lifetime = matches.length ? Math.min(...matches.map(match => Number(match.cacheDuration?.replace(/s$/, '')))) : 0;

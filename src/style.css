@@ -111,6 +111,8 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .profile-section { margin: 18px 0; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .profile-section h2 { margin-bottom: 16px; font-size: 1.24rem; }
 .profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+[data-education-group]:not([hidden]), [data-infant-fields]:not([hidden]) { display: contents; }
+.profile-education .profile-help { align-self: center; }
 .profile-field { min-width: 0; margin: 0; }
 .profile-field > span { display: block; margin-bottom: 7px; }
 .profile-field select, .profile-field output { width: 100%; min-height: 48px; padding: 11px; color: var(--ink); background: var(--surface); border: 1px solid var(--field-line); border-radius: 13px; }
@@ -224,6 +226,18 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .vault-list details { margin-top: 12px; }
 .vault-list img { display: block; max-width: 100%; height: auto; margin-top: 16px; }
 .vault-list img[hidden] { display: none; }
+.active-person-photo { border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+#docs :is(#vault-upload, #vault-unlock, #academic-form) > label { display: block; margin-block: .65rem; }
+#docs #vault-unlock input { display: block; }
+#docs #document-plan li { margin-block: .6rem; }
+#document-plan img { display: block; width: min(100%, 20rem); margin-block: .6rem; }
+#document-plan img[hidden] { display: none; }
+.institution-choices { max-height: 18rem; overflow: auto; list-style: none; padding: .25rem; margin: .4rem 0; }
+.institution-choices li + li { margin-block-start: .4rem; }
+.institution-choices button { text-align: start; width: 100%; white-space: normal; }
+#institution-picker .location-controls { flex-wrap: wrap; }
+#institution-picker .location-controls input { min-width: min(100%, 14rem); }
+.benefit-kind { margin-block: 2.25rem; }
 #docs form select { width: 100%; min-height: 44px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 @media (min-width: 760px) { #dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 

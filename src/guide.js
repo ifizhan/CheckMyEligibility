@@ -1,5 +1,6 @@
 import { findGuideTopics } from './guide-data.js';
 import { speak } from './speech.js';
+import { profileUrl } from './managed-profiles.js';
 
 const words = {
   en: { title: 'Opportunity guide', question: 'Ask about scholarships, Yuva Nidhi, or deadlines', search: 'Find guidance',
@@ -73,7 +74,7 @@ export function bindGuide(language, account) {
   const rename = document.querySelector('#guide-rename');
   const remove = document.querySelector('#guide-delete');
   if (account) {
-    fetch('/api/account?view=guide').then(response => response.json()).then(data => {
+    fetch(profileUrl('/api/account?view=guide', account?.id)).then(response => response.json()).then(data => {
       aiEnabled = data.enabled === true;
       if (aiEnabled) {
         tools.hidden = false;
@@ -88,7 +89,7 @@ export function bindGuide(language, account) {
     return element;
   }
   async function api(query = '', body) {
-    const response = await fetch('/api/account' + query, body ? {
+    const response = await fetch(profileUrl('/api/account' + query, account?.id), body ? {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     } : undefined);
     if (!response.ok) throw new Error('Guide unavailable');

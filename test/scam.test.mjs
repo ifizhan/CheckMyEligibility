@@ -22,13 +22,13 @@ after(() => new Promise(resolve => server.close(resolve)));
 
 test('known HTTPS hostname does not imply certificate or content validation', () => {
   const report = analyze('url', 'https://scholarships.gov.in/');
-  assert.equal(report.category, 'No Known Warning Detected');
+  assert.equal(report.category, 'Verified Official Source');
   assert.match(report.checks[0], /certificate was not inspected/);
 });
 
 test('hostname suffix cannot impersonate an official portal', () => {
   const report = analyze('url', 'https://scholarships.gov.in.example.org/');
-  assert.equal(report.category, 'Suspicious — Proceed with Caution');
+  assert.equal(report.category, 'Suspicious Website');
   assert.equal(report.host, 'scholarships.gov.in.example.org');
 });
 
@@ -45,8 +45,34 @@ test('message analysis reports OTP requests without echoing the submitted text',
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   const report = await response.json();
-  assert.equal(report.category, 'High Risk — Potential Scam');
+  assert.equal(report.category, 'Dangerous Request in Message');
   assert.doesNotMatch(JSON.stringify(report), /123456/);
+});
+
+test('hybrid scam screening distinguishes local signals, known threats, and reputation failures', () => {
+  const cases = [
+    ['https://scholarships.gov.in', 'unchecked', false, 'official'],
+    ['https://pmkisan.gov.in', 'unchecked', false, 'official'],
+    ['https://education.gov.in', 'unchecked', false, 'official'],
+    ['https://example.org', 'clear', false, 'clear'],
+    ['https://example.org', 'unavailable', null, 'unknown'],
+    ['https://example.org', 'unchecked', null, 'unknown'],
+    ['https://scholarship.gov.in', 'unavailable', true, 'suspicious'],
+    ['https://scholarships.gov.in.example.org', 'clear', true, 'suspicious'],
+    ['https://example.org/?redirect=https%3A%2F%2Fexample.net', 'unchecked', true, 'suspicious'],
+    ['https://example.net', 'matched', true, 'dangerous'],
+    ['https://example.org', 'clear', true, 'clear'],
+    ['http://example.net', 'unchecked', false, 'suspicious']
+  ];
+  const totals = { tp: 0, tn: 0, fp: 0, fn: 0, undetermined: 0 };
+  for (const [address, reputation, expectedAlert, result] of cases) {
+    const report = analyze('url', address, reputation);
+    assert.equal(report.status, result, address);
+    const alert = ['suspicious', 'dangerous'].includes(report.status);
+    totals[expectedAlert === null ? 'undetermined' : expectedAlert ? (alert ? 'tp' : 'fn') : (alert ? 'fp' : 'tn')]++;
+  }
+  assert.deepEqual(totals, { tp: 4, tn: 4, fp: 1, fn: 1, undetermined: 2 });
+  assert.match(analyze('message', 'ಒಟಿಪಿ ಕಳುಹಿಸಿ', 'unchecked', 'kn').explanation, /ಹಣ/);
 });
 
 test('unsupported URL protocols are rejected by the REST API', async () => {

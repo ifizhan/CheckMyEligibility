@@ -1,3 +1,5 @@
+import { showAppDialog } from './navigation.js';
+
 export function profileUrl(path, profileId) {
   if (!profileId) return path;
   const url = new URL(path, location.origin);
@@ -5,9 +7,10 @@ export function profileUrl(path, profileId) {
   return url.pathname + url.search;
 }
 
-export function profileSwitcher(language) {
+export function profileSwitcher(language, account) {
   const kn = language === 'kn';
   return `<div class="profile-switcher">
+    ${account.has_profile_photo && !account.shared_device ? `<img class="active-person-photo" src="${profileUrl('/api/profile-photo', account.id)}" alt="" width="36" height="36">` : ''}
     <label for="active-person">${kn ? 'ಯಾರ ಪ್ರೊಫೈಲ್?' : 'Using profile'}</label>
     <select id="active-person" disabled></select>
     <button class="secondary-action" id="add-person" type="button">${kn ? 'ಪ್ರೊಫೈಲ್ ಸೇರಿಸಿ' : 'Add a profile'}</button>
@@ -63,7 +66,7 @@ export function bindProfileSwitcher(account, language, onChange) {
       select.disabled = add.disabled = false;
     }
   };
-  add.onclick = () => dialog.showModal();
+  add.onclick = () => showAppDialog(dialog);
   document.querySelector('#cancel-person').onclick = () => dialog.close();
   form.onsubmit = async event => {
     event.preventDefault();

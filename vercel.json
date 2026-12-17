@@ -10,7 +10,7 @@
     },
     "api/profile-photo.mjs": {
       "maxDuration": 30,
-      "includeFiles": "node_modules/@napi-rs/canvas-linux-x64-gnu/*.node"
+      "includeFiles": "{models/yunet/*.onnx,node_modules/@napi-rs/canvas-linux-x64-gnu/*.node,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}}"
     }
   }
 }

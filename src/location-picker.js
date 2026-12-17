@@ -160,6 +160,7 @@ export function bindLocationPickers(form, language) {
   function choose(field, row) {
     field.input.value = row.name;
     commit(field);
+    field.input.dispatchEvent(new Event('change', { bubbles: true }));
     field.help.textContent = label(row);
     close(field);
     field.input.focus();

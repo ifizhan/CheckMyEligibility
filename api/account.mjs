@@ -8,7 +8,9 @@ import { studentReport } from '../src/student-report.js';
 import { documents } from '../src/documents.js';
 import { configuredGeminiModel, guideAnswer, guideConfigured, transcribeSpeech } from '../integrations/guide-answer.mjs';
 import { accountEmailIssue, consumeEmailToken, sendAccountEmail } from '../integrations/account-email.mjs';
-import { profileDetails, validateProfilePayload } from '../src/profile-fields.js';
+import { academicReviewKeys, ageFromDateOfBirth, localCalendarDate, profileCompletion, profileDetails, validateProfilePayload, validDateOfBirth } from '../src/profile-fields.js';
+import { educationIssues } from '../src/education-profile.js';
+import { certificateReferences } from '../src/document-types.js';
 import { validateLGDProfileLocation } from '../db/locations.mjs';
 import { isApplicationStatus } from '../src/application-status.js';
 import { beginGoogle, finishGoogle, googleConfigured } from '../integrations/google-auth.mjs';
@@ -18,6 +20,8 @@ import { accountHasAccess, exposeAccessPolicy } from '../account-access.mjs';
 
 const derive = promisify(scrypt);
 const app = express();
+const protectedDetails = [...academicReviewKeys, ...Object.values(certificateReferences)];
+const profileInput = details => Object.fromEntries(Object.entries(details).filter(([key]) => !protectedDetails.includes(key) && key !== 'profileReviewRequired'));
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 const cookieName = isProduction ? '__Host-cme_session' : 'cme_session';
 const oauthCookie = isProduction ? '__Host-cme_oauth' : 'cme_oauth';
@@ -42,7 +46,10 @@ async function removeProfilePhoto(sql, accountId) {
 }
 
 async function hasPrivateDocuments(sql, accountId) {
-  const [result] = await sql`SELECT EXISTS (SELECT 1 FROM public.vault_documents WHERE account_id = ${accountId}) AS present`;
+  const [result] = await sql`
+    SELECT EXISTS (SELECT 1 FROM public.vault_documents d JOIN public.app_accounts a ON a.id = d.account_id
+      WHERE a.id = ${accountId} OR a.profile_owner_id = ${accountId}) AS present
+  `;
   return result?.present === true;
 }
 
@@ -60,9 +67,18 @@ function readCookie(req, name) {
   return req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(name + '='))?.slice(name.length + 1);
 }
 
-function sessionHash(req) {
+export function sessionHash(req) {
   const token = readCookie(req, cookieName);
   return /^[a-f0-9]{64}$/.test(token ?? '') ? hashToken(token) : null;
+}
+
+export async function verifyAccountPassword(accountId, password) {
+  if (typeof password !== 'string' || password.length > 128) return false;
+  const [row] = await connectDatabase()`SELECT password_hash FROM public.app_accounts WHERE id = ${accountId} AND profile_owner_id IS NULL`;
+  const stored = row?.password_hash ?? dummyHash;
+  const [salt, digest] = stored.split(':');
+  const actual = await passwordHash(password, salt);
+  return timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(digest, 'hex')) && stored !== dummyHash;
 }
 
 export async function readAccount(req) {
@@ -70,11 +86,17 @@ export async function readAccount(req) {
   if (!token) return null;
   const sql = connectDatabase();
   const [account] = await sql`
-    SELECT a.id, a.email, a.name, a.categories, a.state, a.district, a.email_verified_at, a.details,
+    WITH refreshed AS (
+      UPDATE public.app_sessions SET last_active_at = now()
+      WHERE token_hash = ${token} AND expires_at > now() AND shared_device
+        AND last_active_at BETWEEN now() - interval '10 minutes' AND now() - interval '1 minute'
+    )
+    SELECT a.id, a.email, a.name, a.categories, a.state, a.district, a.email_verified_at, a.details, s.shared_device,
            a.google_subject IS NOT NULL AS google_linked,
            EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = a.id) AS has_profile_photo
     FROM public.app_sessions s JOIN public.app_accounts a ON a.id = s.account_id
     WHERE s.token_hash = ${token} AND s.expires_at > now() AND a.profile_owner_id IS NULL
+      AND (NOT s.shared_device OR s.last_active_at >= now() - interval '10 minutes')
   `;
   return exposeAccessPolicy(account);
 }
@@ -82,7 +104,7 @@ export async function readAccount(req) {
 function profileAccount(row, owner) {
   return row ? exposeAccessPolicy({
     ...row, email: owner.email, email_verified_at: owner.email_verified_at,
-    google_linked: false, admin: false, profile_owner_id: owner.id
+    google_linked: false, admin: false, profile_owner_id: owner.id, shared_device: owner.shared_device
   }) : null;
 }
 
@@ -100,12 +122,13 @@ export async function readProfile(req, owner = undefined) {
   return profileAccount(profile, owner);
 }
 
-async function startSession(res, accountId, remember = false) {
+async function startSession(res, accountId, remember = false, sharedDevice = false) {
+  remember = remember && !sharedDevice;
   const token = randomBytes(32).toString('hex');
   const sql = connectDatabase();
   await sql`
-    INSERT INTO public.app_sessions (token_hash, account_id, expires_at)
-    VALUES (${hashToken(token)}, ${accountId}, ${new Date(Date.now() + (remember ? duration : 12 * 3600_000)).toISOString()})
+    INSERT INTO public.app_sessions (token_hash, account_id, expires_at, shared_device)
+    VALUES (${hashToken(token)}, ${accountId}, ${new Date(Date.now() + (remember ? duration : 12 * 3600_000)).toISOString()}, ${sharedDevice})
   `;
   res.cookie(cookieName, token, remember ? { ...cookie, maxAge: duration } : cookie);
 }
@@ -198,6 +221,19 @@ app.get(['/api/account', '/'], async (req, res) => {
   if (req.query.view === 'email-config') return res.json({ enabled: !accountEmailIssue() });
   const owner = await readAccount(req);
   let account = owner;
+  if (req.query.view === 'sessions') {
+    if (!owner) return res.status(401).json({ error: 'sign_in_required' });
+    const sql = connectDatabase();
+    const [sessions, [access]] = await Promise.all([
+      sql`SELECT session_id AS id, created_at, expires_at, shared_device, token_hash = ${sessionHash(req)} AS current
+        FROM public.app_sessions WHERE account_id = ${owner.id} AND expires_at > now()
+          AND (NOT shared_device OR last_active_at >= now() - interval '10 minutes')
+        ORDER BY created_at DESC LIMIT 50`,
+      sql`SELECT count(*)::int AS failed_unlocks FROM public.vault_access_events
+        WHERE account_id = ${owner.id} AND action = 'unlock_denied' AND happened_at >= now() - interval '24 hours'`
+    ]);
+    return res.json({ sessions, failedUnlocks: access.failed_unlocks });
+  }
   if (req.query.view === 'profiles') {
     if (!accountHasAccess(owner)) return res.status(403).json({ error: 'verification_required' });
     const profiles = await connectDatabase()`
@@ -218,9 +254,10 @@ app.get(['/api/account', '/'], async (req, res) => {
     return res.json({ opportunities, sourceChecks });
   }
   if (req.query.view === 'guide') {
-    return res.json({ enabled: Boolean(accountHasAccess(account) && guideConfigured()) });
+    return res.json({ enabled: Boolean(accountHasAccess(await readProfile(req, owner)) && guideConfigured()) });
   }
   if (['conversations', 'conversation'].includes(req.query.view)) {
+    account = await readProfile(req, owner);
     if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
     if (req.query.view === 'conversations') return res.json({ conversations: await listConversations(account.id) });
     if (!validConversationId(req.query.id)) return res.status(400).json({ error: 'invalid_request' });
@@ -440,7 +477,7 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     return res.json({ accepted: true });
   }
   if (action === 'guide') {
-    const account = await readAccount(req);
+    const account = await readProfile(req);
     if (!account) return res.status(401).json({ error: 'sign_in_required' });
     if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
     const { question, language, conversationId } = req.body;
@@ -461,7 +498,7 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     return res.json(result);
   }
   if (['guide-create', 'guide-rename', 'guide-delete'].includes(action)) {
-    const account = await readAccount(req);
+    const account = await readProfile(req);
     if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
     const { id, title: rawTitle } = req.body;
     const title = typeof rawTitle === 'string' ? rawTitle.trim() : '';
@@ -477,6 +514,40 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     if (token) await connectDatabase()`DELETE FROM public.app_sessions WHERE token_hash = ${token}`;
     res.clearCookie(cookieName, cookie);
     return res.json({ account: null });
+  }
+  if (action === 'revoke-session') {
+    const owner = await readAccount(req);
+    if (!owner) return res.status(401).json({ error: 'sign_in_required' });
+    if (typeof req.body.id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(req.body.id)) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+    const [deleted] = await connectDatabase()`
+      DELETE FROM public.app_sessions WHERE session_id = ${req.body.id} AND account_id = ${owner.id}
+        AND token_hash <> ${sessionHash(req)} RETURNING session_id
+    `;
+    return res.status(deleted ? 200 : 404).json(deleted ? { revoked: true } : { error: 'not_found' });
+  }
+  if (action === 'academic-review') {
+    const account = await readProfile(req);
+    if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
+    if (ageFromDateOfBirth(account.details?.dateOfBirth) === 0) return res.status(400).json({ error: 'invalid_request' });
+    const { confirmed, ...input } = req.body.details ?? {};
+    const details = profileDetails(input);
+    const hasStudy = ['yes', 'current'].includes(details?.educationHistory);
+    if (!details?.educationHistory || Object.keys(details).some(key => !academicReviewKeys.includes(key)) ||
+        (hasStudy && confirmed !== true) || (!hasStudy && Object.keys(details).length > 1)) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+    if (hasStudy && !details.academicReviewOn && details.academicProgressStatus) {
+      const nextYear = new Date();
+      nextYear.setUTCDate(nextYear.getUTCDate() + 365);
+      details.academicReviewOn = localCalendarDate(nextYear);
+    }
+    const [saved] = await connectDatabase()`
+      UPDATE public.app_accounts SET details = (details - ${academicReviewKeys}::text[]) || ${JSON.stringify(details)}::jsonb
+      WHERE id = ${account.id} RETURNING details
+    `;
+    return res.json({ account: { ...account, details: saved.details } });
   }
   const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
   if (!['register', 'login', 'delete'].includes(action) || typeof password !== 'string' || password.length > 128 ||
@@ -498,8 +569,8 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
       RETURNING id, email, name, categories, state, district, email_verified_at, details
     `;
     if (!account) return res.status(409).json({ error: 'registration_failed' });
-    await startSession(res, account.id);
-    return res.status(201).json({ account: exposeAccessPolicy(account) });
+    await startSession(res, account.id, false, req.body.sharedDevice === true);
+    return res.status(201).json({ account: exposeAccessPolicy({ ...account, shared_device: req.body.sharedDevice === true }) });
   }
   const current = action === 'delete' ? await readAccount(req) : null;
   if (action === 'delete' && !current) return res.status(401).json({ error: 'sign_in_required' });
@@ -528,8 +599,8 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     return res.json({ account: null });
   }
   delete account.password_hash;
-  await startSession(res, account.id, req.body.remember === true);
-  res.json({ account: exposeAccessPolicy({ ...account, admin: isAdmin(account) }) });
+  await startSession(res, account.id, req.body.remember === true, req.body.sharedDevice === true);
+  res.json({ account: exposeAccessPolicy({ ...account, admin: isAdmin(account), shared_device: req.body.sharedDevice === true }) });
 });
 
 app.put(['/api/account', '/'], async (req, res) => {
@@ -584,40 +655,50 @@ app.put(['/api/account', '/'], async (req, res) => {
     const { name, state, district, categories: selected = [], details = {} } = req.body;
     if ((typeof name !== 'string') || name.length > 100 || typeof state !== 'string' || state.length > 80 ||
         typeof district !== 'string' || district.length > 80 || !Array.isArray(selected) || selected.length > categories.size ||
-        !selected.every(category => categories.has(category))) return res.status(400).json({ error: 'invalid_request' });
+        !selected.every(category => categories.has(category)) || !details || typeof details !== 'object' || Array.isArray(details)) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
     if (details?.pinCode && !/^\d{6}$/.test(details.pinCode)) return res.status(400).json({ error: 'invalid_pin_code', field: 'pinCode' });
-    const normalized = profileDetails(details);
-    if (!normalized) return res.status(400).json({ error: details.dateOfBirth ? 'invalid_date_of_birth' : 'invalid_request' });
+    if (details.dateOfBirth && !validDateOfBirth(details.dateOfBirth)) return res.status(400).json({ error: 'invalid_date_of_birth', field: 'dateOfBirth' });
+    const normalized = profileDetails(profileInput(details));
+    if (!normalized) return res.status(400).json({ error: 'invalid_request' });
+    const educationIssue = educationIssues(normalized, ageFromDateOfBirth(normalized.dateOfBirth), { draft: true })[0];
+    if (educationIssue) return res.status(400).json({ error: educationIssue.code, field: educationIssue.field });
+    if (profileCompletion(current) < 100) normalized.profileReviewRequired = 'yes';
     const [account] = await connectDatabase()`
       UPDATE public.app_accounts SET name = ${name.trim() || current.name}, state = ${state.trim()}, district = ${district.trim()},
-        categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb, profile_updated_at = now()
+        categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb ||
+          COALESCE((SELECT jsonb_object_agg(key, value) FROM jsonb_each(details) WHERE key = ANY(${protectedDetails}::text[])), '{}'::jsonb),
+        profile_updated_at = now()
       WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at, details,
         google_subject IS NOT NULL AS google_linked,
         EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
     `;
-    return res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : exposeAccessPolicy({ ...account, admin: isAdmin(account) }) });
+    return res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : exposeAccessPolicy({ ...account, admin: isAdmin(account), shared_device: owner.shared_device }) });
   }
   const { name, state, district, categories: selected, details = current.details } = req.body ?? {};
   if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
       typeof state !== 'string' || state.length > 80 || typeof district !== 'string' || district.length > 80 ||
-      !Array.isArray(selected) || !selected.length || selected.length > categories.size || !selected.every(category => categories.has(category))) {
+      !Array.isArray(selected) || !selected.length || selected.length > categories.size || !selected.every(category => categories.has(category)) ||
+      !details || typeof details !== 'object' || Array.isArray(details)) {
     return res.status(400).json({ error: 'invalid_request' });
   }
   const validation = validateProfilePayload({ name, state, district, categories: selected, details });
   if (validation.length) return res.status(400).json({ error: validation[0].code, field: validation[0].field });
   const locationError = validateLGDProfileLocation({ state, district, taluk: details.taluk });
   if (locationError) return res.status(400).json(locationError);
-  const normalized = profileDetails(details, selected);
+  const normalized = profileDetails(profileInput(details), selected);
   if (!normalized) return res.status(400).json({ error: 'invalid_request' });
   const [account] = await connectDatabase()`
     UPDATE public.app_accounts SET name = ${name.trim()}, state = ${state.trim()}, district = ${district.trim()},
-      categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb,
+      categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb ||
+        COALESCE((SELECT jsonb_object_agg(key, value) FROM jsonb_each(details) WHERE key = ANY(${protectedDetails}::text[])), '{}'::jsonb),
       profile_updated_at = now()
     WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at, details,
       google_subject IS NOT NULL AS google_linked,
       EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
   `;
-  res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : account ? exposeAccessPolicy({ ...account, admin: isAdmin(account) }) : null });
+  res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : account ? exposeAccessPolicy({ ...account, admin: isAdmin(account), shared_device: owner.shared_device }) : null });
 });
 
 app.use((error, req, res, next) => {

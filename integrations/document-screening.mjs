@@ -6,51 +6,61 @@ import { fileURLToPath } from 'node:url';
 import { createWorker } from 'tesseract.js';
 import english from '@tesseract.js-data/eng';
 import kannada from '@tesseract.js-data/kan';
+import { maxDocumentBytes, maxPixels, validateFile } from './file-validation.mjs';
+import { vaultCategories } from '../src/document-types.js';
+export { maxDocumentBytes, validateFile } from './file-validation.mjs';
 
 export const documentTypes = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
-export const categories = ['marksheet', 'income', 'bonafide', 'domicile', 'admission', 'caste'];
-export const maxDocumentBytes = 3_000_000;
-const maxPixels = 12_000_000;
+export const categories = vaultCategories;
 const maxPages = 3;
 let screeningActive = false;
-const prohibited = /\b(?:bank\s*(?:account|statement|pass\s*book)|pass\s*book|ifsc|micr|cvv|debit\s*card|credit\s*card|one.time.password|net\s*banking)\b|\b[A-Z]{4}0[A-Z0-9]{6}\b|ಬ್ಯಾಂಕ್\s*(?:ಖಾತೆ|ಪಾಸ್\s*ಬುಕ್|ಸ್ಟೇಟ್ಮೆಂಟ್)/iu;
+const prohibited = /\b(?:bank\s*(?:account|statement|pass\s*book)|pass\s*book|ifsc|micr|cvv|debit\s*card|credit\s*card|one.time.password|net\s*banking|aadhaar\s*(?:card|letter)|unique identification authority of india)\b|\b(?:password|otp)\s*:\s*\S|\b[A-Z]{4}0[A-Z0-9]{6}\b|ಬ್ಯಾಂಕ್\s*(?:ಖಾತೆ|ಪಾಸ್\s*ಬುಕ್|ಸ್ಟೇಟ್ಮೆಂಟ್)|ಆಧಾರ್\s*ಕಾರ್ಡ್/iu;
 const documentLabels = {
   marksheet: /mark\s*(?:sheet|card|statement)|academic transcript|grade\s*(?:sheet|card)|ಅಂಕಪಟ್ಟಿ/iu,
   income: /income\s*certificate|ಆದಾಯ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
   bonafide: /bona\s*fide|ಬೋನಾಫೈಡ್/iu,
   domicile: /domicile|residence\s*certificate|ನಿವಾಸ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
   admission: /admission|fee\s*receipt|ದಾಖಲಾತಿ|ಪ್ರವೇಶ/iu,
-  caste: /caste|category certificate|caste certificate/iu
+  caste: /caste|category certificate|ಜಾತಿ/iu,
+  birth: /birth\s*certificate|registration of births|ಜನನ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
+  disability: /disability\s*certificate|unique disability id|\bUDID\b|ಅಂಗವೈಕಲ್ಯ/iu,
+  minority: /minority\s*certificate|ಅಲ್ಪಸಂಖ್ಯಾತ/iu,
+  guardian: /guardianship|guardian.{0,20}certificate|ಪೋಷಕತ್ವ/iu,
+  degree: /(?:degree|diploma|convocation|provisional)\s*certificate|awarded the degree|ಪದವಿ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
+  attendance: /attendance\s*(?:certificate|record)|ಹಾಜರಾತಿ/iu,
+  transfer: /transfer\s*certificate|school leaving certificate|ವರ್ಗಾವಣೆ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
+  'farmer-registration': /farmer\s*(?:registration|id)|\bFRUITS\b|ರೈತರ\s*ನೋಂದಣಿ/iu,
+  'land-record': /\bRTC\b|pahani|record of rights|land record|ಪಹಣಿ/iu,
+  'labour-registration': /labou?r\s*(?:card|registration)|construction workers.{0,20}welfare|ಕಾರ್ಮಿಕ/iu,
+  eshram: /e[\s-]*shram|\bUAN\b|ಇ[\s-]*ಶ್ರಮ/iu,
+  pension: /pension\s*(?:order|certificate|payment)|ಪಿಂಚಣಿ/iu,
+  livestock: /livestock\s*(?:certificate|registration)|animal husbandry|ಜಾನುವಾರು/iu
 };
 
-function jpegSize(bytes) {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
-  let index = 2;
-  while (index + 9 < bytes.length && bytes[index++] === 0xff) {
-    while (bytes[index] === 0xff) index++;
-    const marker = bytes[index++];
-    if (marker === 0xda || marker === 0xd9) return null;
-    const length = bytes.readUInt16BE(index);
-    if (length < 2 || index + length > bytes.length) return null;
-    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker) && length >= 8) {
-      return { width: bytes.readUInt16BE(index + 5), height: bytes.readUInt16BE(index + 3) };
-    }
-    index += length;
+export function suggestCertificateDates(text) {
+  const fields = {};
+  for (const [key, pattern] of [
+    ['issued', /(?:date\s+of\s+issue|issue\s+date|issued\s+on)\s*[:.-]?\s*(\d{1,2})[./-](\d{1,2})[./-](\d{4})/iu],
+    ['expires', /(?:valid\s+(?:up\s+to|until)|expiry\s+date|expires\s+on)\s*[:.-]?\s*(\d{1,2})[./-](\d{1,2})[./-](\d{4})/iu]
+  ]) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    const [, day, month, year] = match;
+    const value = year + '-' + month.padStart(2, '0') + '-' + day.padStart(2, '0');
+    if (Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value) fields[key] = value;
   }
-  return null;
+  return fields;
 }
 
-export function validateFile(bytes, type) {
-  if (!Buffer.isBuffer(bytes) || bytes.length < 24 || bytes.length > maxDocumentBytes) return false;
-  if (type === 'application/pdf') return /^%PDF-[12]\.\d/.test(bytes.subarray(0, 8).toString('ascii'));
-  let size;
-  if (type === 'image/png' && bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) &&
-      bytes.toString('ascii', 12, 16) === 'IHDR') {
-    size = { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-  } else if (type === 'image/jpeg') {
-    size = jpegSize(bytes);
-  }
-  return Boolean(size?.width && size.height && size.width * size.height <= maxPixels);
+export function suggestDocumentMetadata(text, category) {
+  const dates = suggestCertificateDates(text);
+  if (!['marksheet', 'degree'].includes(category)) return dates;
+  const academic = {};
+  const year = text.match(/(?:academic year|ಶೈಕ್ಷಣಿಕ ವರ್ಷ)\s*:?\s*((?:19|20)\d{2})\s*[-–/]\s*((?:19|20)?\d{2})\b/iu);
+  if (year && Number(year[2].slice(-2)) === (Number(year[1]) + 1) % 100) academic.year = year[1] + '-' + year[2].slice(-2);
+  const term = text.match(/\b(semester|trimester)\s*[-:]?\s*(1[0-2]|[1-9])\b/iu);
+  if (term) [academic.period, academic.number] = [term[1].toLowerCase(), term[2]];
+  return Object.keys(academic).length ? { ...dates, academic } : dates;
 }
 
 export function screeningVerdict(text, category) {
@@ -118,7 +128,7 @@ export async function screenDocument(bytes, type, category) {
         if (verdict === 'prohibited') return { error: verdict };
         if (verdict !== 'passed' || confidence < 50) return { error: 'unreadable' };
         const output = type === 'image/png' ? canvas.toBuffer('image/png') : canvas.toBuffer('image/jpeg', 88);
-        return output.length <= maxDocumentBytes ? { bytes: output } : { error: 'invalid_file' };
+        return output.length <= maxDocumentBytes ? { bytes: output, suggested: suggestDocumentMetadata(text, category) } : { error: 'invalid_file' };
       }
       task = await openPdf(bytes);
       const pdf = await task.promise;
@@ -126,6 +136,7 @@ export async function screenDocument(bytes, type, category) {
       let combined = '';
       for (let number = 1; number <= pdf.numPages; number++) {
         const page = await pdf.getPage(number);
+        if (await page.getJSActions()) return { error: 'unsupported_pdf' };
         const layer = (await page.getTextContent()).items.map(item => item.str ?? '').join(' ');
         const { text, confidence } = await read(await pdfCanvas(page));
         const pageText = layer + ' ' + text;
@@ -135,7 +146,7 @@ export async function screenDocument(bytes, type, category) {
         page.cleanup();
       }
       const verdict = screeningVerdict(combined, category);
-      return verdict === 'passed' ? { bytes } : { error: verdict };
+      return verdict === 'passed' ? { bytes, suggested: suggestDocumentMetadata(combined, category) } : { error: verdict };
     };
     return await Promise.race([
       evaluate(),

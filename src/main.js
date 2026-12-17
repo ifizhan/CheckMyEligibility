@@ -2,17 +2,19 @@ import { setVoiceOutputEnabled, speak, stopSpeech, voiceOutputEnabled } from './
 import { icon } from './icons.js';
 import { bindProfileSwitcher, profileSwitcher } from './managed-profiles.js';
 import { defineCustomElements } from '@ionic/core/loader';
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
 import '@ionic/core/css/core.css';
 import './mocha-theme.css';
 import './style.css';
 import './editorial.css';
 import { eligibilityCopy, eligibilitySection, showEligibility } from './eligibility.js';
-import { accountRequest, accountScreen, accountWords, bindAccountScreen } from './account.js';
+import { accountRequest, accountScreen, accountWords, bindAccountScreen, clearProfileDrafts, rememberOpenProfile } from './account.js';
 import { bindCatalog, catalogSection } from './opportunities.js';
 import { bindYuva, yuvaSection } from './yuva-nidhi.js';
 import { bindGuide, guideSection } from './guide.js';
 import { adminSection, bindAdmin } from './admin.js';
-import { resolveScreen } from './navigation.js';
+import { backInApp, resolveScreen, trackAppHistory } from './navigation.js';
 import { bindVault, vaultScreen } from './vault.js';
 import { profileCompletion, validateProfilePayload } from './profile-fields.js';
 import { bindPostgraduateChecks, daadSection, erasmusSection } from './daad-eligibility.js';
@@ -24,6 +26,16 @@ import { bindProactiveGuidance, proactiveGuidance } from './proactive-guidance.j
 
 defineCustomElements(window);
 bindLocalNotificationNavigation();
+if (Capacitor.getPlatform() === 'android') {
+  App.addListener('backButton', () => {
+    if ((history.state?.cmeIndex ?? 0) === 0 && ['#home', '#login', '#register', ''].includes(location.hash) &&
+        !document.querySelector('dialog[open], [aria-expanded=true][role=combobox]')) {
+      App.exitApp().catch(() => {});
+    } else {
+      backInApp('#home');
+    }
+  }).catch(() => {});
+}
 const app = document.querySelector('#app');
 const copy = {
   en: {
@@ -81,17 +93,18 @@ function applyAccountPreferences(next) {
     language = details.preferredLanguage;
     localStorage.setItem('language', language);
   }
-  if (['light', 'dark', 'system'].includes(details.preferredTheme)) {
-    dark = details.preferredTheme === 'dark' ||
-      (details.preferredTheme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
-  }
+  const savedTheme = localStorage.getItem('theme');
+  dark = (savedTheme ?? details.preferredTheme) === 'dark';
   document.documentElement.dataset.textSize = ['large', 'extra-large'].includes(details.textSize) ? details.textSize : 'normal';
   document.documentElement.dataset.reducedMotion = details.reducedMotion === 'yes' ? 'true' : 'false';
 }
 
 function updateAccount(next, route) {
   const previousId = account?.id;
+  if (previousId && previousId === next?.id && next.details?.preferredTheme !== account.details?.preferredTheme &&
+      ['light', 'dark'].includes(next.details?.preferredTheme)) {
+    localStorage.setItem('theme', next.details.preferredTheme);
+  }
   const sessionAccountId = sessionStorage.getItem('cme-account-id');
   if (!next || (previousId && previousId !== next.id)) {
     draft = '';
@@ -99,6 +112,7 @@ function updateAccount(next, route) {
     eligibilityAnswers = {};
     hasEligibilityResult = false;
   }
+  if (!next) clearProfileDrafts();
   if ((previousId && next?.id !== previousId) || (sessionAccountId && next?.id !== sessionAccountId)) {
     sessionStorage.removeItem('cme-guidance');
     sessionStorage.removeItem('cme-benefit-mode');
@@ -117,9 +131,51 @@ function updateAccount(next, route) {
 let renderedRoute;
 let signingOut = false;
 let watchHeader;
+let sharedDeviceMonitor;
+let unmountVault;
+
+function monitorSharedDevice() {
+  const owner = account?.shared_device ? account.profile_owner_id ?? account.id : null;
+  if (sharedDeviceMonitor?.owner === owner) return;
+  sharedDeviceMonitor?.stop();
+  sharedDeviceMonitor = undefined;
+  if (!owner) return;
+  const listeners = new AbortController();
+  let timer;
+  let lastCheck = Date.now();
+  let checking = false;
+  function reset() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      accountRequest('POST', { action: 'logout' }).catch(() => {});
+      updateAccount(null, '#login');
+    }, 10 * 60_000);
+  }
+  async function activity() {
+    if (checking) return;
+    if (Date.now() - lastCheck < 45_000) { reset(); return; }
+    checking = true;
+    try {
+      const saved = await accountRequest();
+      if (listeners.signal.aborted) return;
+      if (!saved) { updateAccount(null, '#login'); return; }
+      lastCheck = Date.now();
+      reset();
+    } catch { /* Keep the existing timeout while the connection is unavailable. */ }
+    finally { checking = false; }
+  }
+  reset();
+  for (const name of ['pointerdown', 'keydown']) window.addEventListener(name, activity, { signal: listeners.signal, passive: true });
+  sharedDeviceMonitor = { owner, stop() { listeners.abort(); clearTimeout(timer); } };
+}
 
 function render() {
+  trackAppHistory();
+  if (account) rememberOpenProfile();
   stopSpeech();
+  monitorSharedDevice();
+  unmountVault?.();
+  unmountVault = undefined;
   const t = copy[language];
   const e = eligibilityCopy[language];
   const a = accountWords(language);
@@ -129,7 +185,8 @@ function render() {
   const library = route.startsWith('#library') && Boolean(account);
   const activityView = library ? route.split('/')[1] || 'saved' : '';
   const admin = route === '#admin' && account?.admin;
-  const vault = route === '#docs';
+  const vault = route.split('/')[0] === '#docs';
+  const vaultParams = vault ? new URLSearchParams(route.split('/')[1]) : null;
   const accountRoute = route.startsWith('#google-') || ['#profile', '#profile-complete', '#onboarding', '#verify-account', '#login', '#register', '#forgot-password', '#reset-password', '#verify-email', '#privacy', '#terms'].includes(route.split('/')[0]);
   const activePage = route.split('/')[0];
   const screen = activePage.slice(1) || 'home';
@@ -167,11 +224,11 @@ function render() {
       <button id="assisted-view" type="button" aria-pressed="false">${language === 'kn' ? 'ಸರಳ ನೋಟ' : 'Easy view'}</button></div>
       ${showNavigation ? `<div class="header-navigation"><nav aria-label="${language === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary'}">${navLink('#home', t.home, 'home')}${navLink('#explore', t.explore, 'explore')}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity', 'activity')}${navLink('#profile', a.profile, 'profile')}</nav>${assistanceBar(language)}</div>` : ''}
     </div></div>
-    ${hasAccountAccess ? profileSwitcher(language) : ''}
+    ${hasAccountAccess ? profileSwitcher(language, account) : ''}
     ${hasAccountAccess && !showNavigation ? assistanceBar(language) : ''}
     ${hasAccountAccess && screen !== 'home' ? proactiveGuidance(language, route, account) : ''}
-    ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
-    ${admin ? adminSection(language) : vault ? vaultScreen(language) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
+    ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}" id="page-back">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
+    ${admin ? adminSection(language) : vault ? vaultScreen(language, account, vaultParams) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
       ${homeDashboard(language, needsProfile)}
       ${exploreHub(language)}
       ${activityHub(language)}
@@ -228,6 +285,11 @@ function render() {
       : (enabled ? 'Voice on' : 'Voice off');
   }
   renderVoiceOutput();
+  const pageBack = document.querySelector('#page-back');
+  if (pageBack) pageBack.onclick = event => {
+    event.preventDefault();
+    backInApp(backTarget);
+  };
   voiceOutput.onclick = () => {
     setVoiceOutputEnabled(!voiceOutputEnabled());
     renderVoiceOutput();
@@ -301,7 +363,7 @@ function render() {
     localStorage.setItem('cme-assisted-view', String(enabled));
     updateEasyView(enabled);
   };
-  bindAssistance(language);
+  bindAssistance(language, account?.id);
   if (screen === 'home') bindFeaturedOpportunity(language, account?.id);
   bindProfileSwitcher(account, language, selected => updateAccount(selected, '#home'));
   bindProactiveGuidance(language, account);
@@ -313,7 +375,7 @@ function render() {
     return;
   }
   if (vault) {
-    bindVault(language, account?.id);
+    unmountVault = bindVault(language, account, vaultParams);
     return;
   }
   if (route === '#profile' && account?.admin) {
@@ -394,7 +456,7 @@ function showAssessment() {
   } else {
     add('h2', t.report);
     const badge = add('p', assessment.category);
-    badge.className = assessment.category.startsWith('High') ? 'high' : assessment.category.startsWith('Suspicious') ? 'caution' : assessment.category.startsWith('No Known') ? 'clear' : 'unknown';
+    badge.className = ({ dangerous: 'high', suspicious: 'caution', official: 'clear', clear: 'clear' })[assessment.status] || 'unknown';
     if (assessment.host) add('p', assessment.host);
     add('p', assessment.explanation);
     const findings = add('div', '');
@@ -429,7 +491,7 @@ async function submit(event) {
     const response = await fetch('/api/scam', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: mode, value: currentForm.querySelector('#value').value, checkReputation: Boolean(document.querySelector('#reputation-opt-in')?.checked) })
+      body: JSON.stringify({ kind: mode, language, value: currentForm.querySelector('#value').value, checkReputation: Boolean(document.querySelector('#reputation-opt-in')?.checked) })
     });
     const data = await response.json();
     if (currentForm.isConnected) assessment = response.ok ? data : { error: data.error || t.error };
@@ -446,6 +508,17 @@ async function submit(event) {
   }
 }
 
+window.addEventListener('popstate', () => {
+  trackAppHistory();
+  document.querySelector('#profile-form')?.dispatchEvent(new Event('cme-history'));
+});
+window.addEventListener('beforeunload', event => {
+  if (document.querySelector('#profile-form[data-dirty=true]') ||
+      [...document.querySelectorAll('#vault-upload input[type=file]')].some(field => field.files.length)) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 window.addEventListener('hashchange', () => {
   render();
   if (location.hash === '#home') { window.scrollTo(0, 0); return; }

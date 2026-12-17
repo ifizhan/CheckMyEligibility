@@ -14,6 +14,7 @@ app.post(['/api/eligibility', '/'], async (req, res) => {
   const account = await readProfile(req);
   if (!accountHasAccess(account)) return res.status(401).json({ error: 'sign_in_required' });
   const profileErrors = validateProfilePayload(account);
+  if (account.details?.profileReviewRequired === 'yes') profileErrors.push({ field: 'review' });
   const geographyError = validateLGDProfileLocation({ state: account.state, district: account.district, taluk: account.details?.taluk });
   if (geographyError) profileErrors.push(geographyError);
   if (profileErrors.length) return res.status(409).json({ error: 'profile_incomplete', fields: profileErrors.map(item => item.field) });

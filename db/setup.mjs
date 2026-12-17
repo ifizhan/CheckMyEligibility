@@ -1,12 +1,16 @@
 import { connectDatabase } from './neon.mjs';
 import { setupManagedProfiles } from './managed-profiles.mjs';
 import { setupLocations } from './locations.mjs';
+import { setupDocumentLibrary } from './document-library.mjs';
 
 try {
   const sql = connectDatabase();
   if (process.argv.includes('--locations')) await setupLocations(sql);
   if (process.argv.includes('--profiles')) await setupManagedProfiles(sql);
-  if (process.argv.includes('--init')) {
+  if (process.argv.includes('--vault') && !process.argv.includes('--init')) {
+    await setupDocumentLibrary(sql);
+    console.log('Document library schema is current.');
+  } else if (process.argv.includes('--init')) {
     await sql`
       CREATE TABLE IF NOT EXISTS public.opportunities (
         slug text PRIMARY KEY,
@@ -105,8 +109,7 @@ try {
         CHECK (issue_date IS NULL OR expiry_date IS NULL OR issue_date <= expiry_date)
       )
     `;
-    await sql`ALTER TABLE public.vault_documents DROP CONSTRAINT IF EXISTS vault_documents_category_check`;
-    await sql`ALTER TABLE public.vault_documents ADD CONSTRAINT vault_documents_category_check CHECK (category IN ('marksheet', 'income', 'bonafide', 'domicile', 'admission', 'caste'))`;
+    await setupDocumentLibrary(sql);
     await sql`CREATE INDEX IF NOT EXISTS vault_account_created ON public.vault_documents(account_id, created_at DESC)`;
     await sql`
       CREATE TABLE IF NOT EXISTS public.guide_conversations (

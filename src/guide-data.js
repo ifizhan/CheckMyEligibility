@@ -1,5 +1,21 @@
 export const guideTopics = [
   {
+    keywords: /school class|current class|primary school|completed qualification|upper primary|high school|ತರಗತಿ|ಪ್ರಾಥಮಿಕ|ಅರ್ಹತೆ/iu,
+    en: 'Choose the actual class the student attends and the highest class they have finished. Karnataka high schools can start in Class 8. Students who started late, repeated a class, or returned after a break can record those details in My Profile.',
+    kn: 'ವಿದ್ಯಾರ್ಥಿ ಓದುತ್ತಿರುವ ನಿಜವಾದ ತರಗತಿ ಮತ್ತು ಪೂರ್ಣಗೊಳಿಸಿದ ಅತ್ಯುನ್ನತ ತರಗತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಕರ್ನಾಟಕದ ಪ್ರೌಢಶಾಲೆ 8ನೇ ತರಗತಿಯಿಂದ ಆರಂಭವಾಗಬಹುದು. ತಡವಾಗಿ ಶಾಲೆ ಸೇರಿದವರು, ತರಗತಿ ಪುನರಾವರ್ತಿಸಿದವರು ಅಥವಾ ವಿರಾಮದ ನಂತರ ಮರಳಿದವರು ನನ್ನ ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ವಿವರ ನಮೂದಿಸಬಹುದು.',
+    source: 'https://ssk.karnataka.gov.in/uploads/media_to_upload1746618649.pdf#page=22',
+    verifiedOn: '2026-12-17',
+    route: '#profile'
+  },
+  {
+    keywords: /\bcbse\b|school marks|letter grade|ಮಂಡಳಿ|ಶೇಕಡಾವಾರು/iu,
+    en: 'Use the marks or grades printed on the report. CBSE issues subject marks and does not supply an aggregate percentage. Enter a percentage only when you have a school or application figure to report.',
+    kn: 'ವರದಿಯಲ್ಲಿ ಮುದ್ರಿತ ಅಂಕಗಳು ಅಥವಾ ಶ್ರೇಣಿಯನ್ನು ಬಳಸಿ. ಸಿಬಿಎಸ್‌ಇ ವಿಷಯವಾರು ಅಂಕಗಳನ್ನು ನೀಡುತ್ತದೆ. ಶಾಲೆ ಅಥವಾ ಅರ್ಜಿಯಲ್ಲಿ ಶೇಕಡಾವಾರು ನೀಡಿದ್ದರೆ ಅದನ್ನು ನಮೂದಿಸಿ.',
+    source: 'https://www.cbse.gov.in/examin~1/scheme06ex.htm',
+    verifiedOn: '2026-12-17',
+    route: '#profile'
+  },
+  {
     keywords: /erasmus|mundus|ಎರಾಸ್ಮಸ್/iu,
     en: 'Erasmus Mundus Joint Masters may offer full scholarships. Apply through the institution running your chosen programme and check its deadline and scholarship availability.',
     kn: 'ಎರಾಸ್ಮಸ್ ಮುಂಡಸ್ ಜಂಟಿ ಸ್ನಾತಕೋತ್ತರ ಕಾರ್ಯಕ್ರಮಗಳಲ್ಲಿ ಪೂರ್ಣ ವಿದ್ಯಾರ್ಥಿವೇತನ ದೊರೆಯಬಹುದು. ಆಯ್ದ ಕಾರ್ಯಕ್ರಮವನ್ನು ನಡೆಸುವ ಸಂಸ್ಥೆಯ ಮೂಲಕ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ. ಕೊನೆಯ ದಿನಾಂಕ ಮತ್ತು ವಿದ್ಯಾರ್ಥಿವೇತನ ಲಭ್ಯತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',

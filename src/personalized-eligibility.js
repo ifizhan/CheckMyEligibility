@@ -1,3 +1,5 @@
+import { ageFromDateOfBirth } from './profile-fields.js';
+
 const questions = {
   boardTop80: ['Were you above your Class XII board’s 80th percentile for your stream?', 'ನಿಮ್ಮ 12ನೇ ತರಗತಿ ವಿಭಾಗದಲ್ಲಿ ಮಂಡಳಿಯ 80ನೇ ಪರ್ಸೆಂಟೈಲ್‌ಗಿಂತ ಮೇಲಿದ್ದೀರಾ?', 'PM-USP uses the board percentile as an official requirement.'],
   recognizedInstitution: ['Is your institution recognised by the relevant regulator?', 'ನಿಮ್ಮ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗೆ ಸಂಬಂಧಿತ ನಿಯಂತ್ರಕರ ಮಾನ್ಯತೆ ಇದೆಯೇ?', 'Some scholarships require study at a recognised institution.'],
@@ -48,13 +50,13 @@ function explicitConditions(record, account, answers) {
       return [
         condition(null, 'You are a Karnataka resident.', /karnataka/i.test(account.state) || /karnataka/i.test(d.domicileState)),
         condition(null, 'Your profile identifies you as unemployed.', account.categories.includes('unemployed') || contains(d.occupationStatus, /unemployed/i)),
-        condition(null, 'You hold a degree or diploma.', contains(d.educationLevel + ' ' + d.degree, /degree|diploma|bachelor|master|postgraduate/i) || null),
+        condition(null, 'You hold a degree or diploma.', completedQualification(d, true)),
         condition('unemployed180', questions.unemployed180[0], yes(answers.unemployed180) ? true : no(answers.unemployed180) ? false : null),
-        condition('pursuingFurther', 'You are not currently pursuing further education.', yes(answers.pursuingFurther) ? false : no(answers.pursuingFurther) ? true : null)
+        condition('pursuingFurther', 'You are not currently pursuing further education.', d.studyStatus === 'current' || yes(answers.pursuingFurther) ? false : no(answers.pursuingFurther) ? true : null)
       ];
     case 'daad-epos':
       return [
-        condition(null, 'You hold a bachelor’s degree.', contains(d.educationLevel + ' ' + d.degree, /bachelor|undergraduate|b\.?e\.?|b\.?tech/i) || null),
+        condition(null, 'You hold a bachelor’s degree.', completedQualification(d)),
         condition('eligibleCountry', questions.eligibleCountry[0], yes(answers.eligibleCountry) ? true : no(answers.eligibleCountry) ? false : null),
         condition('relatedExperience', questions.relatedExperience[0], yes(answers.relatedExperience) ? true : no(answers.relatedExperience) ? false : null),
         condition('topThird', questions.topThird[0], yes(answers.topThird) ? true : no(answers.topThird) ? false : null)
@@ -66,10 +68,19 @@ function explicitConditions(record, account, answers) {
   }
 }
 
+function completedQualification(details, acceptDiploma = false) {
+  if (details.studyStatus === 'never') return false;
+  const completed = ['undergraduate', 'postgraduate', 'doctorate', ...(acceptDiploma ? ['diploma'] : [])];
+  if (details.qualificationCode && details.qualificationCode !== 'other') return completed.includes(details.qualificationCode);
+  const legacy = String(details.highestQualification ?? '').trim();
+  return legacy && /\b(bachelor|undergraduate|postgraduate|master|doctorate|phd|degree)\b/i.test(legacy) ? true
+    : legacy && acceptDiploma && /\bdiploma\b/i.test(legacy) ? true : null;
+}
+
 function relevant(record, account) {
   const tags = new Set(record.category_tags ?? []);
   const categories = new Set(account.categories ?? []);
-  if (record.kind === 'scholarship' && !categories.has('student')) return false;
+  if (record.kind === 'scholarship' && (!categories.has('student') || ageFromDateOfBirth(account.details?.dateOfBirth) === 0 || account.details?.studyStatus === 'never')) return false;
   if (record.kind === 'scholarship' && !educationMatches(record.slug, account.details ?? {})) return false;
   if (tags.has('women')) {
     const gender = String(account.details?.gender ?? '').toLowerCase();
@@ -83,6 +94,7 @@ function relevant(record, account) {
 function educationMatches(slug, details) {
   const level = String(details.educationLevel ?? details.education ?? '').toLowerCase();
   if (!level) return true;
+  if (level === 'pre-primary education' || level === 'not currently enrolled' && details.studyStatus === 'never') return false;
   const postgraduate = ['chevening-india', 'national-scholarship-postgraduate-studies'].includes(slug);
   const college = ['reliance-foundation-ug', 'pm-usp-csss', 'ffe-wsp-scholarship', 'aicte-pragati-technical-degree',
     'aicte-pragati-technical-diploma', 'aicte-saksham-technical-degree', 'aicte-saksham-technical-diploma',

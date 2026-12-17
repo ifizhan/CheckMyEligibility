@@ -70,7 +70,13 @@ test('LGD location choices follow the geographic parent and preserve saved addre
   await expect(page.locator('input[name=pinCode]')).toHaveValue('574227');
 
   await page.locator('#language').click();
-  await page.locator('#edit-profile').click();
+  await expect(page.locator('#profile-form')).toBeVisible();
+  await expect(locality).toHaveValue('Manual village');
+  await expect(taluk).toHaveValue('Haveli');
+  await open('state');
+  await options('state').filter({ hasText: /Karnataka/ }).click();
+  await open('district');
+  await options('district').filter({ hasText: /Dakshina Kannada/ }).click();
   await open('taluk');
   await expect(options('taluk')).toHaveCount(9);
   await page.evaluate(() => { window.locationAnswer = 'ಕಡಬ'; });

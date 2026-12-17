@@ -2,6 +2,7 @@ import { profileUrl } from './managed-profiles.js';
 import { atlasCategories } from './information-architecture.js';
 import { speak, stopVoiceOutput } from './speech.js';
 import { documents } from './documents.js';
+import { documentPlanUrl } from './document-planning.js';
 import { daadDeadlines } from './daad-eligibility.js';
 import { applicationStatuses } from './application-status.js';
 import { enableLocalNotifications, localNotificationsAvailable, localNotificationsEnabled, sendLocalNotificationTest, syncLocalNotifications } from './local-notifications.js';
@@ -189,6 +190,7 @@ export function bindCatalog(language, account, library = false, initialKind = ''
         source.rel = 'noopener noreferrer';
       }
       if (record.slug === 'pm-usp-csss') link(actions, t.eligibility + ' →', '#eligibility');
+      if (opportunity || library) link(actions, language === 'kn' ? 'ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ' : 'Prepare your required documents', documentPlanUrl(record.slug));
       if (record.slug === 'yuva-nidhi') link(actions, t.eligibility + ' →', '#yuva-eligibility');
       if (record.slug === 'erasmus-mundus') link(actions, t.eligibility + ' →', '#erasmus-eligibility');
       if (record.slug === 'daad-epos') {

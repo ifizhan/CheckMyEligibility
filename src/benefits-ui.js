@@ -1,6 +1,7 @@
 import { profileUrl } from './managed-profiles.js';
 import { listen, speak } from './speech.js';
 import { documents } from './documents.js';
+import { documentPlanUrl } from './document-planning.js';
 import { updateProactiveGuidance } from './proactive-guidance.js';
 import { icon, routeGraphic } from './icons.js';
 
@@ -158,6 +159,11 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
   }
   function paint(records) {
     output.replaceChildren();
+    const openMatches = records.filter(record => record.availability === 'open' && record.eligibility_status === 'meets');
+    const scholarshipCount = openMatches.filter(record => record.kind === 'scholarship').length;
+    const schemeCount = openMatches.filter(record => record.kind === 'scheme').length;
+    const summary = add(output, 'section', ''); summary.className = 'benefit-summary';
+    add(summary, 'h2', openMatches.length ? t.found : t.empty); add(summary, 'p', `${scholarshipCount} ${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ' : 'scholarship(s)'} · ${schemeCount} ${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆ' : 'government benefit(s)'}`);
     if (!records.length) {
       add(output, 'p', language === 'kn' ? 'ಈ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದುವ ಅವಕಾಶಗಳು ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಎಲ್ಲ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ.' :
         'We found no matches for this profile in the current catalogue. Check your profile details or browse all opportunities.');
@@ -165,13 +171,7 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
       actions.className = 'hero-actions';
       add(actions, 'a', language === 'kn' ? 'ನನ್ನ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ' : 'Check my profile').href = '#profile';
       add(actions, 'a', language === 'kn' ? 'ಎಲ್ಲ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ' : 'Browse all opportunities').href = '#explore';
-      return;
     }
-    const openMatches = records.filter(record => record.availability === 'open' && record.eligibility_status === 'meets');
-    const scholarshipCount = openMatches.filter(record => record.kind === 'scholarship').length;
-    const schemeCount = openMatches.filter(record => record.kind === 'scheme').length;
-    const summary = add(output, 'section', ''); summary.className = 'benefit-summary';
-    add(summary, 'h2', openMatches.length ? t.found : t.empty); add(summary, 'p', `${scholarshipCount} ${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ' : 'scholarship(s)'} · ${schemeCount} ${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆ' : 'government benefit(s)'}`);
     const groups = [
       [record => record.availability === 'open' && record.eligibility_status === 'meets', t.meets],
       [record => record.availability === 'open' && ['may-qualify', 'information-needed'].includes(record.eligibility_status), t.may],
@@ -179,18 +179,28 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
       [record => record.availability === 'closed', t.closedGroup],
       [record => record.availability === 'verify' && record.eligibility_status !== 'future', t.unknownDates]
     ];
-    const shown = new Set();
-    for (const [matches, heading] of groups) {
-      const items = records.filter(record => !shown.has(record.slug) && matches(record));
-      if (heading === t.meets) items.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
-      if (!items.length) continue;
-      items.forEach(record => shown.add(record.slug));
-      const section = add(output, 'section', '');
-      section.className = 'benefit-result-group';
-      add(section, 'h2', heading);
-      const grid = add(section, 'div', '');
-      grid.className = 'sources';
-      for (const record of items) paintCard(grid, record);
+    const kindGroups = [
+      ['scholarship', scholarshipCount, language === 'kn' ? 'ನೀವು ಅರ್ಹರಾಗಿರುವ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು' : 'Scholarships you qualify for'],
+      ['scheme', schemeCount, language === 'kn' ? 'ನೀವು ಅರ್ಹರಾಗಿರುವ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Government schemes you qualify for']
+    ];
+    for (const [kind, count, heading] of kindGroups) {
+      if (mode !== 'all' && mode !== kind) continue;
+      const category = add(output, 'section', '');
+      category.className = 'benefit-kind';
+      add(category, 'h2', heading + ' · ' + count);
+      const seen = new Set();
+      for (const [matches, group] of groups) {
+        const items = records.filter(record => record.kind === kind && !seen.has(record.slug) && matches(record));
+        if (group === t.meets) items.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+        if (!items.length) continue;
+        items.forEach(record => seen.add(record.slug));
+        const section = add(category, 'section', '');
+        section.className = 'benefit-result-group';
+        add(section, 'h3', group);
+        const grid = add(section, 'div', '');
+        grid.className = 'sources';
+        for (const record of items) paintCard(grid, record);
+      }
     }
     add(output, 'p', t.disclaimer).className = 'privacy benefit-disclaimer';
   }
@@ -236,6 +246,8 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     apply.dataset.voiceAction = 'apply';
     apply.setAttribute('aria-expanded', 'false');
     apply.onclick = () => showApply(card, record, apply);
+    const prepare = add(actions, 'a', kn ? 'ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ' : 'Prepare your required documents');
+    prepare.href = documentPlanUrl(record.slug);
     const save = add(actions, 'button', t.save);
     save.className = 'secondary-action';
     save.dataset.voiceAction = 'save';
@@ -331,6 +343,8 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     const benefit = add(steps, 'li', ''); add(benefit, 'strong', language === 'kn' ? '1. ಪ್ರಯೋಜನವನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ' : '1. Understand the benefit'); add(benefit, 'p', language === 'kn' ? record.summary_kn || record.summary : record.summary);
     const requirements = add(steps, 'li', ''); add(requirements, 'strong', language === 'kn' ? '2. ಅರ್ಹತಾ ನಿಯಮಗಳನ್ನು ಪರಿಶೀಲಿಸಿ' : '2. Check the eligibility requirements'); const requirementList = add(requirements, 'ul', ''); record.reasons.forEach(reason => add(requirementList, 'li', reason));
     const documentStep = add(steps, 'li', ''); add(documentStep, 'strong', language === 'kn' ? '3. ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ನೋಡಿ' : '3. Review required documents');
+    const documentLink = add(documentStep, 'a', language === 'kn' ? 'ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ' : 'Prepare your required documents');
+    documentLink.href = documentPlanUrl(record.slug);
     const list = documents[record.slug];
     if (!list) add(documentStep, 'p', t.documentsUnknown);
     else { const ul = add(documentStep, 'ul', ''); list.forEach(item => add(ul, 'li', item[language === 'kn' ? 2 : 1])); }

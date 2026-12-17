@@ -38,6 +38,13 @@ test('nested My Activity destinations remain accessible to signed-in users', () 
   assert.equal(resolveScreen('#library/calendar', account), '#library/calendar');
 });
 
+test('a draft can access its vault while eligibility still requires profile review', () => {
+  const account = { ...completeAccount, details: { ...completeAccount.details, profileReviewRequired: 'yes' } };
+  assert.equal(resolveScreen('#docs/category=birth', account), '#docs/category=birth');
+  assert.equal(resolveScreen('#find-benefits', account), '#onboarding');
+  assert.equal(resolveScreen('#docs/category=birth', null), '#login');
+});
+
 test('Explore and My Activity group secondary features without expanding primary navigation', () => {
   const explore = exploreHub('en');
   const activity = activityHub('en');
