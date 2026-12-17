@@ -3,7 +3,8 @@ import { academicPrompt, academicRecord, documentPlans, documentReadiness, requi
 import { academicReviewKeys, ageFromDateOfBirth, localCalendarDate } from './profile-fields.js';
 import { profileUrl } from './managed-profiles.js';
 import { speak, voiceOutputEnabled } from './speech.js';
-import { trackBackLayer } from './navigation.js';
+import { showAppDialog } from './navigation.js';
+import { icon } from './icons.js';
 
 const endpoint = '/api/documents';
 const knownClasses = { 10: 'sslc', 11: 'puc1', 12: 'puc2' };
@@ -14,23 +15,27 @@ const categories = (language, photo = false, allowed = vaultCategories) => [...(
 export function vaultMarkup(language, account, t, params) {
   const kn = language === 'kn';
   const age = ageFromDateOfBirth(account.details?.dateOfBirth);
-  return `<main class="profile-page" id="docs">
-    <h1>${t.title}</h1><p>${t.intro}</p>
-    ${params.has('opportunity') ? `<p><a href="#docs">${kn ? 'ಈ ಪ್ರೊಫೈಲ್‌ನ ಎಲ್ಲಾ ದಾಖಲೆಗಳು' : 'Open this profile’s document library'}</a></p>` : ''}
-    <p id="vault-status" role="status"></p>
+  const checklist = params.has('opportunity');
+  return `<main class="profile-page document-library" id="docs">
+    <header class="document-library-heading">
+      <div><h1>${t.title}</h1><p>${t.intro}</p><p class="icon-label">${icon('profile')} <span id="vault-profile-name"></span></p></div>
+      <button id="vault-add" class="action" type="button" aria-controls="vault-upload-panel" aria-expanded="false" hidden>${icon('upload')}${t.add}</button>
+    </header>
+    ${checklist ? `<p><a href="#docs">${t.openLibrary} →</a></p>` : ''}
+    <p id="vault-status" role="status"></p><button type="button" class="secondary-action" id="vault-retry" hidden>${t.retry}</button>
     <article id="vault-lock" hidden><h2>${kn ? 'ಖಾಸಗಿ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಿರಿ' : 'Unlock private documents'}</h2>
       <p>${kn ? 'ಹಂಚಿದ ಸಾಧನದಲ್ಲಿ ಪ್ರವೇಶ ಐದು ನಿಮಿಷಗಳವರೆಗೆ ಇರುತ್ತದೆ. ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಫೈಲ್‌ಗಳನ್ನು ಈ ಸಾಧನದಿಂದ ತೆಗೆದುಹಾಕಿ.' : 'On a shared device, access lasts five minutes. Remove any downloaded files from this device when you finish.'}</p>
       <form id="vault-unlock"><label>${kn ? 'ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್' : 'Account password'}<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
       <button class="action">${kn ? 'ತೆರೆಯಿರಿ' : 'Unlock vault'}</button></form></article>
     <div id="vault-content" hidden>
       <article id="document-plan" hidden></article>
-      <article id="vault-reminders" hidden></article>
-      <article><h2>${kn ? 'ದಾಖಲೆ ಸೇರಿಸಿ' : 'Add a document'}</h2><p>${t.notice}</p>
+      <article id="vault-upload-panel" hidden><div class="document-library-row"><h2>${t.add}</h2>
+        <button class="secondary-action" type="button" id="vault-cancel-upload">${t.cancel}</button></div><p>${t.notice}</p>
         <p>${kn ? 'ಆಧಾರ್, ಪಾಸ್‌ವರ್ಡ್ ಅಥವಾ ಒಟಿಪಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಬೇಡಿ.' : 'Keep Aadhaar, passwords and one-time codes out of your vault.'}
           <a href="#profile">${kn ? 'ಪ್ರೊಫೈಲ್ ಭಾವಚಿತ್ರ ಸೇರಿಸಿ' : 'Add or replace your passport photo'}</a></p>
         <form id="vault-upload"><div class="questions">
           <label>${t.name}<input name="name" required maxlength="100"></label>
-          <label>${t.category}<select name="category">${categories(language, false, documentCategoriesForAge(age))}</select></label>
+          <label>${t.category}<select name="category" required><option value="">${t.chooseCategory}</option>${categories(language, false, documentCategoriesForAge(age))}</select></label>
           <label>${t.issued}<input type="date" name="issued"></label>
           <label>${t.expires}<input type="date" name="expires"></label>
         </div><fieldset name="school"><legend>${kn ? 'ಶೈಕ್ಷಣಿಕ ವಿವರಗಳು' : 'Academic details'}</legend><div class="questions">
@@ -41,8 +46,19 @@ export function vaultMarkup(language, account, t, params) {
         <label class="inline-check"><input type="checkbox" name="consent" required> ${kn ? 'ಈ ದಾಖಲೆಯು ಆಯ್ದ ವ್ಯಕ್ತಿಗೆ ಸೇರಿದೆ. ಇದನ್ನು ಉಳಿಸಲು ನನಗೆ ಅನುಮತಿ ಇದೆ.' : 'This document belongs to the selected person, and I have permission to store it.'}</label>
         ${age !== null && age < 18 ? `<label class="inline-check"><input type="checkbox" name="guardian" required> ${kn ? 'ನಾನು ಈ ಮಗುವಿನ ಪೋಷಕ ಅಥವಾ ಕಾನೂನು ಪಾಲಕ.' : 'I am this child’s parent or legal guardian and consent to storing this document.'}</label>` : ''}
         <button class="action" type="submit">${t.upload}</button>
-        <p id="vault-upload-status" role="status"></p></form><div id="vault-suggestion"></div>
+        <p id="vault-upload-status" role="status"></p></form>
       </article>
+      <div id="vault-suggestion"></div>
+      <section id="vault-browse" aria-labelledby="vault-browse-title"${checklist ? ' hidden' : ''}>
+        <div class="document-library-row"><h2 id="vault-browse-title">${t.saved}</h2><p id="vault-count" role="status"></p></div>
+        <div class="document-library-filters">
+          <label>${t.search}<input id="vault-search" type="search" placeholder="${t.searchHint}" autocomplete="off"></label>
+          <label>${t.category}<select id="vault-category"><option value="">${t.all}</option>${categories(language, true)}</select></label>
+          <button id="vault-clear-filters" type="button" class="secondary-action" hidden>${t.clear}</button>
+        </div>
+        <div id="vault-list"></div>
+      </section>
+      <article id="vault-reminders" hidden></article>
       <article${params.has('opportunity') || age === 0 || account.details?.studyStatus === 'never' ? ' hidden' : ''}><details id="academic-review"><summary>${kn ? 'ಶಿಕ್ಷಣ ಇತಿಹಾಸ ಪರಿಶೀಲಿಸಿ' : 'Review education history'}</summary>
         <p id="academic-prompt"></p><form id="academic-form">
           <label>${kn ? 'ಇವರು ಎಂದಾದರೂ ಶಾಲೆ ಅಥವಾ ಕಾಲೇಜಿಗೆ ಹೋಗಿದ್ದಾರೆಯೇ?' : 'Has this person ever attended school, college or training?'}
@@ -66,9 +82,15 @@ export function vaultMarkup(language, account, t, params) {
           </fieldset>
           <button class="secondary-action">${t.save}</button><p role="status"></p>
         </form></details></article>
-      <div class="catalog-filters"${params.has('opportunity') ? ' hidden' : ''}><input id="vault-search" type="search" aria-label="${t.search}" placeholder="${t.search}">
-        <select id="vault-category" aria-label="${t.category}"><option value="">${t.all}</option>${categories(language, true)}</select></div>
-    <div id="vault-list" class="vault-list"${params.has('opportunity') ? ' hidden' : ''}></div>
+      <dialog id="vault-viewer" aria-labelledby="vault-viewer-title">
+        <div class="document-library-row"><h2 id="vault-viewer-title"></h2><button class="secondary-action" type="button" id="vault-close-viewer" autofocus>${t.hide}</button></div>
+        <p id="vault-viewer-status" role="status"></p>
+        <div class="document-preview"><img id="vault-viewer-image" alt="" hidden></div>
+        <div class="document-library-row">
+          <div class="source-links" id="vault-pages" hidden><button class="secondary-action" type="button" id="vault-prev-page">${t.previous}</button>
+            <span id="vault-page-number" role="status"></span><button class="secondary-action" type="button" id="vault-next-page">${t.next}</button></div>
+          <button class="secondary-action" type="button" id="vault-download-viewer">${t.download}</button></div>
+      </dialog>
     </div>
   </main>`;
 }
@@ -106,6 +128,18 @@ export function mountVault(language, account, params, t) {
   const list = $('#vault-list');
   const search = $('#vault-search');
   const filter = $('#vault-category');
+  const clearFilters = $('#vault-clear-filters');
+  const uploadPanel = $('#vault-upload-panel');
+  const addDocument = $('#vault-add');
+  const cancelUpload = $('#vault-cancel-upload');
+  const retry = $('#vault-retry');
+  const viewer = $('#vault-viewer');
+  const viewerImage = $('#vault-viewer-image');
+  const viewerStatus = $('#vault-viewer-status');
+  const prevPage = $('#vault-prev-page');
+  const nextPage = $('#vault-next-page');
+  const pageNumber = $('#vault-page-number');
+  const pages = $('#vault-pages');
   const planPanel = $('#document-plan');
   const slug = params.get('opportunity');
   const category = params.get('category');
@@ -117,7 +151,12 @@ export function mountVault(language, account, params, t) {
   let lockTimer;
   let opportunity;
   let fileToReplace;
-  const closePreviews = new WeakMap();
+  let viewDocument;
+  let previewRequest;
+  let imageUrl;
+  let page = 1;
+  let totalPages = 1;
+  $('#vault-profile-name').textContent = account.name;
 
   const errors = {
     vault_locked: pick('Unlock the vault to continue.', 'ಮುಂದುವರಿಯಲು ಖಾಸಗಿ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಿರಿ.'),
@@ -131,8 +170,10 @@ export function mountVault(language, account, params, t) {
   };
   async function request(path = '', init, localStatus = status) {
     let response;
-    try { response = await fetch(profileUrl(endpoint + path, account.id), init); }
-    catch (error) { localStatus.textContent = t.failed; throw error; }
+    const timeout = AbortSignal.timeout(45_000);
+    const signal = init?.signal ? AbortSignal.any([timeout, init.signal]) : timeout;
+    try { response = await fetch(profileUrl(endpoint + path, account.id), { ...init, signal }); }
+    catch (error) { if (!init?.signal?.aborted) localStatus.textContent = t.failed; throw error; }
     if (!response.ok) {
       const { error = 'failed' } = await response.json().catch(() => ({}));
       localStatus.textContent = errors[error] || t[error] || t.failed;
@@ -145,14 +186,20 @@ export function mountVault(language, account, params, t) {
   const lock = (show = true) => {
     if (!content.isConnected) return;
     clearTimeout(lockTimer);
+    if (viewer.open) viewer.close();
+    clearPreview();
     uploadStatus.textContent = '';
     list.replaceChildren();
     suggestion.replaceChildren();
     planPanel.replaceChildren();
     $('#vault-reminders').replaceChildren();
     upload.reset();
+    setUploadOpen(false);
+    fileToReplace = null;
     syncUpload();
     content.hidden = true;
+    addDocument.hidden = true;
+    retry.hidden = true;
     locked.hidden = !show;
     docs = [];
   };
@@ -161,11 +208,18 @@ export function mountVault(language, account, params, t) {
   const syncUpload = () => {
     school.hidden = school.disabled = !['marksheet', 'degree'].includes(categoryField.value);
   };
-  function directUpload(category, stage) {
-    categoryField.value = category;
+  function setUploadOpen(open) {
+    uploadPanel.hidden = !open;
+    addDocument.setAttribute('aria-expanded', String(open));
+  }
+  function directUpload(category, stage, replacement = null, focusFile = false) {
+    if (addDocument.hidden) return;
+    fileToReplace = replacement;
+    if (category) categoryField.value = category;
     if (stage) upload.elements.namedItem('stage').value = stage;
     syncUpload();
-    upload.elements.namedItem('name').focus();
+    setUploadOpen(true);
+    upload.elements.namedItem(focusFile ? 'file' : 'name').focus();
   }
   function paintPlan() {
     if (!slug) return;
@@ -177,8 +231,9 @@ export function mountVault(language, account, params, t) {
       add(planPanel, 'p', pick('Check the official provider’s instructions for this application.', 'ಈ ಅರ್ಜಿಗೆ ಅಧಿಕೃತ ಪೂರೈಕೆದಾರರ ಸೂಚನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'));
       const official = URL.parse(opportunity?.source_url);
       if (official?.protocol === 'https:') {
-        Object.assign(link(planPanel, pick('Official application instructions ↗', 'ಅಧಿಕೃತ ಅರ್ಜಿ ಸೂಚನೆಗಳು ↗'), official.href),
-          { target: '_blank', rel: 'noopener noreferrer' });
+        const reference = link(planPanel, pick('Official application instructions ↗', 'ಅಧಿಕೃತ ಅರ್ಜಿ ಸೂಚನೆಗಳು ↗'), official.href);
+        Object.assign(reference, { target: '_blank', rel: 'noopener noreferrer' });
+        reference.dataset.guideReview = '';
       } else {
         link(planPanel, pick('Explore official opportunities', 'ಅಧಿಕೃತ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ'), '#explore');
       }
@@ -189,6 +244,7 @@ export function mountVault(language, account, params, t) {
       pick('Official document instructions ↗', 'ಅಧಿಕೃತ ದಾಖಲೆ ಸೂಚನೆಗಳು ↗'), plan.source);
     source.target = '_blank';
     source.rel = 'noopener noreferrer';
+    source.dataset.guideReview = '';
     if (plan.renewal) {
       const label = add(planPanel, 'label', pick('Application type', 'ಅರ್ಜಿಯ ವಿಧ'));
       const selector = add(label, 'select');
@@ -204,27 +260,28 @@ export function mountVault(language, account, params, t) {
       'not-applicable': pick('Not applicable based on this profile', 'ಈ ಪ್ರೊಫೈಲ್‌ಗೆ ಅನ್ವಯಿಸುವುದಿಲ್ಲ')
     };
     const items = add(planPanel, 'ul');
-    for (const requirement of plan[planMode].filter(item => item.category !== 'marksheet' || education.educationHistory !== 'no')) {
+    const requirements = plan[planMode].filter(item => item.category !== 'marksheet' || education.educationHistory !== 'no');
+    let allReady = requirements.length === plan[planMode].length && !plan.referenceOnly;
+    for (const requirement of requirements) {
       const { status: state, document } = documentReadiness(requirement, docs, education);
+      allReady &&= ['ready', 'not-applicable'].includes(state);
       const item = add(items, 'li', requirementLabel(requirement, language) + ' · ' + messages[state] + ' ');
       if (requirement.maximumBytes) add(item, 'p', pick('This reference specifies JPEG under 200 KB.', 'ಈ ಉಲ್ಲೇಖವು 200 KB ಗಿಂತ ಕಡಿಮೆ JPEG ಅನ್ನು ಸೂಚಿಸುತ್ತದೆ.'));
       if (['ready', 'format'].includes(state)) {
-        const image = add(item, 'img');
-        image.hidden = true;
-        image.alt = document.name;
-        image.onerror = () => { image.hidden = true; status.textContent = t.failed; };
-        button(item, t.preview, async event => {
-          const control = event.currentTarget;
-          if (!image.hidden) {
-            closePreviews.get(image)?.();
-            return;
-          }
-          try { await openFile(document, true, status, image, control); control.textContent = t.hide; } catch { /* Error announced. */ }
-        });
-        button(item, t.download, () => openFile(document, false, status).catch(() => {}));
+        button(item, t.preview, () => openViewer(document));
+        button(item, t.download, () => downloadFile(document, status));
       }
-      if (state === 'missing' && requirement.category === 'passport-photo') link(item, pick('Add profile photo', 'ಪ್ರೊಫೈಲ್ ಭಾವಚಿತ್ರ ಸೇರಿಸಿ'), '#profile');
-      else if (['missing', 'expired'].includes(state)) button(item, pick('Add document', 'ದಾಖಲೆ ಸೇರಿಸಿ'), () => directUpload(requirement.category, requirement.stage));
+      if (state === 'missing' && requirement.category === 'passport-photo') {
+        link(item, pick('Add profile photo', 'ಪ್ರೊಫೈಲ್ ಭಾವಚಿತ್ರ ಸೇರಿಸಿ'), '#profile').dataset.guideUpload = requirement.category;
+      } else if (['missing', 'expired'].includes(state) && !addDocument.hidden && documentCategoriesForAge(age).includes(requirement.category)) {
+        button(item, pick('Add document', 'ದಾಖಲೆ ಸೇರಿಸಿ'), () => directUpload(requirement.category, requirement.stage)).dataset.guideUpload = requirement.category;
+      }
+    }
+    const official = URL.parse(opportunity?.source_url);
+    if (allReady && official?.protocol === 'https:' && opportunity.application_status !== 'closed') {
+      const apply = link(planPanel, pick('Open official application page ↗', 'ಅಧಿಕೃತ ಅರ್ಜಿ ಪುಟ ತೆರೆಯಿರಿ ↗'), official.href);
+      Object.assign(apply, { target: '_blank', rel: 'noopener noreferrer' });
+      apply.dataset.guideOfficial = '';
     }
     if (slug === 'pm-kisan') add(planPanel, 'p', pick('This checklist covers proof of cultivable land for the linked correction form. Follow the official portal for identity checks.', 'ಈ ಪಟ್ಟಿಯು ಲಿಂಕ್ ಮಾಡಿರುವ ತಿದ್ದುಪಡಿ ಅರ್ಜಿಗೆ ಸಾಗುವಳಿ ಭೂಮಿಯ ಪುರಾವೆಯನ್ನು ಒಳಗೊಂಡಿದೆ. ಗುರುತು ಪರಿಶೀಲನೆಗೆ ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ಬಳಸಿ.'));
     if (slug === 'yuva-nidhi') add(planPanel, 'p', pick('The reference is for the original cohort. Confirm the current intake and qualification documents on Seva Sindhu. Enter identity and banking details only there.', 'ಈ ಮೂಲವು ಮೊದಲ ವರ್ಷದ ಪ್ರವೇಶಕ್ಕೆ ಸಂಬಂಧಿಸಿದೆ. ಪ್ರಸ್ತುತ ಪ್ರವೇಶ ಮತ್ತು ಅರ್ಹತಾ ದಾಖಲೆಗಳನ್ನು ಸೇವಾ ಸಿಂಧುವಿನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.'));
@@ -292,23 +349,74 @@ export function mountVault(language, account, params, t) {
       ? pick('Have you completed the next stage? Check before adding a new marks card.', 'ಮುಂದಿನ ಹಂತ ಪೂರ್ಣಗೊಂಡಿದೆಯೇ? ಹೊಸ ಅಂಕಪಟ್ಟಿ ಸೇರಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.') + ' ' + documentLabel('marksheet', language) + ' · ' + academicStages.find(([key]) => key === prompt)[kn ? 2 : 1]
       : pick('Update this after results are confirmed. A reminder date only prompts you to review.', 'ಫಲಿತಾಂಶ ದೃಢಪಟ್ಟ ನಂತರ ಇದನ್ನು ನವೀಕರಿಸಿ. ಜ್ಞಾಪನೆ ದಿನವು ಪರಿಶೀಲನೆಗಾಗಿ ಮಾತ್ರ.');
   }
-  async function openFile(doc, preview, localStatus, image, control) {
-    const query = '?view=access&id=' + encodeURIComponent(doc.id) + '&preview=' + Number(preview);
-    const { url } = await request(query, undefined, localStatus);
-    if (!content.isConnected || content.hidden) return;
-    if (preview) {
-      image.src = url;
-      image.hidden = false;
-      const hide = () => { image.hidden = true; image.removeAttribute('src'); if (control) control.textContent = t.preview; };
-      const release = trackBackLayer(hide);
-      closePreviews.set(image, () => { hide(); release(); });
-      return;
-    }
-    const download = link(content, t.download, url);
-    download.download = '';
-    download.click();
-    download.remove();
+  async function downloadFile(doc, localStatus) {
+    try {
+      const query = new URLSearchParams({ view: 'access', id: doc.id });
+      const { url } = await request('?' + query, undefined, localStatus);
+      if (!content.isConnected || content.hidden) return;
+      const download = link(content, t.download, url);
+      download.download = '';
+      download.click();
+      download.remove();
+    } catch { /* The request already announced the error. */ }
   }
+  function clearPreview() {
+    previewRequest?.abort();
+    viewerImage.hidden = true;
+    viewerImage.removeAttribute('src');
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = undefined;
+  }
+  async function showPage(number) {
+    clearPreview();
+    previewRequest = new AbortController();
+    const signal = previewRequest.signal;
+    viewerStatus.textContent = t.loading;
+    prevPage.disabled = nextPage.disabled = true;
+    const query = new URLSearchParams({ view: 'access', id: viewDocument.id, preview: '1' });
+    if (viewDocument.media_type === 'application/pdf') query.set('page', number);
+    try {
+      const { url } = await request('?' + query, { signal }, viewerStatus);
+      const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]), cache: 'no-store' });
+      if (response.status === 401) { lock(false); throw new Error('sign_in_required'); }
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'failed');
+      const image = await response.blob();
+      if (!viewer.open || !viewer.isConnected || signal.aborted) return;
+      if (!['image/jpeg', 'image/png'].includes(image.type)) throw new Error('failed');
+      page = number;
+      totalPages = Number(response.headers.get('X-Document-Pages')) || 1;
+      imageUrl = URL.createObjectURL(image);
+      viewerImage.src = imageUrl;
+      viewerImage.hidden = false;
+      pages.hidden = totalPages <= 1;
+      pageNumber.textContent = t.page(page, totalPages);
+      viewerStatus.textContent = '';
+    } catch (error) {
+      if (error.message === 'vault_locked') lock();
+      if (!signal.aborted && viewer.open) viewerStatus.textContent = errors[error.message] || t.failed;
+    } finally {
+      if (!signal.aborted) {
+        prevPage.disabled = page <= 1;
+        nextPage.disabled = page >= totalPages;
+      }
+    }
+  }
+  function openViewer(doc) {
+    if (viewer.open || content.hidden) return;
+    viewDocument = doc;
+    page = totalPages = 1;
+    pages.hidden = true;
+    const name = doc.category === 'passport-photo' ? documentLabel(doc.category, language) : doc.name;
+    $('#vault-viewer-title').textContent = name;
+    viewerImage.alt = name;
+    showAppDialog(viewer);
+    void showPage(1);
+  }
+  viewer.addEventListener('close', clearPreview);
+  $('#vault-close-viewer').onclick = () => viewer.close();
+  $('#vault-download-viewer').onclick = () => downloadFile(viewDocument, viewerStatus);
+  prevPage.onclick = () => showPage(page - 1);
+  nextPage.onclick = () => showPage(page + 1);
   function editDocument(card, doc, localStatus) {
     const edit = add(card, 'details');
     add(edit, 'summary', t.edit);
@@ -367,17 +475,25 @@ export function mountVault(language, account, params, t) {
     list.replaceChildren();
     const term = search.value.trim().toLocaleLowerCase(language);
     const visible = docs.filter(doc => (!filter.value || doc.category === filter.value)
-      && (doc.name + ' ' + documentLabel(doc.category, language)).toLocaleLowerCase(language).includes(term));
-    if (!visible.length) add(list, 'p', t.empty);
+      && [doc.name, documentLabel(doc.category, language), documentLabel(doc.category, 'en'), doc.document_meta?.year]
+        .filter(Boolean).join(' ').toLocaleLowerCase(language).includes(term));
+    clearFilters.hidden = !search.value && !filter.value;
+    $('#vault-count').textContent = t.count(visible.length, docs.length);
+    if (!visible.length) {
+      add(list, 'p', docs.length ? t.empty : t.emptyLibrary).className = 'document-library-empty';
+      return;
+    }
     const groups = new Map([
-      ['personal', pick('Personal documents', 'ವೈಯಕ್ತಿಕ ದಾಖಲೆಗಳು')], ['eligibility', pick('Eligibility documents', 'ಅರ್ಹತಾ ದಾಖಲೆಗಳು')],
-      ['education', pick('Education documents', 'ಶೈಕ್ಷಣಿಕ ದಾಖಲೆಗಳು')], ['work', pick('Work and occupation documents', 'ಉದ್ಯೋಗ ದಾಖಲೆಗಳು')]
+      ['personal', pick('Personal documents', 'ವೈಯಕ್ತಿಕ ದಾಖಲೆಗಳು')], ['eligibility', pick('Certificates and eligibility', 'ಪ್ರಮಾಣಪತ್ರಗಳು ಮತ್ತು ಅರ್ಹತೆ')],
+      ['education', pick('Education documents', 'ಶೈಕ್ಷಣಿಕ ದಾಖಲೆಗಳು')], ['work', pick('Work and occupation documents', 'ಉದ್ಯೋಗ ದಾಖಲೆಗಳು')],
+      ['other', pick('Other documents', 'ಇತರ ದಾಖಲೆಗಳು')]
     ]);
     for (const [group, name] of groups) {
-      const entries = visible.filter(doc => documentTypes[doc.category]?.[0] === group);
+      const entries = visible.filter(doc => (documentTypes[doc.category]?.[0] || 'other') === group);
       if (!entries.length) continue;
       const section = add(list, 'section');
-      add(section, 'h2', name);
+      section.className = 'document-library-group';
+      add(section, 'h3', name);
       const grid = add(section, 'div');
       grid.className = 'vault-list';
       for (const doc of entries) paintDocument(grid, doc);
@@ -385,31 +501,37 @@ export function mountVault(language, account, params, t) {
   }
   function paintDocument(grid, doc) {
       const card = add(grid, 'article');
-      add(card, 'h3', doc.category === 'passport-photo' ? documentLabel(doc.category, language) : doc.name);
+      card.dataset.documentId = doc.id;
+      const heading = add(card, 'div');
+      heading.className = 'document-card-heading';
+      const symbol = add(heading, 'div');
+      symbol.className = 'document-card-icon';
+      symbol.innerHTML = icon('documents');
+      add(heading, 'h4', doc.category === 'passport-photo' ? documentLabel(doc.category, language) : doc.name);
       const dates = [doc.issue_date && t.issued + ' ' + doc.issue_date, doc.expiry_date && t.expires + ' ' + doc.expiry_date].filter(Boolean);
       const stage = academicStages.find(([key]) => key === doc.document_meta?.stage);
       if (stage) dates.push(stage[kn ? 2 : 1]);
       if (doc.document_meta?.year) dates.push(doc.document_meta.year);
-      add(card, 'p', [documentLabel(doc.category, language), ...dates].join(' · '));
+      const format = { 'application/pdf': 'PDF', 'image/jpeg': 'JPG', 'image/png': 'PNG' }[doc.media_type];
+      add(card, 'p', [documentLabel(doc.category, language), format, ...dates].filter(Boolean).join(' · ')).className = 'document-card-metadata';
+      if (doc.expiry_date && doc.expiry_date < localCalendarDate()) add(card, 'p', t.renew).className = 'document-card-notice';
+      else if (doc.expiry_date && doc.expiry_date <= localCalendarDate(new Date(Date.now() + 30 * 86400_000))) {
+        add(card, 'p', t.expiresSoon).className = 'document-card-notice';
+      }
       if (doc.shared) add(card, 'p', pick('Shared by the account owner', 'ಖಾತೆ ಮಾಲೀಕರು ಹಂಚಿದ್ದಾರೆ'));
       const actions = add(card, 'div');
       actions.className = 'source-links';
       const localStatus = add(card, 'p');
       localStatus.setAttribute('role', 'status');
-      if (!doc.shared && doc.category !== 'passport-photo') button(actions, t.remove, async () => {
+      const remove = parent => button(parent, t.remove, async () => {
         if (!confirm(t.confirm)) return;
         try { await request('?id=' + doc.id, { method: 'DELETE' }, localStatus); await load(); } catch { /* Error announced. */ }
       });
-      if (doc.state !== 'ready') { add(card, 'p', t.processing); return; }
-      const image = add(card, 'img');
-      image.alt = doc.name;
-      image.hidden = true;
-      image.onerror = () => { image.hidden = true; localStatus.textContent = t.failed; };
-      const preview = button(actions, t.preview, async () => {
-        if (!image.hidden) { closePreviews.get(image)?.(); return; }
-        try { await openFile(doc, true, localStatus, image, preview); preview.textContent = t.hide; } catch { /* Error announced. */ }
-      });
-      button(actions, t.download, () => openFile(doc, false, localStatus).catch(() => {}));
+      if (doc.state !== 'ready') { add(card, 'p', t.processing); if (!doc.shared) remove(actions); return; }
+      const view = button(actions, t.preview, () => openViewer(doc));
+      view.className = 'action';
+      view.dataset.viewDocument = '';
+      button(actions, t.download, () => downloadFile(doc, localStatus));
       const reference = Object.hasOwn(certificateReferences, doc.category) && certificateReferences[doc.category];
       if (reference) {
         if (education[reference] === doc.id) add(card, 'p', pick('Selected for this profile', 'ಈ ಪ್ರೊಫೈಲ್‌ಗೆ ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ'));
@@ -420,21 +542,36 @@ export function mountVault(language, account, params, t) {
           } catch { /* Error announced. */ }
         });
       }
-      if (!doc.shared && documentCategoriesForAge(age).includes(doc.category)) button(actions, pick('Replace file', 'ಫೈಲ್ ಬದಲಿಸಿ'), () => {
-        fileToReplace = doc;
-        directUpload(doc.category, doc.document_meta?.stage);
-        upload.elements.namedItem('name').value = doc.name;
-        uploadStatus.textContent = pick('Upload the replacement before removing the older file.', 'ಹಳೆಯ ಫೈಲ್ ತೆಗೆದುಹಾಕುವ ಮೊದಲು ಬದಲಿ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.');
-      });
       if (doc.category === 'passport-photo') link(actions, pick('Manage photo', 'ಭಾವಚಿತ್ರ ನಿರ್ವಹಿಸಿ'), '#profile');
-      else if (!doc.shared) { editDocument(card, doc, localStatus); paintShare(card, doc, localStatus); }
+      else if (!doc.shared) {
+        const manage = add(card, 'details');
+        add(manage, 'summary', pick('Manage document', 'ದಾಖಲೆ ನಿರ್ವಹಿಸಿ'));
+        const tools = add(manage, 'div');
+        tools.className = 'source-links';
+        if (documentCategoriesForAge(age).includes(doc.category) && !addDocument.hidden) {
+          button(tools, pick('Replace file', 'ಫೈಲ್ ಬದಲಿಸಿ'), () => {
+            directUpload(doc.category, doc.document_meta?.stage, doc);
+            upload.elements.namedItem('name').value = doc.name;
+            uploadStatus.textContent = pick('Upload the replacement before removing the older file.', 'ಹಳೆಯ ಫೈಲ್ ತೆಗೆದುಹಾಕುವ ಮೊದಲು ಬದಲಿ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.');
+          });
+        }
+        remove(tools);
+        editDocument(manage, doc, localStatus);
+        paintShare(manage, doc, localStatus);
+      }
   }
   async function load() {
-    const result = await request(slug ? '?' + new URLSearchParams({ opportunity: slug }) : '');
+    const result = await request(slug ? '?' + new URLSearchParams({ opportunity: slug }) : '').catch(error => {
+      retry.hidden = ['vault_locked', 'sign_in_required'].includes(error.message);
+      throw error;
+    });
     if (!content.isConnected) return;
     docs = result.documents;
     Object.assign(education, result.selectedCertificates);
     upload.hidden = !result.configured;
+    addDocument.hidden = !result.configured;
+    retry.hidden = true;
+    if (!result.configured) setUploadOpen(false);
     if (!result.configured) status.textContent = t.storage_unavailable;
     locked.hidden = true;
     content.hidden = false;
@@ -483,6 +620,18 @@ export function mountVault(language, account, params, t) {
     paintReminders();
   }, academicStatus);
   search.oninput = filter.onchange = paint;
+  clearFilters.onclick = () => { search.value = filter.value = ''; paint(); search.focus(); };
+  addDocument.onclick = () => directUpload();
+  cancelUpload.onclick = () => {
+    if ((fileInput.files.length || cameraInput.files.length) && !confirm(pick('Discard this file selection?', 'ಈ ಫೈಲ್ ಆಯ್ಕೆಯನ್ನು ರದ್ದುಮಾಡಬೇಕೇ?'))) return;
+    upload.reset();
+    if (category && documentCategoriesForAge(age).includes(category)) categoryField.value = category;
+    syncUpload();
+    uploadStatus.textContent = '';
+    fileToReplace = null;
+    setUploadOpen(false);
+    addDocument.focus();
+  };
   categoryField.onchange = syncUpload;
   if (vaultCategories.includes(category)) {
     filter.value = category;
@@ -500,24 +649,31 @@ export function mountVault(language, account, params, t) {
     const meta = academic(fields);
     uploadStatus.textContent = t.screening;
     suggestion.replaceChildren();
+    cancelUpload.disabled = true;
     const result = await request('', { method: 'POST', body: file, headers: {
       'Content-Type': file.type, 'X-Document-Name': encodeURIComponent(name), 'X-Document-Category': category,
       'X-Document-Issued': issued, 'X-Document-Expires': expires, 'X-Document-Academic': JSON.stringify(meta),
       'X-Document-Consent': '1', 'X-Guardian-Confirmed': fields.has('guardian') ? '1' : '0'
-    } }, uploadStatus);
+    } }, uploadStatus).finally(() => { cancelUpload.disabled = false; });
     const replaced = fileToReplace?.category === category ? fileToReplace : null;
     fileToReplace = null;
     upload.reset();
     syncUpload();
-    uploadStatus.textContent = t.uploaded;
+    setUploadOpen(false);
+    if (!slug) search.value = filter.value = '';
+    status.textContent = t.uploaded;
     await load();
+    if (!content.isConnected || content.hidden) return;
+    const view = list.querySelector(`[data-document-id="${CSS.escape(result.id)}"] [data-view-document]`);
+    (view || addDocument).focus({ preventScroll: true });
+    view?.scrollIntoView({ block: 'nearest' });
     if (replaced && content.isConnected && !content.hidden) {
       button(suggestion, pick('Remove older file', 'ಹಳೆಯ ಫೈಲ್ ತೆಗೆದುಹಾಕಿ'), async () => {
         if (!confirm(t.confirm)) return;
         try {
           const reference = Object.hasOwn(certificateReferences, category) && certificateReferences[category];
-          if (reference && education[reference] === replaced.id) await request('?view=select', json('POST', { id: result.id }), uploadStatus);
-          await request('?id=' + replaced.id, { method: 'DELETE' }, uploadStatus);
+          if (reference && education[reference] === replaced.id) await request('?view=select', json('POST', { id: result.id }));
+          await request('?id=' + replaced.id, { method: 'DELETE' });
           suggestion.replaceChildren();
           await load();
         } catch { /* Error announced. */ }
@@ -540,21 +696,25 @@ export function mountVault(language, account, params, t) {
     add(suggestion, 'p', pick('Read from the file. Check these details before saving.', 'ಫೈಲ್‌ನಿಂದ ಓದಿದ ವಿವರಗಳನ್ನು ಉಳಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.') + ' ' + changes.join(' · '));
     button(suggestion, pick('Save these details', 'ಈ ವಿವರಗಳನ್ನು ಉಳಿಸಿ'), async () => {
       try {
-        await request('?id=' + result.id, json('PATCH', { name, category, ...proposed, academic: combined }), uploadStatus);
+        await request('?id=' + result.id, json('PATCH', { name, category, ...proposed, academic: combined }));
         suggestion.replaceChildren();
-        uploadStatus.textContent = pick('Details saved.', 'ವಿವರಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.');
+        status.textContent = pick('Details saved.', 'ವಿವರಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.');
         await load();
       } catch { /* Error announced. */ }
     });
     button(suggestion, pick('Dismiss', 'ಮುಚ್ಚಿ'), () => suggestion.replaceChildren());
   }, uploadStatus);
-  status.textContent = t.loading;
-  load().then(() => {
-    if (status.textContent === t.loading) status.textContent = '';
-    if (params.get('action') === 'upload' && !content.hidden && !upload.hidden) upload.elements.namedItem('file').focus();
-  })
-    .catch(() => {});
-  if (slug && !Object.hasOwn(documentPlans, slug)) {
+  function startLibrary() {
+    status.textContent = t.loading;
+    retry.hidden = true;
+    return load().then(() => {
+      if (status.textContent === t.loading) status.textContent = '';
+      if (params.get('action') === 'upload' && !content.hidden) directUpload(categoryField.value, '', null, true);
+    }).catch(() => {});
+  }
+  retry.onclick = startLibrary;
+  void startLibrary();
+  if (slug) {
     fetch('/api/opportunities').then(response => response.ok ? response.json() : {}).then(({ opportunities }) => {
       opportunity = opportunities?.find(record => record.slug === slug);
       if (content.isConnected && !content.hidden) paintPlan();
@@ -562,6 +722,8 @@ export function mountVault(language, account, params, t) {
   }
   return () => {
     clearTimeout(lockTimer);
+    if (viewer.open) viewer.close();
+    clearPreview();
     docs = [];
   };
 }

@@ -102,13 +102,13 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
   }
   function askNext(question) {
     questionBox.replaceChildren();
-    if (!question) { questionBox.hidden = true; guideResults(); return; }
+    if (!question) { questionBox.hidden = true; return; }
     questionBox.hidden = false;
     const heading = add(questionBox, 'h2', t.answer);
     heading.id = 'benefit-question-title';
+    heading.dataset.guideAnswer = '';
     const questionText = language === 'kn' ? question.kn : question.en;
     add(questionBox, 'p', questionText);
-    updateProactiveGuidance(language, questionText, t.answer, '#benefit-question-title', { activate: false, announce: spoken });
     const reason = add(questionBox, 'p', t.whyAsk + ' ' + question.reason);
     reason.className = 'privacy';
     const actions = add(questionBox, 'div', '');
@@ -127,7 +127,6 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
       questionBox.hidden = true;
       output.tabIndex = -1;
       output.focus();
-      guideResults();
     };
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (Recognition) {
@@ -204,14 +203,10 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     }
     add(output, 'p', t.disclaimer).className = 'privacy benefit-disclaimer';
   }
-  function guideResults() {
-    const action = '[data-voice-action="apply"]';
-    if (output.querySelector(action)) updateProactiveGuidance(language, t.chooseNext, t.apply, '#benefit-results ' + action, { announce: spoken });
-    else updateProactiveGuidance(language, t.empty, language === 'kn' ? 'ಇತರ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ' : 'Explore opportunities', 'nav a[href="#explore"]', { announce: spoken });
-  }
   function paintCard(parent, record) {
     const card = add(parent, 'article', '');
     card.id = 'match-' + record.slug;
+    if (record.availability === 'open' && record.eligibility_status === 'meets') card.dataset.guideMatch = '';
     const category = add(card, 'p', (record.kind === 'scheme' ? t.schemeType : t.scholarshipType) + ' · ' + t[record.availability]);
     category.className = 'catalog-category icon-label';
     category.insertAdjacentHTML('afterbegin', icon(record.kind === 'scheme' ? 'scheme' : 'scholarship'));
@@ -248,6 +243,7 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     apply.onclick = () => showApply(card, record, apply);
     const prepare = add(actions, 'a', kn ? 'ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ' : 'Prepare your required documents');
     prepare.href = documentPlanUrl(record.slug);
+    prepare.dataset.guideDocuments = '';
     const save = add(actions, 'button', t.save);
     save.className = 'secondary-action';
     save.dataset.voiceAction = 'save';
@@ -424,7 +420,6 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
       current.focus();
       const message = current.querySelector('strong').textContent;
       updateProactiveGuidance(language, message, next.hidden ? t.track : next.textContent, next.hidden ? '.apply-help li:not([hidden]) button' : '.apply-next');
-      if (spoken) speak(current.innerText, language);
     }
     previous.onclick = () => { index -= 1; showStep(); };
     next.onclick = () => { index += 1; showStep(); };

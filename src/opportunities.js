@@ -190,7 +190,9 @@ export function bindCatalog(language, account, library = false, initialKind = ''
         source.rel = 'noopener noreferrer';
       }
       if (record.slug === 'pm-usp-csss') link(actions, t.eligibility + ' →', '#eligibility');
-      if (opportunity || library) link(actions, language === 'kn' ? 'ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ' : 'Prepare your required documents', documentPlanUrl(record.slug));
+      if (opportunity || library) {
+        link(actions, language === 'kn' ? 'ಬೇಕಾದ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ' : 'Prepare your required documents', documentPlanUrl(record.slug)).dataset.guideDocuments = '';
+      }
       if (record.slug === 'yuva-nidhi') link(actions, t.eligibility + ' →', '#yuva-eligibility');
       if (record.slug === 'erasmus-mundus') link(actions, t.eligibility + ' →', '#erasmus-eligibility');
       if (record.slug === 'daad-epos') {
@@ -217,6 +219,7 @@ export function bindCatalog(language, account, library = false, initialKind = ''
         continue;
       }
       if (library) {
+        if (entry) card.dataset.guideStatus = entry.status;
         if (activityView === 'applications') {
           const milestone = add(card, 'p', (language === 'kn' ? 'ನೀವು ದಾಖಲಿಸಿದ ಸ್ಥಿತಿ · ' : 'Your recorded status · ') + statusLabel(entry.status));
           milestone.className = 'application-milestone';

@@ -12,7 +12,7 @@ export { maxDocumentBytes, validateFile } from './file-validation.mjs';
 
 export const documentTypes = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 export const categories = vaultCategories;
-const maxPages = 3;
+export const maxDocumentPages = 3;
 let screeningActive = false;
 const prohibited = /\b(?:bank\s*(?:account|statement|pass\s*book)|pass\s*book|ifsc|micr|cvv|debit\s*card|credit\s*card|one.time.password|net\s*banking|aadhaar\s*(?:card|letter)|unique identification authority of india)\b|\b(?:password|otp)\s*:\s*\S|\b[A-Z]{4}0[A-Z0-9]{6}\b|ಬ್ಯಾಂಕ್\s*(?:ಖಾತೆ|ಪಾಸ್\s*ಬುಕ್|ಸ್ಟೇಟ್ಮೆಂಟ್)|ಆಧಾರ್\s*ಕಾರ್ಡ್/iu;
 const documentLabels = {
@@ -132,7 +132,7 @@ export async function screenDocument(bytes, type, category) {
       }
       task = await openPdf(bytes);
       const pdf = await task.promise;
-      if (pdf.numPages > maxPages || await pdf.getAttachments() || await pdf.getJSActions()) return { error: 'unsupported_pdf' };
+      if (pdf.numPages > maxDocumentPages || await pdf.getAttachments() || await pdf.getJSActions()) return { error: 'unsupported_pdf' };
       let combined = '';
       for (let number = 1; number <= pdf.numPages; number++) {
         const page = await pdf.getPage(number);
@@ -162,11 +162,13 @@ export async function screenDocument(bytes, type, category) {
   }
 }
 
-export async function makePdfPreview(bytes) {
+export async function makePdfPreview(bytes, number = 1) {
   const task = await openPdf(bytes);
   try {
     const pdf = await task.promise;
-    return (await pdfCanvas(await pdf.getPage(1), 900)).toBuffer('image/jpeg', 80);
+    if (number > pdf.numPages) return null;
+    const canvas = await pdfCanvas(await pdf.getPage(number), 1200);
+    return { image: canvas.toBuffer('image/jpeg', 86), pages: pdf.numPages };
   } finally {
     await task.destroy();
   }

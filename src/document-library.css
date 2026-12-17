@@ -1,0 +1,81 @@
+.document-library :is([hidden], #vault-pages[hidden]) { display: none; }
+
+.document-library-heading,
+.document-library-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+}
+
+.document-library-heading {
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--soft-panel);
+  overflow-wrap: anywhere;
+}
+
+.document-library :is(h1, h2, h3, h4, .document-library-row p) { margin-block: 0; }
+.document-library-heading p { margin-block: .5rem 0; }
+.document-library-heading button { display: inline-flex; align-items: center; gap: .5rem; }
+#vault-status:empty { display: none; }
+
+#vault-browse { margin-block: 1.5rem; }
+#vault-count { color: var(--muted); }
+
+.document-library-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .75rem;
+  margin-block: 1rem;
+}
+
+.document-library-filters label { display: grid; gap: .375rem; }
+.document-library-filters :is(input, select) { min-width: 0; width: 100%; }
+.document-library-group + .document-library-group { margin-block-start: 1.5rem; }
+
+.document-library .vault-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: .75rem;
+  margin-block-start: .5rem;
+}
+
+.document-library .vault-list article {
+  margin: 0;
+  padding: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.document-card-heading { display: flex; gap: .75rem; align-items: center; }
+.document-card-heading h4 { font-size: 1.15rem; }
+.document-card-icon { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; background: var(--highlight); border-radius: var(--radius-md); color: var(--accent); }
+.document-card-metadata { color: var(--muted); }
+.document-card-notice { font-weight: 750; }
+.document-library .vault-list [role='status']:empty { display: none; }
+.document-library-empty { padding: 1.25rem; border: 1px dashed var(--field-line); border-radius: var(--radius-md); }
+
+#vault-viewer {
+  width: min(90vw, 48rem);
+  max-height: 88dvh;
+  padding: clamp(.75rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+#vault-viewer::backdrop { background: rgb(19 15 12 / 75%); }
+.document-preview img { display: block; max-width: 100%; height: auto; margin: .75rem auto; }
+#vault-pages { align-items: center; }
+#vault-suggestion:empty { display: none; }
+
+@media (max-width: 560px) {
+  .document-library-filters { grid-template-columns: minmax(0, 1fr); }
+  .document-library-heading button { width: 100%; justify-content: center; }
+}

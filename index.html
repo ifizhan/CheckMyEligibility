@@ -1,14 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Find scholarships and government schemes that fit your profile, and get help preparing your applications.">
     <meta name="theme-color" content="#30221D">
     <link rel="icon" type="image/svg+xml" href="/eligibility-mark.svg">
     <title>Check My Eligibility</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
+    <div id="app">
+      <main class="profile-page">
+        <h1>Check My Eligibility</h1>
+        <p id="app-startup-status" role="status" hidden></p>
+        <button id="app-startup-retry" class="secondary-action" type="button" hidden>Reload page</button>
+        <noscript><p>Enable JavaScript in your browser and reload this page to open Check My Eligibility.</p></noscript>
+      </main>
+    </div>
+    <script type="module">
+      const status = document.getElementById('app-startup-status');
+      const retry = document.getElementById('app-startup-retry');
+      status.hidden = false;
+      retry.onclick = () => window.location.reload();
+
+      if (window.location.protocol === 'file:') {
+        status.textContent = 'To run this project locally, start it with npm run dev, then open the address shown in the terminal.';
+      } else {
+        status.textContent = 'Opening Check My Eligibility…';
+        import('/src/main.js').catch(error => {
+          console.error('Check My Eligibility could not start.', error);
+          if (status.isConnected) {
+            status.textContent = 'The app could not load. Reload the page to try again.';
+            retry.hidden = false;
+          }
+        });
+      }
+    </script>
   </body>
 </html>

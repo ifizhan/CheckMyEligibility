@@ -124,13 +124,14 @@ export function clearProfileDrafts() {
   if (form) delete form.dataset.dirty;
 }
 
-async function accountResponse(method = 'GET', body, profileId) {
+async function accountResponse(method = 'GET', body, profileId, signal) {
   const response = await fetch(profileUrl('/api/account', profileId), {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined
+    body: body ? JSON.stringify(body) : undefined,
+    signal
   });
-  if (response.status === 404 || !response.headers.get('content-type')?.includes('application/json')) {
+  if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new Error(import.meta.env.DEV ? 'api_missing' : 'unavailable');
   }
   const data = await response.json();
@@ -138,8 +139,8 @@ async function accountResponse(method = 'GET', body, profileId) {
   return data;
 }
 
-export async function accountRequest(method, body, profileId) {
-  return (await accountResponse(method, body, profileId)).account;
+export async function accountRequest(method, body, profileId, signal) {
+  return (await accountResponse(method, body, profileId, signal)).account;
 }
 
 export function accountScreen(language, route, googleEnabled, account) {

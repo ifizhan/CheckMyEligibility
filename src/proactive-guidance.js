@@ -1,108 +1,239 @@
 import { speak, stopVoiceOutput } from './speech.js';
-import { profileCompletion } from './profile-fields.js';
+import { guidanceSteps, availableTarget, isGuidanceTarget } from './guidance-context.js';
 
-const guidance = {
-  en: {
-    onboarding: ['Tell us a little about yourself so we can find scholarships and government benefits for you.', 'Start My Profile', '#start-profile', '#onboarding'],
-    complete: ['Your profile is ready. Now check which scholarships and government schemes match you.', 'Check My Eligibility', '#profile-ready-action', '#find-benefits'],
-    home: ['Your next recommended step is to check all verified benefits using your profile.', 'Check My Eligibility', '.primary-benefit-action', '#find-benefits'],
-    benefits: ['We will check your profile automatically. Answer only the extra questions that appear.', 'Check My Eligibility', '[data-benefit-mode=all]', '#find-benefits'],
-    explore: ['Choose scholarships or government schemes to browse verified opportunities.', 'Browse scholarships', '#explore-hub .explore-option', '#explore-scholarships'],
-    catalogue: ['Check your profile to see which opportunities you may qualify for.', 'Check My Eligibility', null, '#find-benefits'],
-    activity: ['Open your applications to update their status and check your documents.', 'My Applications', '[href="#library/applications"]', '#library/applications'],
-    saved: ['Review a saved opportunity and set a reminder before its deadline.', 'Review Saved Opportunities', '#catalog-results article', '#explore'],
-    applications: ['Keep your application status and document checklist up to date.', 'Review My Applications', '#catalog-results article', '#activity'],
-    calendar: ['Review upcoming deadlines and reminders for saved opportunities.', 'Review Deadlines', '#library-reminders', '#activity'],
-    documents: ['Add only permitted supporting documents, then return to your application checklist.', 'Review My Activity', '#docs form', '#activity'],
-    profile: ['Keep your profile accurate so matching and eligibility checks use the right information.', 'Edit My Profile', '#edit-profile', '#profile'],
-    default: ['Continue with the highlighted recommended action. You can skip it and use any other section.', 'Continue', null, '#home']
-  },
-  kn: {
-    onboarding: ['ನಿಮಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಪ್ರಯೋಜನಗಳನ್ನು ಹುಡುಕಲು ನಿಮ್ಮ ಬಗ್ಗೆ ಸ್ವಲ್ಪ ತಿಳಿಸಿ.', 'ನನ್ನ ಪ್ರೊಫೈಲ್ ಪ್ರಾರಂಭಿಸಿ', '#start-profile', '#onboarding'],
-    complete: ['ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಸಿದ್ಧವಾಗಿದೆ. ಈಗ ನಿಮಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಯೋಜನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.', 'ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ', '#profile-ready-action', '#find-benefits'],
-    home: ['ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಬಳಸಿ ಎಲ್ಲಾ ಪರಿಶೀಲಿತ ಪ್ರಯೋಜನಗಳನ್ನು ನೋಡುವುದು ಮುಂದಿನ ಉತ್ತಮ ಹೆಜ್ಜೆ.', 'ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ', '.primary-benefit-action', '#find-benefits'],
-    benefits: ['ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತೇವೆ. ಕಾಣುವ ಹೆಚ್ಚುವರಿ ಪ್ರಶ್ನೆಗಳಿಗೆ ಮಾತ್ರ ಉತ್ತರಿಸಿ.', 'ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ', '[data-benefit-mode=all]', '#find-benefits'],
-    explore: ['ಪರಿಶೀಲಿತ ಅವಕಾಶಗಳನ್ನು ನೋಡಲು ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಸರ್ಕಾರಿ ಯೋಜನೆ ಆಯ್ಕೆಮಾಡಿ.', 'ವಿದ್ಯಾರ್ಥಿವೇತನಗಳನ್ನು ನೋಡಿ', '#explore-hub .explore-option', '#explore-scholarships'],
-    catalogue: ['ನಿಮಗೆ ಹೊಂದುವ ಅವಕಾಶಗಳನ್ನು ನೋಡಲು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಪರಿಶೀಲಿಸಿ.', 'ನನ್ನ ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ', null, '#find-benefits'],
-    activity: ['ಅರ್ಜಿಯ ಸ್ಥಿತಿ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ನನ್ನ ಅರ್ಜಿಗಳನ್ನು ತೆರೆಯಿರಿ.', 'ನನ್ನ ಅರ್ಜಿಗಳು', '[href="#library/applications"]', '#library/applications'],
-    saved: ['ಉಳಿಸಿದ ಅವಕಾಶವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕಕ್ಕೂ ಮೊದಲು ಜ್ಞಾಪನೆ ಇಡಿ.', 'ಉಳಿಸಿದ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ', '#catalog-results article', '#explore'],
-    applications: ['ಅರ್ಜಿಯ ಸ್ಥಿತಿ ಮತ್ತು ದಾಖಲೆ ಪಟ್ಟಿಯನ್ನು ನವೀಕರಿಸಿ.', 'ನನ್ನ ಅರ್ಜಿಗಳನ್ನು ನೋಡಿ', '#catalog-results article', '#activity'],
-    calendar: ['ಮುಂದಿನ ಕೊನೆಯ ದಿನಾಂಕಗಳು ಮತ್ತು ಜ್ಞಾಪನೆಗಳನ್ನು ನೋಡಿ.', 'ದಿನಾಂಕಗಳನ್ನು ನೋಡಿ', '#library-reminders', '#activity'],
-    documents: ['ಅನುಮತಿಸಿದ ದಾಖಲೆಗಳನ್ನು ಮಾತ್ರ ಸೇರಿಸಿ, ನಂತರ ಅರ್ಜಿ ಪಟ್ಟಿಗೆ ಹಿಂತಿರುಗಿ.', 'ನನ್ನ ಚಟುವಟಿಕೆ ನೋಡಿ', '#docs form', '#activity'],
-    profile: ['ಸರಿಯಾದ ಹೊಂದಾಣಿಕೆಗಾಗಿ ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮಾಹಿತಿಯನ್ನು ನವೀಕರಿಸಿ.', 'ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ', '#edit-profile', '#profile'],
-    default: ['ಗುರುತಿಸಿದ ಮುಂದಿನ ಹೆಜ್ಜೆಯನ್ನು ಮುಂದುವರಿಸಿ. ನೀವು ಬಯಸಿದರೆ ಅದನ್ನು ಬಿಟ್ಟು ಬೇರೆ ವಿಭಾಗ ಬಳಸಬಹುದು.', 'ಮುಂದುವರಿಸಿ', null, '#home']
-  }
+const ui = {
+  en: { title: 'Your next step', repeat: 'Repeat instruction', stop: 'Stop guidance audio', pause: 'Pause guidance', resume: 'Resume guidance', skip: 'Skip step',
+    exit: 'Exit guidance', dismiss: 'Not now', unavailable: 'This action isn’t available yet. Try again or use the highlighted controls.',
+    voice: 'A spoken voice for this language is unavailable on this device. Follow the instruction on screen.' },
+  kn: { title: 'ನಿಮ್ಮ ಮುಂದಿನ ಹೆಜ್ಜೆ', repeat: 'ಮತ್ತೆ ಕೇಳಿ', stop: 'ಮಾರ್ಗದರ್ಶನದ ಧ್ವನಿ ನಿಲ್ಲಿಸಿ', pause: 'ಮಾರ್ಗದರ್ಶನಕ್ಕೆ ವಿರಾಮ', resume: 'ಮಾರ್ಗದರ್ಶನ ಮುಂದುವರಿಸಿ', skip: 'ಈ ಹಂತ ಬಿಡಿ',
+    exit: 'ಮಾರ್ಗದರ್ಶನ ಮುಗಿಸಿ', dismiss: 'ಈಗ ಬೇಡ', unavailable: 'ಈ ಆಯ್ಕೆ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಗುರುತಿಸಿದ ಆಯ್ಕೆ ಬಳಸಿ.',
+    voice: 'ಈ ಭಾಷೆಗೆ ಧ್ವನಿ ಈ ಸಾಧನದಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ. ಪರದೆಯ ಮೇಲಿನ ಸೂಚನೆಯನ್ನು ಅನುಸರಿಸಿ.' }
 };
-
-function keyFor(route, account) {
-  if (route === '#profile-complete') return 'complete';
-  if (route === '#onboarding') return 'onboarding';
-  if (route === '#home') return profileCompletion(account) < 100 ? 'onboarding' : 'home';
-  if (route === '#find-benefits') return 'benefits';
-  if (route === '#explore') return 'explore';
-  if (route.startsWith('#explore-')) return 'catalogue';
-  if (route === '#activity') return 'activity';
-  if (route === '#library' || route === '#library/saved') return 'saved';
-  if (route === '#library/applications') return 'applications';
-  if (route === '#library/calendar') return 'calendar';
-  if (route === '#docs') return 'documents';
-  if (route === '#profile') return 'profile';
-  return null;
-}
+let current;
+let lastSpoken;
 
 export function proactiveGuidance(language, route, account) {
-  if (!account || route === '#verify-account') return '';
-  const key = keyFor(route, account);
-  if (!key) return '';
-  const [message, label, selector, href] = guidance[language][key];
-  return `<aside class="next-step-guide" id="next-step-guide" data-target='${selector ?? ''}' aria-labelledby="next-step-title">
-    <div><span class="eyebrow">${language === 'kn' ? 'ಮುಂದಿನ ಉತ್ತಮ ಹೆಜ್ಜೆ' : 'Recommended next step'}</span><p id="next-step-title" role="status">${message}</p></div>
-    <a class="action" id="next-step-action" href="${href}">${label} →</a>
+  if (!account) return '';
+  const t = ui[language];
+  return `<aside class="next-step-guide" id="next-step-guide" aria-label="${t.title}" hidden>
+    <div><span class="eyebrow">${t.title}</span><p id="next-step-title" role="status"></p><small id="guidance-voice-status" role="status"></small></div>
+    <button class="action" id="next-step-action" type="button"></button>
     <div class="next-step-tools">
-      <button class="secondary-action" id="repeat-next-step" type="button">${language === 'kn' ? 'ಮತ್ತೆ ಕೇಳಿ' : 'Repeat instruction'}</button>
-      <button class="secondary-action" id="dismiss-next-step" type="button">${language === 'kn' ? 'ಈಗ ಬೇಡ' : 'Not now'}</button>
-    </div></aside>`;
+      <button class="secondary-action" id="repeat-next-step" type="button">${t.repeat}</button>
+      <button class="secondary-action" id="stop-next-voice" type="button" hidden>${t.stop}</button>
+      <button class="secondary-action" id="pause-next-step" type="button" hidden>${t.pause}</button>
+      <button class="secondary-action" id="skip-next-step" type="button" hidden>${t.skip}</button>
+      <button class="secondary-action" id="dismiss-next-step" type="button">${t.dismiss}</button>
+    </div><div id="guidance-spotlight" hidden></div></aside>`;
 }
 
+export function bindProactiveGuidance(language, account, route) {
+  current?.destroy();
+  current = undefined;
+  const panel = document.querySelector('#next-step-guide');
+  if (!panel) return;
+  const t = ui[language];
+  const select = id => panel.querySelector('#' + id);
+  const message = select('next-step-title');
+  const voiceStatus = select('guidance-voice-status');
+  const action = select('next-step-action');
+  const pause = select('pause-next-step');
+  const skip = select('skip-next-step');
+  const dismiss = select('dismiss-next-step');
+  const spotlight = select('guidance-spotlight');
+  const main = document.querySelector('main');
+  const listeners = new AbortController();
+  const stateKey = 'cme-guidance';
+  let mode;
+  let dismissed = false;
+  let highlighted;
+  let chosen;
+  let custom;
+  let skipped = new Set();
+  let refreshFrame;
+  let firstPaint = true;
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(stateKey));
+    if (stored?.profile === account.id) mode = stored.mode;
+  } catch { /* Ignore invalid preference data. */ }
 
-function setTarget(panel, selector, activate) {
-  panel.querySelector('#next-step-action').onclick = event => {
-    const target = selector && document.querySelector(selector);
-    if (!target || !target.getClientRects().length || target.disabled) return;
-    event.preventDefault();
-    if (activate && target.matches('button, a')) target.click();
-    else {
-      target.tabIndex = target.matches('button, a, input, select, textarea') ? target.tabIndex : -1;
-      target.focus();
+  function saveMode(next) {
+    mode = next;
+    if (mode) sessionStorage.setItem(stateKey, JSON.stringify({ profile: account.id, mode }));
+    else sessionStorage.removeItem(stateKey);
+  }
+
+  const itemKey = item => item.target || item.key;
+  function recommendations() {
+    const steps = guidanceSteps(language, route, account);
+    const target = availableTarget(custom?.selector);
+    if (target) {
+      const item = { ...custom, target };
+      return [item, ...steps.filter(step => step.target !== target)];
+    }
+    return steps.filter(step => step.target || step.href || !step.label);
+  }
+
+  function positionSpotlight() {
+    if (!highlighted) return;
+    const rect = highlighted.getBoundingClientRect();
+    const header = document.querySelector('.utility-header')?.getBoundingClientRect().bottom ?? 0;
+    const navigation = document.querySelector('.header-navigation nav');
+    const lower = navigation && getComputedStyle(navigation).position === 'fixed'
+      ? Math.min(navigation.getBoundingClientRect().top, window.innerHeight) : window.innerHeight;
+    if (rect.bottom <= header || rect.top >= lower) {
+      spotlight.style.visibility = 'hidden';
+      return;
+    }
+    spotlight.style.visibility = '';
+    const above = rect.top - spotlight.offsetHeight - 8;
+    spotlight.style.top = (above > header ? above : rect.bottom + 8) + 'px';
+    spotlight.style.left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - spotlight.offsetWidth - 8)) + 'px';
+    if (Number.parseFloat(spotlight.style.top) + spotlight.offsetHeight > lower) spotlight.style.visibility = 'hidden';
+  }
+
+  function clearHighlight() {
+    if (highlighted) {
+      highlighted.classList.remove('guided-target');
+      const other = (highlighted.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== spotlight.id);
+      if (other.length) highlighted.setAttribute('aria-describedby', other.join(' '));
+      else highlighted.removeAttribute('aria-describedby');
+    }
+    highlighted = undefined;
+    spotlight.hidden = true;
+  }
+
+  function highlight(target, scroll) {
+    if (highlighted !== target) {
+      clearHighlight();
+      if (!target) return;
+      highlighted = target;
+      highlighted.classList.add('guided-target');
+      highlighted.setAttribute('aria-describedby', [highlighted.getAttribute('aria-describedby'), spotlight.id].filter(Boolean).join(' '));
+      spotlight.hidden = false;
+    }
+    if (!target) return;
+    spotlight.textContent = chosen.message;
+    if (scroll) {
+      if (!target.matches('a, button, input, select, textarea, summary, [tabindex]')) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    positionSpotlight();
+  }
+
+  function say(item, force = false) {
+    if (!item) return;
+    const key = JSON.stringify([account.id, route, language, item.message]);
+    if (!force && lastSpoken === key) return;
+    lastSpoken = key;
+    voiceStatus.textContent = '';
+    speak(item.message, language, undefined, () => { if (panel.isConnected) voiceStatus.textContent = t.voice; });
+  }
+
+  function refresh({ scroll = false, repeat = false } = {}) {
+    const steps = recommendations();
+    const selected = steps.find(item => !skipped.has(itemKey(item)));
+    const item = selected || steps[0];
+    if (!selected) skipped = new Set();
+    chosen = item;
+    const editor = main?.querySelector('#profile-form:not([hidden])');
+    const automatic = (editor?.elements.namedItem('spokenInstructions')?.value || account.details?.spokenInstructions) === 'yes';
+    const onboarding = ['#onboarding', '#profile-complete'].includes(route);
+    panel.hidden = dismissed || !item || (!onboarding && !mode && !automatic);
+    if (panel.hidden) { clearHighlight(); return; }
+    if (message.textContent !== item.message) message.textContent = item.message;
+    action.hidden = !(item.target || item.href);
+    if (item.label && action.textContent !== item.label) action.textContent = item.label;
+    pause.hidden = !mode;
+    select('stop-next-voice').hidden = !window.speechSynthesis || (!mode && !automatic);
+    pause.textContent = mode === 'paused' ? t.resume : t.pause;
+    dismiss.textContent = mode ? t.exit : t.dismiss;
+    skip.hidden = mode !== 'active' || steps.length < 2;
+    const target = item.target;
+    if (mode === 'active') highlight(target, scroll);
+    else clearHighlight();
+    const transient = ['waiting', 'libraryWait'].includes(item.key);
+    if (repeat || (!transient && (mode === 'active' || (!mode && automatic)))) say(item, repeat);
+  }
+
+  function schedule() {
+    cancelAnimationFrame(refreshFrame);
+    refreshFrame = requestAnimationFrame(() => {
+      refresh({ scroll: firstPaint && mode === 'active' });
+      if (chosen?.target || mode !== 'active') firstPaint = false;
+    });
+  }
+
+  function start() {
+    dismissed = false;
+    skipped = new Set();
+    saveMode('active');
+    refresh({ scroll: true, repeat: true });
+    return chosen?.message;
+  }
+
+  function proceed() {
+    refresh();
+    const item = chosen;
+    const target = item?.target;
+    if (!isGuidanceTarget(target)) {
+      if (item?.href && item.href !== location.hash) location.hash = item.href;
+      else voiceStatus.textContent = t.unavailable;
+      return;
+    }
+    if (item.activate !== false && target.matches('a, button, summary')) target.click();
+    else highlight(target, true);
+  }
+
+  action.onclick = proceed;
+  select('repeat-next-step').onclick = () => refresh({ repeat: true });
+  select('stop-next-voice').onclick = stopVoiceOutput;
+  pause.onclick = () => {
+    if (mode === 'paused') { start(); return; }
+    saveMode('paused');
+    stopVoiceOutput();
+    refresh();
+  };
+  skip.onclick = () => {
+    if (chosen) skipped.add(itemKey(chosen));
+    refresh({ scroll: true, repeat: true });
+  };
+  dismiss.onclick = () => {
+    saveMode(undefined);
+    dismissed = true;
+    stopVoiceOutput();
+    refresh();
+    document.querySelector('#assist-guide')?.focus();
+  };
+
+  main?.addEventListener('input', event => {
+    if (!event.target.closest('#profile-form')) schedule();
+  }, { signal: listeners.signal });
+  main?.addEventListener('change', schedule, { signal: listeners.signal });
+  window.addEventListener('scroll', positionSpotlight, { passive: true, signal: listeners.signal });
+  window.addEventListener('resize', positionSpotlight, { signal: listeners.signal });
+  const observer = new MutationObserver(schedule);
+  if (main) observer.observe(main, { childList: true, subtree: true, attributes: true,
+    attributeFilter: ['hidden', 'open', 'disabled', 'aria-expanded', 'aria-busy', 'data-guide-status', 'data-guide-review', 'data-guide-official', 'type'] });
+
+  current = {
+    start, proceed,
+    update(item) { custom = item; schedule(); },
+    destroy() {
+      observer.disconnect();
+      listeners.abort();
+      cancelAnimationFrame(refreshFrame);
+      clearHighlight();
     }
   };
-  document.querySelectorAll('.recommended-action').forEach(node => node.classList.remove('recommended-action'));
-  if (selector) document.querySelector(selector)?.classList.add('recommended-action');
+  schedule();
+  return current;
 }
 
-export function bindProactiveGuidance(language, account) {
-  const panel = document.querySelector('#next-step-guide');
-  if (!panel) return;
-  setTarget(panel, panel.dataset.target, true);
-  const repeat = panel.querySelector('#repeat-next-step');
-  repeat.hidden = !window.speechSynthesis;
-  repeat.onclick = () => speak(panel.querySelector('#next-step-title').textContent, language);
-  panel.querySelector('#dismiss-next-step').onclick = () => {
-    setTarget(panel, '', false);
-    panel.remove();
-    document.querySelector('main')?.focus();
-    stopVoiceOutput();
-  };
-  if (account?.details?.spokenInstructions === 'yes') repeat.click();
-}
+export const startContextualGuidance = () => current?.start();
+export const proceedWithGuidance = () => current?.proceed();
 
-export function updateProactiveGuidance(language, message, label, selector, { activate = true, announce = false } = {}) {
-  const panel = document.querySelector('#next-step-guide');
-  if (!panel) return;
-  panel.querySelector('#next-step-title').textContent = message;
-  const action = panel.querySelector('#next-step-action');
-  action.textContent = label + ' →';
-  action.href = location.hash;
-  setTarget(panel, selector, activate);
-  if (announce) speak(message, language);
+export function updateProactiveGuidance(language, message, label, selector, { activate = true } = {}) {
+  current?.update({ key: 'context', message, label, selector, activate });
 }

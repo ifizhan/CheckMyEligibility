@@ -4,7 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { createHash, randomUUID } from 'node:crypto';
 import { readProfile, sessionHash, verifyAccountPassword } from './account.mjs';
 import { connectDatabase } from '../db/neon.mjs';
-import { categories, documentTypes, makePdfPreview, maxDocumentBytes, screenDocument } from '../integrations/document-screening.mjs';
+import { categories, documentTypes, makePdfPreview, maxDocumentBytes, maxDocumentPages, screenDocument } from '../integrations/document-screening.mjs';
 import { privateStorage, storageConfigured } from '../integrations/private-storage.mjs';
 import { accountHasAccess } from '../account-access.mjs';
 import { auditVault, documentTicket, documentUnlockRemaining, validDocumentTicket } from '../integrations/document-access.mjs';
@@ -108,19 +108,28 @@ app.get(paths, async (req, res) => {
   const row = await ownedDocument(sql, account, req.query.id);
   if (!row) return res.status(404).json({ error: 'not_found' });
   const view = req.query.preview === '1' ? 'preview' : 'download';
+  const page = req.query.page;
+  if (page !== undefined && (typeof page !== 'string' || !/^[1-9]\d*$/.test(page) || Number(page) > maxDocumentPages ||
+    view !== 'preview' || row.media_type !== 'application/pdf')) return res.status(400).json({ error: 'invalid_request' });
+  const purpose = page === undefined ? view : `${view}:${page}`;
   if (req.query.view === 'access') {
-    const ticket = documentTicket(res.locals.session, account.id, row.id, view);
+    const ticket = documentTicket(res.locals.session, account.id, row.id, purpose);
     const query = new URLSearchParams({ profile_id: account.id, id: row.id, preview: view === 'preview' ? '1' : '0', ticket });
+    if (page !== undefined) query.set('page', page);
     return res.json({ url: '/api/documents?' + query });
   }
-  if (!validDocumentTicket(req.query.ticket, res.locals.session, account.id, row.id, view)) {
+  if (!validDocumentTicket(req.query.ticket, res.locals.session, account.id, row.id, purpose)) {
     return res.status(403).json({ error: 'access_expired' });
   }
   await auditVault(account, view);
   const storage = await privateStorage();
   const bytes = await storage.download(row.object_key ?? key({ id: row.account_id }, row.id, row.media_type));
   if (view === 'preview') {
-    if (row.media_type === 'application/pdf') return res.type('image/jpeg').send(await makePdfPreview(bytes));
+    if (row.media_type === 'application/pdf') {
+      const preview = await makePdfPreview(bytes, Number(page ?? 1));
+      if (!preview) return res.status(404).json({ error: 'not_found' });
+      return res.set('X-Document-Pages', String(preview.pages)).type('image/jpeg').send(preview.image);
+    }
     return res.type(row.media_type).send(bytes);
   }
   res.type(row.media_type);

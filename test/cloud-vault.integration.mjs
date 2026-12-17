@@ -90,12 +90,15 @@ function jpeg(source, crop) {
 
 function incomePdf() {
   const content = 'BT /F0 28 Tf 50 730 Td (INCOME CERTIFICATE) Tj 0 -55 Td (Synthetic family income certificate for testing) Tj ET';
+  const second = 'BT /F0 28 Tf 50 730 Td (INCOME CERTIFICATE) Tj 0 -55 Td (Second page of the synthetic certificate) Tj ET';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F0 5 0 R >> >> >>',
     '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << /F0 5 0 R >> >> >>',
+    '<< /Length ' + second.length + ' >>\nstream\n' + second + '\nendstream'
   ];
   let pdf = '%PDF-1.4\n';
   const offsets = ['0000000000 65535 f \n'];
@@ -237,8 +240,19 @@ test('profile images and screened documents stay independent through account and
     const file = await request((await fileRequest.json()).url, trustedCookie);
     assert.equal(file.status, 200);
     assert.equal(file.headers.get('content-type'), preview ? 'image/jpeg' : 'application/pdf');
-    if (!preview) assert.deepEqual(Buffer.from(await file.arrayBuffer()), pdf);
+    if (preview) assert.equal(file.headers.get('x-document-pages'), '2');
+    else assert.deepEqual(Buffer.from(await file.arrayBuffer()), pdf);
   }
+  const previewPath = vaultPath + '?view=access&preview=1&id=' + pdfResult.id;
+  const secondPageLink = await request(previewPath + '&page=2', trustedCookie);
+  const { url: secondPageUrl } = await secondPageLink.json();
+  const secondPage = await request(secondPageUrl, trustedCookie);
+  assert.equal(secondPage.status, 200);
+  assert.equal(secondPage.headers.get('x-document-pages'), '2');
+  assert.ok(secondPage.headers.get('cache-control').includes('no-store'));
+  assert.equal((await request(secondPageUrl.replace('page=2', 'page=1'), trustedCookie)).status, 403);
+  const thirdPageLink = await request(previewPath + '&page=3', trustedCookie);
+  assert.equal((await request((await thirdPageLink.json()).url, trustedCookie)).status, 404);
   assert.equal((await request(vaultPath + '?id=' + pdfResult.id, trustedCookie, 'DELETE')).status, 204);
   assert.equal((await request(scope(photoPath, owner.id), trustedCookie, 'DELETE')).status, 204);
   assert.equal((await request(scope(photoPath, owner.id), trustedCookie)).status, 404);

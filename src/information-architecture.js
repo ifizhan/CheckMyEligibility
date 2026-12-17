@@ -64,7 +64,7 @@ export function homeDashboard(language, needsProfile) {
         <h2 id="home-workspace-title">${t.activity}</h2>
         <a href="#library/saved">${icon('saved')}${t.saved}<span aria-hidden="true">→</span></a>
         <a href="#library/applications">${icon('activity')}${t.applications}<span aria-hidden="true">→</span></a>
-        <a href="#library/calendar">${icon('calendar')}${t.reminders}<span aria-hidden="true">→</span></a>
+        <a href="#library/calendar" data-guide-deadlines>${icon('calendar')}${t.reminders}<span aria-hidden="true">→</span></a>
         <a href="#docs">${icon('documents')}${t.documents}<span aria-hidden="true">→</span></a>
         <a href="#profile">${icon('profile')}${kn ? 'ನನ್ನ ಪ್ರೊಫೈಲ್' : 'My Profile'}<span id="profile-progress"></span></a>
       </aside>

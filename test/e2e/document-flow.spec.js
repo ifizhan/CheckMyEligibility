@@ -84,6 +84,7 @@ test('document planning, confirmed academic review, institution search and share
     await expect(page.getByRole('heading', { name: 'Unlock private documents' })).toBeVisible();
     await page.locator('#vault-unlock input').fill(password);
     await page.getByRole('button', { name: 'Unlock vault' }).click();
+    await page.getByRole('button', { name: 'Add a document', exact: true }).click();
     await expect(page.locator('#vault-upload')).toBeVisible();
     await expect(page.locator('#vault-unlock')).toBeHidden();
     const farmer = await page.request.put('/api/account', { data: {

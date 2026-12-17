@@ -6,7 +6,6 @@ import { profileUrl } from './managed-profiles.js';
 import { listen, speak } from './speech.js';
 import { profileIcon } from './profile-icons.js';
 import { pushAppView, showAppDialog } from './navigation.js';
-import { updateProactiveGuidance } from './proactive-guidance.js';
 import { ageDisplay, ageFromDateOfBirth, localCalendarDate, occupationAllowed, profileCompletion, profileSuggestions, validateProfilePayload, validDateOfBirth } from './profile-fields.js';
 import { agricultureTypes, beneficiaryOptions, categoryOptions, cropOptions, districtLocationSource,
   farmerTypes, irrigationSources, institutionSource, livestockOptions, locationSource, occupationOptions } from './profile-master-data.js';
@@ -315,11 +314,6 @@ export function bindProfileEditor(form, account, language, words) {
     previousStep.disabled = stepIndex === 0; nextStep.hidden = stepIndex === sections.length - 1; complete.hidden = stepIndex !== sections.length - 1;
     if (!moveFocus) return;
     stepTitle.focus();
-    const action = nextStep.hidden ? complete : nextStep;
-    const instruction = language === 'kn' ? stepTitle.textContent + '. ಈ ಹಂತವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.' : 'Complete this step: ' + stepTitle.textContent + '.';
-    updateProactiveGuidance(language, instruction, action.textContent.trim(), '#' + action.id);
-    if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(instruction, language);
-
   }
   function openStep(index, record = true) {
     if (record) pushAppView({ cmeWizard: { id: account.id, step: index } });
@@ -329,6 +323,8 @@ export function bindProfileEditor(form, account, language, words) {
     const control = name === 'occupationTypes' ? form.querySelector('[name=occupationChoice]:not(:disabled)') : form.elements.namedItem(name);
     return control?.closest('.profile-section');
   }
+  form.guidanceFields = () => validateProfilePayload(collectProfile(form, account.details)).map(({ field }) =>
+    field === 'occupationTypes' ? form.querySelector('#occupation-search') : form.elements.namedItem(field));
   function stepError(section) {
     const error = validateProfilePayload(collectProfile(form, account.details)).find(item => fieldSection(item.field) === section);
     return error ? [error.field, words[error.code] ?? words.invalid_request] : null;
@@ -535,7 +531,7 @@ export function bindProfileEditor(form, account, language, words) {
         }
         const announced = (language === 'kn' ? 'ಕೇಳಿದ್ದು: ' : 'I heard: ') + heard + '. ' + (language === 'kn' ? 'ದೃಢೀಕರಿಸಲು ಹೌದು ಎಂದು ಹೇಳಿ ಅಥವಾ ಗುಂಡಿ ಒತ್ತಿ.' : 'Press the microphone again and say confirm, or use the buttons.');
         voiceStatus.textContent = announced;
-        speak(announced, language);
+        speak(language === 'kn' ? 'ಉತ್ತರ ಸರಿಯಾಗಿದ್ದರೆ ದೃಢೀಕರಿಸಿ.' : 'Confirm when the answer on screen looks right.', language);
         const confirm = document.createElement('button');
         confirm.type = 'button'; confirm.className = 'action'; confirm.textContent = language === 'kn' ? 'ದೃಢೀಕರಿಸಿ' : 'Confirm answer';
         const cancel = document.createElement('button');

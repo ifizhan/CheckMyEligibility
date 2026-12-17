@@ -33,7 +33,7 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await page.getByRole('button', { name: 'Create an account' }).click();
       await expect(page).toHaveURL(/#onboarding$/);
 
-      await expect(page.getByRole('button', { name: /Voice Assistant/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Ask Assistant/ })).toBeVisible();
       await expect(page.locator('#profile-welcome').getByText(/We use these answers to match you with scholarships and government schemes/)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Start My Profile' })).toBeVisible();
       await page.locator('#next-step-action').click();

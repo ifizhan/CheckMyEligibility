@@ -1,4 +1,4 @@
-import { setVoiceOutputEnabled, speak, stopSpeech, voiceOutputEnabled } from './speech.js';
+import { setVoiceOutputEnabled, stopSpeech, voiceOutputEnabled } from './speech.js';
 import { icon } from './icons.js';
 import { bindProfileSwitcher, profileSwitcher } from './managed-profiles.js';
 import { defineCustomElements } from '@ionic/core/loader';
@@ -81,6 +81,7 @@ let googleEnabled = false;
 let eligibilityAnswers = {};
 let hasEligibilityResult = false;
 let account = null;
+let appReady = false;
 
 function applyTheme() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -133,6 +134,7 @@ let signingOut = false;
 let watchHeader;
 let sharedDeviceMonitor;
 let unmountVault;
+let unmountAssistance;
 
 function monitorSharedDevice() {
   const owner = account?.shared_device ? account.profile_owner_id ?? account.id : null;
@@ -173,6 +175,8 @@ function render() {
   trackAppHistory();
   if (account) rememberOpenProfile();
   stopSpeech();
+  unmountAssistance?.();
+  unmountAssistance = undefined;
   monitorSharedDevice();
   unmountVault?.();
   unmountVault = undefined;
@@ -195,7 +199,7 @@ function render() {
   const opportunity = catalogParams.get('opportunity') ?? '';
   const navLink = (href, label, symbol) => {
     const current = activePage === href || (href === '#explore' && activePage.startsWith('#explore-'))
-      || (href === '#activity' && (library || vault));
+      || (href === '#activity' && library);
     return `<a href="${href}"${current ? ' aria-current="page"' : ''}>${icon(symbol)}<span>${label}</span></a>`;
   };
   const hasAccountAccess = Boolean(account && (account.email_verified_at || account.requires_email_verification === false));
@@ -222,11 +226,11 @@ function render() {
       <div class="preferences"><button id="language" lang="${language === 'en' ? 'kn' : 'en'}">${language === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
       <button id="theme" aria-label="${language === 'kn' ? 'ಕತ್ತಲೆ ರೂಪ ಬದಲಿಸಿ' : 'Toggle dark mode'}" aria-pressed="${dark}">${dark ? '☀' : '☾'}</button>
       <button id="assisted-view" type="button" aria-pressed="false">${language === 'kn' ? 'ಸರಳ ನೋಟ' : 'Easy view'}</button></div>
-      ${showNavigation ? `<div class="header-navigation"><nav aria-label="${language === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary'}">${navLink('#home', t.home, 'home')}${navLink('#explore', t.explore, 'explore')}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity', 'activity')}${navLink('#profile', a.profile, 'profile')}</nav>${assistanceBar(language)}</div>` : ''}
+      ${showNavigation ? `<div class="header-navigation"><nav aria-label="${language === 'kn' ? 'ಮುಖ್ಯ ಸಂಚರಣೆ' : 'Primary'}">${navLink('#home', t.home, 'home')}${navLink('#explore', t.explore, 'explore')}${navLink('#docs', language === 'kn' ? 'ದಾಖಲೆಗಳು' : 'Documents', 'documents')}${navLink('#activity', language === 'kn' ? 'ನನ್ನ ಚಟುವಟಿಕೆ' : 'My Activity', 'activity')}${navLink('#profile', a.profile, 'profile')}</nav>${assistanceBar(language)}</div>` : ''}
     </div></div>
     ${hasAccountAccess ? profileSwitcher(language, account) : ''}
     ${hasAccountAccess && !showNavigation ? assistanceBar(language) : ''}
-    ${hasAccountAccess && screen !== 'home' ? proactiveGuidance(language, route, account) : ''}
+    ${hasAccountAccess ? proactiveGuidance(language, route, account) : ''}
     ${showNavigation && route !== '#home' ? `<div class="page-context"><a href="${backTarget}" id="page-back">← ${language === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</a><a href="#guide">${language === 'kn' ? 'ಸಹಾಯ' : 'Help'} →</a></div>` : ''}
     ${admin ? adminSection(language) : vault ? vaultScreen(language, account, vaultParams) : accountRoute ? accountScreen(language, route, googleEnabled, account) : library ? `<main>${catalogSection(language, true, activityView)}</main>` : `<main id="home" data-screen="${screen}">
       ${homeDashboard(language, needsProfile)}
@@ -363,13 +367,10 @@ function render() {
     localStorage.setItem('cme-assisted-view', String(enabled));
     updateEasyView(enabled);
   };
-  bindAssistance(language, account?.id);
+  bindProactiveGuidance(language, account, route);
+  unmountAssistance = bindAssistance(language, account?.id);
   if (screen === 'home') bindFeaturedOpportunity(language, account?.id);
-  bindProfileSwitcher(account, language, selected => updateAccount(selected, '#home'));
-  bindProactiveGuidance(language, account);
-  if (screen === 'home' && routeChanged && account?.details?.spokenInstructions === 'yes') {
-    speak(document.querySelector('.home-hero-description').textContent, language);
-  }
+  bindProfileSwitcher(account, language, selected => updateAccount(selected, vault ? '#docs' : '#home'));
   if (admin) {
     bindAdmin(language);
     return;
@@ -520,6 +521,7 @@ window.addEventListener('beforeunload', event => {
   }
 });
 window.addEventListener('hashchange', () => {
+  if (!appReady) return;
   render();
   if (location.hash === '#home') { window.scrollTo(0, 0); return; }
   const section = document.getElementById(location.hash.slice(1));
@@ -527,16 +529,40 @@ window.addEventListener('hashchange', () => {
   else window.scrollTo(0, 0);
 });
 
-app.innerHTML = '<main class="profile-page"><h1>Check My Eligibility</h1><p role="status">Checking your session…</p></main>';
+const startupStatus = document.querySelector('#app-startup-status');
+const startupRetry = document.querySelector('#app-startup-retry');
+const startupScreen = startupStatus.closest('main');
+applyTheme();
+document.documentElement.lang = language;
+startupStatus.textContent = language === 'kn' ? 'ನಿಮ್ಮ ಅಧಿವೇಶನವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…' : 'Checking your session…';
+startupRetry.textContent = language === 'kn' ? 'ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ' : 'Reload page';
+
+async function restoreSession() {
+  const activeProfile = sessionStorage.getItem('cme-active-person');
+  const signal = AbortSignal.timeout(12_000);
+  try {
+    account = await accountRequest('GET', undefined, activeProfile, signal);
+  } catch (error) {
+    if (!activeProfile || error.message !== 'not_found') throw error;
+    sessionStorage.removeItem('cme-active-person');
+    account = await accountRequest('GET', undefined, undefined, signal);
+  }
+  applyAccountPreferences(account);
+}
+
 Promise.all([
-  accountRequest('GET', undefined, sessionStorage.getItem('cme-active-person'))
-    .catch(() => {
-      sessionStorage.removeItem('cme-active-person');
-      return accountRequest();
-    })
-    .then(saved => { account = saved; applyAccountPreferences(account); }).catch(() => {}),
+  restoreSession(),
   fetch('/api/account?view=google-config', { signal: AbortSignal.timeout(3000) }).then(response => response.json())
     .then(data => { googleEnabled = data.enabled === true; }).catch(() => {}),
   fetch('/api/scam', { signal: AbortSignal.timeout(3000) }).then(response => response.json())
     .then(data => { reputationEnabled = data.reputationEnabled === true; }).catch(() => {})
-]).finally(render);
+]).then(() => {
+  render();
+  appReady = true;
+}).catch(error => {
+  console.error('Check My Eligibility could not open the session.', error);
+  if (!startupStatus.isConnected) app.replaceChildren(startupScreen);
+  startupStatus.textContent = language === 'kn' ? 'ಅಧಿವೇಶನ ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ.' :
+    'The session could not load. Reload the page to try again.';
+  startupRetry.hidden = false;
+});

@@ -159,6 +159,13 @@ article a { display: inline-block; padding: 7px 0; font-weight: 650; }
 .next-step-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .next-step-tools button { font-size: .88rem; }
 .next-step-guide p { margin: 3px 0 0; max-width: 72ch; }
+.next-step-guide[hidden], .next-step-guide [hidden] { display: none; }
+#guidance-spotlight { position: fixed; z-index: 9; pointer-events: none; width: max-content; max-width: min(28rem, calc(100vw - 16px));
+  padding: .5rem .7rem; border: 1px solid var(--guide-outline); border-radius: .5rem; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion=true]) .guided-target { animation: guidance-pulse 700ms ease-out; }
+  @keyframes guidance-pulse { from { outline-offset: 9px; } to { outline-offset: 5px; } }
+}
 .recommended-action { outline: 4px solid var(--guide-outline) !important; outline-offset: 4px; }
 .profile-categories .profile-fields { display: block; }
 .profile-categories .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -420,7 +427,7 @@ main[data-screen=erasmus-eligibility] > #erasmus-eligibility { display: block; m
     z-index: 7;
     inset: auto 0 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 2px;
     padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
     background: var(--surface);

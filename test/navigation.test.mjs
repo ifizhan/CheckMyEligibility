@@ -5,6 +5,7 @@ import { assistanceBar } from '../src/assistance.js';
 import { activityHub, exploreHub } from '../src/information-architecture.js';
 import { matchesActivityView } from '../src/opportunities.js';
 import { proactiveGuidance } from '../src/proactive-guidance.js';
+import { guidanceSteps } from '../src/guidance-context.js';
 
 const completeAccount = { email_verified_at: '2026-11-28', name: 'Student', state: 'Karnataka', district: 'Mangaluru', categories: ['student'], details: {
   dateOfBirth: '2005-01-01', gender: 'Prefer not to disclose', mobile: '9876543210', preferredLanguage: 'en', country: 'India',
@@ -61,8 +62,8 @@ test('compact assistance exposes one top-level control and keeps secondary tools
   const html = assistanceBar('en');
   assert.equal((html.match(/id="assist-toggle"/g) ?? []).length, 1);
   assert.match(html, /id="assist-tools" class="assist-tools" hidden/);
-  assert.match(html, /Read for Me/);
-  assert.match(html, /Voice Assistant/);
+  assert.match(html, /Read This Page/);
+  assert.match(html, /Ask Assistant/);
   assert.match(html, /Show Me What to Do/);
   assert.ok(html.indexOf('id="assist-speak"') < html.indexOf('id="assist-tools"'));
 });
@@ -74,15 +75,18 @@ test('profile completion confirmation remains available after onboarding', () =>
 test('incomplete returning profiles can reopen guided onboarding', () => {
   const account = { email_verified_at: '2026-11-28', name: 'Student', state: 'Karnataka', district: '', categories: ['student'], details: {} };
   assert.equal(resolveScreen('#onboarding', account), '#onboarding');
-  assert.match(proactiveGuidance('en', '#home', account), /Start My Profile/);
-  assert.match(proactiveGuidance('en', '#home', account), /href="#onboarding"/);
+  const [step] = guidanceSteps('en', '#home', account, { querySelector: () => null, querySelectorAll: () => [] });
+  assert.match(step.message, /finish your profile/);
+  assert.equal(step.href, '#onboarding');
 });
 
 test('profile completion route recommends the eligibility check even when optional profile fields remain', () => {
   const account = completeAccount;
   const html = proactiveGuidance('en', '#profile-complete', account);
-  assert.match(html, /Your profile is ready/);
-  assert.match(html, /href="#find-benefits"/);
+  assert.match(html, /id="next-step-action"/);
+  const [step] = guidanceSteps('en', '#profile-complete', account, { querySelector: () => null, querySelectorAll: () => [] });
+  assert.match(step.message, /Your profile is ready/);
+  assert.equal(step.href, '#find-benefits');
 });
 
 test('saved opportunities and tracked applications stay in separate activity views', () => {

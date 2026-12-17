@@ -1,5 +1,5 @@
 import { findGuideTopics } from './guide-data.js';
-import { speak } from './speech.js';
+import { listen, speak } from './speech.js';
 import { profileUrl } from './managed-profiles.js';
 
 const words = {
@@ -231,27 +231,19 @@ export function bindGuide(language, account) {
     microphone.hidden = false;
     document.querySelector('#guide-voice-notice').hidden = false;
     microphone.onclick = () => {
-      const recognition = new SpeechRecognition();
-      recognition.lang = language === 'kn' ? 'kn-IN' : 'en-IN';
       microphone.textContent = t.listening;
-      microphone.disabled = true;
       const reset = () => {
         delete guide.dataset.listening;
         microphone.textContent = t.voice;
-        microphone.disabled = false;
       };
-      recognition.onresult = event => {
-        field.value = event.results[0][0].transcript.slice(0, 300);
-      };
-      recognition.onerror = () => add(output, 'p', t.voiceError);
-      recognition.onend = reset;
-      recognition.onstart = () => { guide.dataset.listening = 'true'; };
-      try {
-        recognition.start();
-      } catch {
+      guide.dataset.listening = 'true';
+      listen(microphone, language, transcript => {
+        field.value = transcript.slice(0, 300);
+        field.focus();
+      }, () => {
         reset();
         add(output, 'p', t.voiceError);
-      }
+      }, reset);
     };
   }
 }

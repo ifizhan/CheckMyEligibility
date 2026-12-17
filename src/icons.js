@@ -6,6 +6,7 @@ const paths = {
   search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
   saved: '<path d="M6 4h12v16l-6-4-6 4z"/>',
   documents: '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
+  upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/>',
   scholarship: '<path d="m2 9 10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5m3-1v5"/>',
   scheme: '<path d="m3 8 9-5 9 5zM3 20h18M6 10v7m4-7v7m4-7v7m4-7v7"/>',
   calendar: '<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3v5m8-5v5M4 11h16"/>',
