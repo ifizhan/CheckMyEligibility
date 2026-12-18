@@ -36,8 +36,6 @@ export function vaultMarkup(language, account, t, params) {
         <form id="vault-upload"><div class="questions">
           <label>${t.name}<input name="name" required maxlength="100"></label>
           <label>${t.category}<select name="category" required><option value="">${t.chooseCategory}</option>${categories(language, false, documentCategoriesForAge(age))}</select></label>
-          <label>${t.issued}<input type="date" name="issued"></label>
-          <label>${t.expires}<input type="date" name="expires"></label>
         </div><fieldset name="school"><legend>${kn ? 'ಶೈಕ್ಷಣಿಕ ವಿವರಗಳು' : 'Academic details'}</legend><div class="questions">
           ${academicFields(kn)}
         </div></fieldset>
@@ -50,6 +48,7 @@ export function vaultMarkup(language, account, t, params) {
       </article>
       <div id="vault-suggestion"></div>
       <section id="vault-browse" aria-labelledby="vault-browse-title"${checklist ? ' hidden' : ''}>
+        <div id="vault-document-options" class="vault-list"></div>
         <div class="document-library-row"><h2 id="vault-browse-title">${t.saved}</h2><p id="vault-count" role="status"></p></div>
         <div class="document-library-filters">
           <label>${t.search}<input id="vault-search" type="search" placeholder="${t.searchHint}" autocomplete="off"></label>
@@ -69,15 +68,18 @@ export function vaultMarkup(language, account, t, params) {
               <label>${kn ? 'ಪೂರ್ಣಗೊಂಡ ಹಂತ' : 'Last completed stage'}<select name="completedStage">${stageOptions(academicStages.filter(([key]) => key !== 'latest'), kn)}</select></label>
               <label>${kn ? 'ಪೂರ್ಣಗೊಂಡ ತರಗತಿ' : 'Last completed school class'}<input name="completedClass" type="number" min="1" max="12"></label>
               <label>${kn ? 'ಶೈಕ್ಷಣಿಕ ವರ್ಷ' : 'Completed academic year'}<input name="completedAcademicYear" placeholder="2025-26" maxlength="7" pattern="(19|20)[0-9]{2}(-[0-9]{2})?"></label>
-              <label>${kn ? 'ಪೂರ್ಣಗೊಂಡ ಅವಧಿ' : 'Completed period'}<select name="completedPeriod">${stageOptions(academicPeriods, kn)}</select></label>
-              <label>${kn ? 'ಪೂರ್ಣಗೊಂಡ ಅವಧಿ ಸಂಖ್ಯೆ' : 'Completed term number'}<input name="completedTerm" type="number" min="1" max="12"></label>
               <label>${kn ? 'ಪ್ರಗತಿಯ ಸ್ಥಿತಿ' : 'Progress update'}<select name="academicProgressStatus">${stageOptions([
                 ['advanced', 'Moved to the next class or term', 'ಮುಂದಿನ ತರಗತಿ ಅಥವಾ ಅವಧಿಗೆ ಹೋಗಿದ್ದಾರೆ'], ['unchanged', 'Still in the same class', 'ಅದೇ ತರಗತಿಯಲ್ಲಿದ್ದಾರೆ'],
                 ['waiting', 'Waiting for results', 'ಫಲಿತಾಂಶಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದ್ದಾರೆ'], ['repeating', 'Repeating the class or term', 'ತರಗತಿ ಅಥವಾ ಅವಧಿ ಪುನರಾವರ್ತನೆ'],
                 ['changed', 'Changed course', 'ಕೋರ್ಸ್ ಬದಲಿಸಿದ್ದಾರೆ'], ['discontinued', 'Discontinued studies', 'ಅಧ್ಯಯನ ನಿಲ್ಲಿಸಿದ್ದಾರೆ']
               ], kn)}</select></label>
-              <label>${kn ? 'ಮತ್ತೆ ಪರಿಶೀಲಿಸುವ ದಿನ' : 'Remind me to review on'}<input type="date" name="academicReviewOn"></label>
+              <label>${kn ? 'ಮತ್ತೆ ಪರಿಶೀಲಿಸುವ ದಿನ' : 'Remind me to review on'}<input type="date" name="academicReviewOn" min="${localCalendarDate()}" aria-describedby="academic-reminder-hint">
+                <small id="academic-reminder-hint">${kn ? 'ಇಂದಿನ ಅಥವಾ ಮುಂದಿನ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' : 'Choose today or a future date.'}</small></label>
             </div>
+            <details><summary>${kn ? 'ಪರೀಕ್ಷೆಯ ಅವಧಿ (ಐಚ್ಛಿಕ)' : 'Exam period (optional)'}</summary>
+              <label>${kn ? 'ಫಲಿತಾಂಶದ ಅವಧಿ' : 'What period does the result cover?'}<select name="completedPeriod">${stageOptions(academicPeriods, kn)}</select></label>
+              <label hidden><span></span><select name="completedTerm"></select></label>
+            </details>
             <label class="inline-check"><input type="checkbox" name="confirmed" required> ${kn ? 'ದಾಖಲಿಸಿದ ಹಂತ ನಿಜವಾಗಿಯೂ ಪೂರ್ಣಗೊಂಡಿದೆ ಅಥವಾ ಪ್ರಗತಿ ಖಚಿತವಾಗಿಲ್ಲ.' : 'I’ve recorded only completed study. I can leave fields blank if I’m unsure.'}</label>
           </fieldset>
           <button class="secondary-action">${t.save}</button><p role="status"></p>
@@ -159,6 +161,8 @@ export function mountVault(language, account, params, t) {
   $('#vault-profile-name').textContent = account.name;
 
   const errors = {
+    document_mismatch: pick('This appears to be a different kind of document. Choose the correct file.', 'ಇದು ಬೇರೆ ವಿಧದ ದಾಖಲೆಯಂತೆ ಕಾಣುತ್ತದೆ. ಸರಿಯಾದ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ.'),
+    document_uncertain: pick('The document type could not be confirmed.', 'ದಾಖಲೆಯ ವಿಧವನ್ನು ಖಚಿತಪಡಿಸಲಾಗಲಿಲ್ಲ.'),
     vault_locked: pick('Unlock the vault to continue.', 'ಮುಂದುವರಿಯಲು ಖಾಸಗಿ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಿರಿ.'),
     access_expired: pick('The link expired. Open the document again.', 'ಲಿಂಕ್ ಅವಧಿ ಮುಗಿದಿದೆ. ದಾಖಲೆಯನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.'),
     invalid_credentials: pick('Check your account password and try again.', 'ಪಾಸ್‌ವರ್ಡ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'),
@@ -215,8 +219,12 @@ export function mountVault(language, account, params, t) {
   function directUpload(category, stage, replacement = null, focusFile = false) {
     if (addDocument.hidden) return;
     fileToReplace = replacement;
-    if (category) categoryField.value = category;
-    if (stage) upload.elements.namedItem('stage').value = stage;
+    if (category) {
+      categoryField.value = category;
+      upload.elements.namedItem('name').value = documentLabel(category, language);
+    }
+    categoryField.closest('label').hidden = Boolean(category);
+    upload.elements.namedItem('stage').value = stage || '';
     syncUpload();
     setUploadOpen(true);
     upload.elements.namedItem(focusFile ? 'file' : 'name').focus();
@@ -499,6 +507,37 @@ export function mountVault(language, account, params, t) {
       for (const doc of entries) paintDocument(grid, doc);
     }
   }
+  function paintUploadOptions() {
+    const panel = $('#vault-document-options');
+    panel.replaceChildren();
+    if (slug || addDocument.hidden) return;
+    const categories = new Set(account.categories);
+    const details = account.details ?? {};
+    const options = [];
+    if (age === 0 || details.birthCertificate === 'yes') options.push(['birth']);
+    if (age === 0 && details.guardianRelationship) options.push(['guardian']);
+    if (categories.has('low-income') || ['yes', 'expired'].includes(details.incomeCertificate)) options.push(['income']);
+    if (categories.has('farmer') || categories.has('agricultural-worker')) {
+      options.push(['farmer-registration']);
+      if (details.landOwnership === 'Owned') options.push(['land-record']);
+    }
+    if (categories.has('labourer') || categories.has('construction-worker')) options.push(['labour-registration']);
+    if (categories.has('senior') || categories.has('retired')) options.push(['pension'], ['domicile']);
+    if (details.studyStatus !== 'never' && age !== 0 && education.educationHistory !== 'no') {
+      if (education.completedClass) options.push(['marksheet', knownClasses[education.completedClass] || 'latest']);
+      if (education.completedStage && !education.completedClass) options.push(['marksheet', education.completedStage]);
+      if (education.educationHistory === 'current') options.push(['bonafide'], ['admission']);
+    }
+    for (const [category, stage] of options) {
+      if (!documentCategoriesForAge(age).includes(category)) continue;
+      const card = add(panel, 'article');
+      const stageLabel = academicStages.find(([key]) => key === stage)?.[kn ? 2 : 1];
+      add(card, 'h3', stageLabel || documentLabel(category, language));
+      const saved = docs.find(doc => doc.category === category && doc.state === 'ready' && (!stage || doc.document_meta?.stage === stage));
+      if (saved) button(card, t.preview, () => openViewer(saved));
+      else button(card, pick('Upload file', 'ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ'), () => directUpload(category, stage, null, true));
+    }
+  }
   function paintDocument(grid, doc) {
       const card = add(grid, 'article');
       card.dataset.documentId = doc.id;
@@ -579,7 +618,7 @@ export function mountVault(language, account, params, t) {
       clearTimeout(lockTimer);
       lockTimer = setTimeout(() => lock(), Math.max(0, result.unlockRemainingMs ?? 0));
     }
-    if (!slug) paint();
+    if (!slug) { paint(); paintUploadOptions(); }
     paintPlan();
     paintReminders();
   }
@@ -604,17 +643,60 @@ export function mountVault(language, account, params, t) {
   const history = form.elements.namedItem('history');
   const educationHistory = form.elements.namedItem('educationHistory');
   const syncHistory = () => { history.hidden = history.disabled = !['yes', 'current'].includes(educationHistory.value); };
+  const period = form.elements.namedItem('completedPeriod');
+  const term = form.elements.namedItem('completedTerm');
+  function syncPeriod(value) {
+    const names = {
+      semester: pick('Semester', 'ಸೆಮಿಸ್ಟರ್'),
+      trimester: pick('Trimester', 'ತ್ರೈಮಾಸಿಕ'),
+      other: pick('Term', 'ಅವಧಿ')
+    };
+    const name = names[period.value];
+    const label = term.closest('label');
+    label.hidden = term.disabled = !name;
+    label.querySelector('span').textContent = pick('Which one did you finish?', 'ನೀವು ಯಾವುದನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದ್ದೀರಿ?');
+    term.replaceChildren(new Option(pick('Select (optional)', 'ಆಯ್ಕೆಮಾಡಿ (ಐಚ್ಛಿಕ)'), ''));
+    if (name) {
+      for (let i = 1; i <= 12; i++) term.add(new Option(name + ' ' + i, String(i)));
+      term.value = value || '';
+    }
+  }
+  period.onchange = () => syncPeriod('');
+  syncPeriod(education.completedTerm);
   educationHistory.onchange = syncHistory;
   syncHistory();
   const academicStatus = form.querySelector('[role=status]');
+  const reviewDate = form.elements.namedItem('academicReviewOn');
+  const pastDateMessage = pick('Choose today or a future date for your review reminder.', 'ಪರಿಶೀಲನಾ ಜ್ಞಾಪನೆಗಾಗಿ ಇಂದಿನ ಅಥವಾ ಮುಂದಿನ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆಮಾಡಿ.');
+  reviewDate.addEventListener('invalid', () => {
+    if (reviewDate.validity.rangeUnderflow) academicStatus.textContent = pastDateMessage;
+  });
+  reviewDate.addEventListener('input', () => {
+    if (academicStatus.textContent === pastDateMessage) academicStatus.textContent = '';
+  });
   submit(form, async fields => {
     academicStatus.textContent = '';
     const details = values(fields, academicReviewKeys);
+    reviewDate.min = localCalendarDate();
+    if (details.academicReviewOn && details.academicReviewOn < reviewDate.min) {
+      academicStatus.textContent = pastDateMessage;
+      reviewDate.focus();
+      return;
+    }
     details.confirmed = fields.has('confirmed');
     const response = await fetch(profileUrl('/api/account', account.id), json('POST', { action: 'academic-review', details }));
-    if (!response.ok) throw new Error('failed');
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      if (result?.error === 'past_reminder_date') {
+        academicStatus.textContent = pastDateMessage;
+        reviewDate.focus();
+        return;
+      }
+      throw new Error('failed');
+    }
     education = academicRecord((await response.json()).account.details);
     for (const key of academicReviewKeys) form.elements.namedItem(key).value = education[key] || '';
+    syncPeriod(education.completedTerm);
     academicStatus.textContent = pick('Education history saved.', 'ಶಿಕ್ಷಣ ಇತಿಹಾಸ ಉಳಿಸಲಾಗಿದೆ.');
     paintPlan();
     paintReminders();
@@ -650,11 +732,19 @@ export function mountVault(language, account, params, t) {
     uploadStatus.textContent = t.screening;
     suggestion.replaceChildren();
     cancelUpload.disabled = true;
-    const result = await request('', { method: 'POST', body: file, headers: {
+    const send = confirmed => request('', { method: 'POST', body: file, headers: {
       'Content-Type': file.type, 'X-Document-Name': encodeURIComponent(name), 'X-Document-Category': category,
       'X-Document-Issued': issued, 'X-Document-Expires': expires, 'X-Document-Academic': JSON.stringify(meta),
-      'X-Document-Consent': '1', 'X-Guardian-Confirmed': fields.has('guardian') ? '1' : '0'
-    } }, uploadStatus).finally(() => { cancelUpload.disabled = false; });
+      'X-Document-Consent': '1', 'X-Guardian-Confirmed': fields.has('guardian') ? '1' : '0',
+      'X-Document-Type-Confirmed': confirmed ? '1' : '0'
+    } }, uploadStatus);
+    let result;
+    try {
+      result = await send(false);
+    } catch (error) {
+      if (error.message !== 'document_uncertain' || !confirm(pick('We could not identify the document type. Have you checked that this is the correct document?', 'ದಾಖಲೆಯ ವಿಧ ಖಚಿತವಾಗಲಿಲ್ಲ. ಸರಿಯಾದ ದಾಖಲೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿದ್ದೀರಾ?'))) throw error;
+      result = await send(true);
+    } finally { cancelUpload.disabled = false; }
     const replaced = fileToReplace?.category === category ? fileToReplace : null;
     fileToReplace = null;
     upload.reset();

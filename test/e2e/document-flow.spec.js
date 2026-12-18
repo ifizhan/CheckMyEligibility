@@ -56,6 +56,15 @@ test('document planning, confirmed academic review, institution search and share
     await education.locator('[name=completedClass]').fill('10');
     await education.locator('[name=academicProgressStatus]').selectOption('waiting');
     await education.locator('[name=confirmed]').check();
+    await education.getByLabel('Remind me to review on').fill('2020-01-01');
+    await education.getByRole('button', { name: 'Save changes' }).click();
+    await expect(education.getByRole('status')).toHaveText('Choose today or a future date for your review reminder.');
+    const pastReminder = await page.request.post('/api/account', { data: { action: 'academic-review', details: {
+      educationHistory: 'current', academicReviewOn: '1999-01-01', confirmed: true
+    } } });
+    expect(pastReminder.status()).toBe(400);
+    expect(await pastReminder.json()).toMatchObject({ error: 'past_reminder_date' });
+    await education.getByLabel('Remind me to review on').fill('');
     await education.getByRole('button', { name: 'Save changes' }).click();
     await expect(education.getByRole('status')).toHaveText('Education history saved.');
     const { account } = await (await page.request.get('/api/account')).json();

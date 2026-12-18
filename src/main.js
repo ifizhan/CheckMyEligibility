@@ -90,10 +90,6 @@ function applyTheme() {
 
 function applyAccountPreferences(next) {
   const details = next?.details ?? {};
-  if (['en', 'kn'].includes(details.preferredLanguage)) {
-    language = details.preferredLanguage;
-    localStorage.setItem('language', language);
-  }
   const savedTheme = localStorage.getItem('theme');
   dark = (savedTheme ?? details.preferredTheme) === 'dark';
   document.documentElement.dataset.textSize = ['large', 'extra-large'].includes(details.textSize) ? details.textSize : 'normal';

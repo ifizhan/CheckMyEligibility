@@ -45,7 +45,7 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await page.locator('input[name="dateOfBirth"]').fill(tomorrow);
       await page.locator('select[name="gender"]').selectOption('Prefer not to disclose');
       await page.locator('input[name="mobile"]').fill('9876543210');
-      await page.locator('select[name="preferredLanguage"]').selectOption('en');
+      await expect(page.locator('select[name="preferredLanguage"]')).toHaveValue('en');
       await page.getByRole('button', { name: /Next/ }).click();
       await expect(page.locator('#account-status')).toHaveText('Please enter a valid date of birth.');
       await expect(page.locator('input[name="dateOfBirth"]')).toHaveAttribute('aria-invalid', 'true');
@@ -65,13 +65,18 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await expect(page.locator('[data-profile-categories="farmer agricultural-worker"]')).toHaveAttribute('data-relevant', 'true');
       await farmer.uncheck();
       await page.locator('input[name="occupationChoice"][value="school-student"]').check();
+      await expect(page.locator('[name=occupationChoice][value=government-employee]')).toBeHidden();
       await expect(page.locator('.profile-education')).toHaveAttribute('data-relevant', 'true');
       await expect(page.locator('[data-profile-categories="farmer agricultural-worker"]')).toHaveAttribute('data-relevant', 'false');
       await page.getByRole('button', { name: /Next/ }).click();
-      await page.locator('[name=educationLevel]').selectOption('Primary education');
+      await expect(page.locator('[name=educationLevel]')).toBeHidden();
       await page.locator('[name=schoolBoard]').selectOption('karnataka');
-      await expect(page.locator('[name=schoolClass] option')).toHaveCount(6);
+      await expect(page.locator('[name=schoolClass] option')).toHaveCount(13);
       await page.locator('[name=schoolClass]').selectOption('5');
+      await page.getByLabel('School name').fill('Mountain View');
+      await page.getByRole('button', { name: /Mountain View Public School/ }).click();
+      await expect(page.locator('[name=institutionState]')).toHaveValue('Karnataka');
+      await expect(page.locator('[name=institutionDistrict]')).toHaveValue('Chikkamagaluru');
       await expect(page.locator('#qualification-suggestion')).toContainText('Class 4 completed');
       await page.locator('[name=qualificationCode]').selectOption('class-4');
       await page.locator('[name=gradingFormat]').selectOption('marks');
@@ -87,7 +92,6 @@ test('new account receives validated onboarding and photo cropping', async ({ pa
       await page.locator('#previous-profile-step').click();
       await expect(page.getByPlaceholder('Search occupations')).toBeVisible();
       await page.getByRole('button', { name: /Next/ }).click();
-      await page.locator('select[name="educationLevel"]').selectOption('Secondary education');
       await page.locator('[name=schoolClass]').selectOption('9');
       await page.getByRole('button', { name: /Next/ }).click();
       await page.getByRole('button', { name: /Next/ }).click();

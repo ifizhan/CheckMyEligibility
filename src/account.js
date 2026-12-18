@@ -1,6 +1,7 @@
 import { profileUrl } from './managed-profiles.js';
 import { bindProfileEditor, bindProfilePhoto, collectProfile, focusProfileField, profilePanel } from './profile-ui.js';
-import { validDateOfBirth, validateProfilePayload } from './profile-fields.js';
+import { ageFromDateOfBirth, validDateOfBirth, validateProfilePayload } from './profile-fields.js';
+import { certificateReferences, documentLabel } from './document-types.js';
 import { speak } from './speech.js';
 import { editorialPhoto, editorialPhotoCredit } from './editorial-art.js';
 
@@ -25,14 +26,15 @@ const words = {
     exportReport: 'Save student report as PDF', exportData: 'Export raw data (JSON)', logout: 'Sign out', remove: 'Delete account', removeHelp: 'Enter your password to permanently delete your account and saved profile.',
     forgot: 'Forgot password?', reset: 'Reset password', verify: 'Verify email', verified: 'Email verified',
     sendVerification: 'Send verification link', verificationSent: 'Verification link requested. Check your inbox.',
-    recoverySent: 'For a verified account, look for the reset link in your inbox or spam folder. You can retry below.',
+    recoverySent: 'If a reset link can be sent to this address, check your inbox and spam folder.',
     email_unavailable: 'Password reset by email is currently unavailable. If you linked Google sign-in, you can use it from the sign-in page.',
     email_test_sender: 'The app is using a test email sender. Password-reset emails are unavailable until a verified sending domain is configured.',
-    email_delivery_failed: 'We could not send your verification email. Please try again later.', bad_email_link: 'This link is invalid or has expired.',
+    email_delivery_failed: 'We could not send the email. Please try again later.', bad_email_link: 'This link is invalid or has expired.',
     verificationOptional: 'Email verification is optional during the pilot. Password recovery by email may be unavailable until a sending domain is connected.',
     resetDone: 'Password updated. You can now sign in.',
     documents_remaining: 'Delete your files from My documents before deleting your account.',
     busy: 'Please wait…', unavailable: 'The account service is unavailable. Try again.',
+    profile_changed: 'This profile changed during the save. Try again.',
     api_missing: 'This preview is missing the account API. Open the address printed by npm run dev.',
     invalid_request: 'Check the form fields and try again.', invalid_registration: 'Enter your name and matching passwords of at least 12 characters.',
     invalid_credentials: 'Check the email and password you used to create your account on this site.',
@@ -84,6 +86,7 @@ const words = {
     resetDone: 'ಗುಪ್ತಪದ ಬದಲಾಗಿದೆ. ಈಗ ಲಾಗಿನ್ ಮಾಡಬಹುದು.',
     documents_remaining: 'ಖಾತೆಯನ್ನು ಅಳಿಸುವ ಮೊದಲು ನನ್ನ ದಾಖಲೆಗಳಿಂದ ನಿಮ್ಮ ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಿ.',
     busy: 'ದಯವಿಟ್ಟು ಕಾಯಿರಿ…', unavailable: 'ಖಾತೆ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    profile_changed: 'ಉಳಿಸುವಾಗ ಪ್ರೊಫೈಲ್ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
     api_missing: 'ಈ ಪೂರ್ವವೀಕ್ಷಣೆಯಲ್ಲಿ ಖಾತೆ ಸೇವೆ ಇಲ್ಲ. npm run dev ತೋರಿಸುವ ವಿಳಾಸವನ್ನು ತೆರೆಯಿರಿ.',
     invalid_request: 'ಫಾರ್ಮ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', invalid_registration: 'ಹೆಸರು ಮತ್ತು ಹೊಂದಾಣಿಕೆಯಾಗುವ ಕನಿಷ್ಠ 12 ಅಕ್ಷರಗಳ ಗುಪ್ತಪದಗಳನ್ನು ನಮೂದಿಸಿ.',
     invalid_credentials: 'ಈ ತಾಣದಲ್ಲಿ ಖಾತೆ ತೆರೆಯಲು ಬಳಸಿದ ಇಮೇಲ್ ಮತ್ತು ಗುಪ್ತಪದವನ್ನು ಪರಿಶೀಲಿಸಿ.',
@@ -186,6 +189,15 @@ export function accountScreen(language, route, googleEnabled, account) {
       ${route === '#profile' && hasAccess && !account.profile_owner_id && import.meta.env.VITE_FIREBASE_VAPID_KEY ? `<div><button type="button" class="secondary-action" id="register-push">${language === 'kn' ? 'ಪುಶ್ ಜ್ಞಾಪನೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable push reminders'}</button><p id="push-status" role="status"></p></div>` : ''}
       ${googleEnabled && !verify && !account.profile_owner_id && !account.google_linked ? `<button class="secondary-action" id="google-link" type="button">${t.googleLink}</button>` : ''}
       ${route === '#profile' && hasAccess && !account.profile_owner_id ? `<details id="sessions"><summary>${language === 'kn' ? 'ಸಕ್ರಿಯ ಅಧಿವೇಶನಗಳು' : 'Active sessions'}</summary><div role="status"></div></details>` : ''}
+      ${route === '#profile' && hasAccess && !account.profile_owner_id ? `<details><summary>${language === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ' : 'Change password'}</summary>
+        ${account.email_verified_at ? '' : `<p>${language === 'kn' ? 'ಇಮೇಲ್ ಮೂಲಕ ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ಮೊದಲು ನಿಮ್ಮ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ.' : 'Verify your email from this profile to enable email recovery. You can change your password here using your current password.'}</p>`}
+        <form id="change-password-form">
+          <label>${language === 'kn' ? 'ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್' : 'Current password'}<input type="password" name="currentPassword" autocomplete="current-password" maxlength="128" required></label>
+          <label>${t.password}<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <label>${t.confirm}<input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <button class="action" type="submit">${language === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ' : 'Save new password'}</button>
+          <a href="#forgot-password">${t.forgot}</a>
+        </form></details>` : ''}
       ${account.profile_owner_id ? '' : `<details class="account-delete"><summary>${t.remove}</summary><p>${t.removeHelp}</p>
         <form id="delete-form"><label for="remove-password">${t.password}</label><input id="remove-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
         <button type="submit" class="secondary-action">${t.remove}</button></form>
@@ -231,6 +243,7 @@ export function bindAccountScreen(language, route, account, update) {
   const t = words[language];
   const status = document.querySelector('#account-status');
   function bind(form, perform) {
+    if (!form) return;
     form.onsubmit = async event => {
       event.preventDefault();
       const button = form.querySelector('[type=submit]');
@@ -257,6 +270,10 @@ export function bindAccountScreen(language, route, account, update) {
       if (action !== 'forgot-password') emailForm.hidden = true;
     });
   } else if (['#profile', '#onboarding', '#verify-account'].includes(route)) {
+    bind(document.querySelector('#change-password-form'), async data => {
+      await accountRequest('POST', { action: 'change-password', ...Object.fromEntries(data) });
+      update(null, '#login');
+    });
     const sessions = document.querySelector('#sessions');
     if (sessions) bindSessions(sessions, language, t);
     document.querySelector('#account-email').textContent = account.email;
@@ -315,9 +332,138 @@ export function bindAccountScreen(language, route, account, update) {
         delete form.dataset.dirty;
         if (details) form.profileDetails = details;
       };
+      const comparable = key => key === 'categories' ? [...(account[key] ?? [])] : account[key] ?? '';
+      const persisted = { name: comparable('name'), state: comparable('state'), district: comparable('district'),
+        categories: comparable('categories'), details: { ...account.details } };
+      const sameValue = (key, a, b) => key === 'categories'
+        ? JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
+        : String(a ?? '').trim() === String(b ?? '').trim();
+      function changedProfile(profile) {
+        const details = {};
+        for (const key of new Set([...Object.keys(persisted.details), ...Object.keys(profile.details)])) {
+          if (!sameValue(key, persisted.details[key], profile.details[key])) details[key] = profile.details[key] ?? '';
+        }
+        const changes = { details };
+        for (const key of ['name', 'state', 'district', 'categories']) {
+          if (!sameValue(key, persisted[key], profile[key])) changes[key] = profile[key];
+        }
+        return changes;
+      }
+      form.saveProfilePage = async (section, step) => {
+        const profile = collectProfile(form, form.profileDetails);
+        const changes = { details: {} };
+        const fields = new Set([...section.querySelectorAll('[name]:not(:disabled)')].map(control => control.name));
+        for (const multi of section.querySelectorAll('[data-multi-key]')) fields.add(multi.dataset.multiKey);
+        if (fields.has('existingBenefitStatus')) fields.add('existingBenefits');
+        if (fields.has('occupationChoice') || fields.has('studyStatus')) {
+          changes.categories = profile.categories;
+          for (const key of ['occupationTypes', 'studyStatus', 'educationLevel', 'education']) fields.add(key);
+        }
+        if (fields.has('dateOfBirth')) {
+          fields.add('spokenInstructions');
+          fields.add('voiceAssistance');
+          if (ageFromDateOfBirth(profile.details.dateOfBirth) === 0) fields.add('studyStatus');
+        }
+        for (const key of fields) {
+          if (['name', 'state', 'district'].includes(key)) changes[key] = profile[key];
+          else if (!['categories', 'occupationChoice'].includes(key) && !key.endsWith('Option')) changes.details[key] = profile.details[key] ?? '';
+        }
+        const patch = changedProfile(profile);
+        for (const key of Object.keys(patch.details)) if (!(key in changes.details)) delete patch.details[key];
+        for (const key of ['name', 'state', 'district', 'categories']) if (!(key in changes)) delete patch[key];
+        status.textContent = t.busy;
+        try {
+          const saved = await accountRequest('PUT', { action: 'profile-step', step, ...patch }, account.id);
+          if (!form.isConnected) return false;
+          form.profileDetails = saved.details;
+          const { details, ...properties } = patch;
+          Object.assign(persisted, properties);
+          Object.assign(persisted.details, details);
+          update(saved);
+          // Keep any edits made while the save was in flight in this tab.
+          const latest = collectProfile(form, saved.details);
+          const unchanged = Object.entries(changes.details).every(([key, value]) => sameValue(key, latest.details[key], value)) &&
+            ['name', 'state', 'district', 'categories'].every(key => !(key in changes) || sameValue(key, latest[key], changes[key]));
+          if (unchanged) {
+            delete form.dataset.dirty;
+            openProfileDrafts.delete(account.id);
+            status.textContent = language === 'kn' ? 'ಈ ಹಂತ ಉಳಿಸಲಾಗಿದೆ.' : 'This page is saved.';
+          } else {
+            status.textContent = language === 'kn' ? 'ಹೊಸ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲು ಮತ್ತೆ ಮುಂದೆ ಒತ್ತಿ.' : 'Choose Next again to save your latest changes.';
+          }
+          return unchanged;
+        } catch (error) {
+          status.textContent = Object.hasOwn(t, error.message) ? t[error.message] :
+            (language === 'kn' ? 'ಈ ಹಂತ ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಮುಂದೆ ಒತ್ತಿ.' : 'This page could not be saved. Choose Next to retry.');
+          return false;
+        }
+      };
       form.addEventListener('input', markDirty);
       form.addEventListener('change', markDirty);
       if (openProfileDrafts.has(account.id)) markDirty();
+      for (const button of form.querySelectorAll('[data-upload-certificate]')) button.onclick = async () => {
+        const card = button.closest('details');
+        const input = card.querySelector('[data-certificate-file]');
+        const feedback = card.querySelector('[data-certificate-status]');
+        const file = input.files[0];
+        const kn = language === 'kn';
+        if (!file?.size || file.size > 3_000_000) {
+          feedback.textContent = kn ? '3 MB ಒಳಗಿನ PDF, JPG ಅಥವಾ PNG ಆಯ್ಕೆಮಾಡಿ.' : 'Choose a PDF, JPG or PNG up to 3 MB.';
+          return;
+        }
+        const profile = collectProfile(form, form.profileDetails);
+        if (!validDateOfBirth(profile.details.dateOfBirth)) {
+          revealField('dateOfBirth');
+          focusProfileField(form, 'dateOfBirth', t.invalid_date_of_birth);
+          return;
+        }
+        const minor = ageFromDateOfBirth(profile.details.dateOfBirth) < 18;
+        if (!window.confirm(minor
+          ? (kn ? 'ನಾನು ಈ ಮಗುವಿನ ಪೋಷಕ ಅಥವಾ ಕಾನೂನುಬದ್ಧ ಪಾಲಕ. ಈ ದಾಖಲೆಯನ್ನು ಉಳಿಸಲು ಒಪ್ಪುತ್ತೇನೆ.' : 'I am this child’s parent or legal guardian and agree to store this document.')
+          : (kn ? 'ಈ ದಾಖಲೆ ಆಯ್ದ ವ್ಯಕ್ತಿಗೆ ಸೇರಿದ್ದು, ಉಳಿಸಲು ನನಗೆ ಅನುಮತಿ ಇದೆ.' : 'This document belongs to the selected person and I have permission to store it.'))) return;
+        button.disabled = true;
+        feedback.textContent = t.busy;
+        try {
+          const saved = await accountRequest('PUT', { action: 'profile-draft', ...profile }, account.id);
+          markSaved(saved.details);
+          const category = button.dataset.uploadCertificate;
+          const send = confirmed => fetch(profileUrl('/api/documents', account.id), { method: 'POST', body: file,
+            headers: { 'Content-Type': file.type, 'X-Document-Name': encodeURIComponent(button.dataset.documentName || documentLabel(category, language)),
+              'X-Document-Category': category, 'X-Document-Consent': '1', 'X-Guardian-Confirmed': minor ? '1' : '0',
+              'X-Document-Academic': JSON.stringify({ stage: button.dataset.documentStage || '' }),
+              'X-Document-Type-Confirmed': confirmed ? '1' : '0' } });
+          let response = await send(false);
+          let data = await response.json();
+          if (data.error === 'document_uncertain' && window.confirm(kn
+            ? 'ದಾಖಲೆಯ ವಿಧ ಖಚಿತವಾಗಲಿಲ್ಲ. ಸರಿಯಾದ ದಾಖಲೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿದ್ದೀರಾ?'
+            : 'We could not identify the document type. Have you checked that this is the correct document?')) {
+            response = await send(true);
+            data = await response.json();
+          }
+          if (!response.ok && data.error !== 'duplicate_document') throw new Error(data.error);
+          const reference = Object.hasOwn(certificateReferences, category) ? await fetch(profileUrl('/api/documents?view=select', account.id), { method: 'POST',
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.id }) })
+            : null;
+          if (reference && !reference.ok) throw new Error('document_selection_failed');
+          input.value = '';
+          feedback.textContent = kn ? 'ಉಳಿಸಲಾಗಿದೆ. ನನ್ನ ದಾಖಲೆಗಳಲ್ಲಿ ನೋಡಿ.' : 'Saved and linked. You can view it in My Documents.';
+        } catch (error) {
+          feedback.textContent = ({
+            document_mismatch: kn ? 'ಬೇರೆ ವಿಧದ ದಾಖಲೆ ಕಂಡುಬಂದಿದೆ.' : 'This looks like a different document type.',
+            unreadable: kn ? 'ಇನ್ನಷ್ಟು ಸ್ಪಷ್ಟವಾದ ಪ್ರತಿ ಆಯ್ಕೆಮಾಡಿ.' : 'Choose a clearer scan or photo.',
+            document_uncertain: kn ? 'ದಾಖಲೆಯ ವಿಧ ದೃಢಪಟ್ಟಿಲ್ಲ.' : 'Document type was not confirmed.',
+            vault_locked: kn ? 'ಮೊದಲು ನನ್ನ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಿರಿ.' : 'Unlock My Documents first.',
+            prohibited: kn ? 'ಈ ದಾಖಲೆಯನ್ನು ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ.' : 'This file contains information the vault cannot store.',
+            document_selection_failed: kn ? 'ನನ್ನ ದಾಖಲೆಗಳಲ್ಲಿ ಫೈಲ್ ಪರಿಶೀಲಿಸಿ.' : 'Check My Documents to link the saved file.'
+          })[error.message] ?? t.unavailable;
+        } finally { button.disabled = false; }
+      };
+      for (const button of form.querySelectorAll('[data-upload-certificate]')) {
+        const category = button.dataset.uploadCertificate;
+        const reference = Object.hasOwn(certificateReferences, category) && certificateReferences[category];
+        if (reference && workingAccount.details?.[reference]) button.closest('details').querySelector('[data-certificate-status]').textContent =
+          language === 'kn' ? 'ದಾಖಲೆ ಲಿಂಕ್ ಮಾಡಲಾಗಿದೆ. ನನ್ನ ದಾಖಲೆಗಳಲ್ಲಿ ನೋಡಿ.' : 'A document is linked. View it in My Documents.';
+      }
       for (const link of form.querySelectorAll('[data-profile-document]')) link.onclick = async event => {
         event.preventDefault();
         if (link.getAttribute('aria-busy') === 'true') return;
@@ -364,7 +510,8 @@ export function bindAccountScreen(language, route, account, update) {
           if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(t[error.code] ?? t.invalid_request, language);
           return;
         }
-        const saved = await accountRequest('PUT', profile, account.id);
+        const saved = await accountRequest('PUT', route === '#onboarding' ?
+          { action: 'profile-finish', ...changedProfile(profile) } : profile, account.id);
         markSaved(saved.details);
         update(saved, route === '#onboarding' ? '#profile-complete' : '#profile');
         const currentStatus = document.querySelector('#account-status');

@@ -3,6 +3,12 @@ import { ageFromDateOfBirth } from './profile-fields.js';
 const questions = {
   boardTop80: ['Were you above your Class XII board’s 80th percentile for your stream?', 'ನಿಮ್ಮ 12ನೇ ತರಗತಿ ವಿಭಾಗದಲ್ಲಿ ಮಂಡಳಿಯ 80ನೇ ಪರ್ಸೆಂಟೈಲ್‌ಗಿಂತ ಮೇಲಿದ್ದೀರಾ?', 'PM-USP uses the board percentile as an official requirement.'],
   recognizedInstitution: ['Is your institution recognised by the relevant regulator?', 'ನಿಮ್ಮ ಶಿಕ್ಷಣ ಸಂಸ್ಥೆಗೆ ಸಂಬಂಧಿತ ನಿಯಂತ್ರಕರ ಮಾನ್ಯತೆ ಇದೆಯೇ?', 'Some scholarships require study at a recognised institution.'],
+  pragatiEntry: ['Are you in the first year, or did you enter the second year directly through lateral entry?', 'ನೀವು ಮೊದಲ ವರ್ಷದಲ್ಲಿದ್ದೀರಾ ಅಥವಾ ಲ್ಯಾಟರಲ್ ಎಂಟ್ರಿ ಮೂಲಕ ನೇರವಾಗಿ ಎರಡನೇ ವರ್ಷಕ್ಕೆ ಸೇರಿದ್ದೀರಾ?', 'Pragati accepts these admission routes for fresh applications.'],
+  pragatiApprovedCourse: ['Is your technical course at an AICTE-approved institution for your admission year?', 'ನಿಮ್ಮ ಪ್ರವೇಶ ವರ್ಷದ ತಾಂತ್ರಿಕ ಕೋರ್ಸ್ AICTE ಮಾನ್ಯತೆ ಪಡೆದ ಸಂಸ್ಥೆಯಲ್ಲಿದೆಯೇ?', 'Check your admission letter or ask your institution.'],
+  pragatiFamilyLimit: ['Are you one of at most two girls in your family applying for or receiving Pragati?', 'ನಿಮ್ಮ ಕುಟುಂಬದಲ್ಲಿ ಪ್ರಗತಿ ವಿದ್ಯಾರ್ಥಿವೇತನಕ್ಕೆ ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಅಥವಾ ಪಡೆಯುವ ಗರಿಷ್ಠ ಇಬ್ಬರು ಹೆಣ್ಣುಮಕ್ಕಳಲ್ಲಿ ನೀವು ಒಬ್ಬರೇ?', 'AICTE limits the scholarship to two girls per family.'],
+  pragatiIncome: ['Is your annual family income ₹8 lakh or less, and do you have a valid government income certificate?', 'ನಿಮ್ಮ ವಾರ್ಷಿಕ ಕುಟುಂಬದ ಆದಾಯ ₹8 ಲಕ್ಷ ಅಥವಾ ಕಡಿಮೆಯೇ ಮತ್ತು ಮಾನ್ಯ ಸರ್ಕಾರಿ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಇದೆಯೇ?', 'Pragati requires income from all sources to be within this limit.'],
+  pragatiGap: ['Was the gap between passing your qualifying exam and joining your course two years or less?', 'ಅರ್ಹತಾ ಪರೀಕ್ಷೆಯಲ್ಲಿ ಉತ್ತೀರ್ಣರಾದ ಮತ್ತು ಕೋರ್ಸ್ ಸೇರಿದ ನಡುವಿನ ಅಂತರ ಎರಡು ವರ್ಷ ಅಥವಾ ಕಡಿಮೆಯೇ?', 'The guidelines limit the gap before admission to two years.'],
+  pragatiOtherAid: ['Do you receive any other scholarship, stipend, salary or financial assistance while studying?', 'ಓದುತ್ತಿರುವಾಗ ನೀವು ಬೇರೆ ವಿದ್ಯಾರ್ಥಿವೇತನ, ಸ್ಟೈಪೆಂಡ್, ಸಂಬಳ ಅಥವಾ ಹಣಕಾಸು ನೆರವು ಪಡೆಯುತ್ತೀರಾ?', 'AICTE restricts overlapping financial support.'],
   receivesOtherScholarship: ['Are you receiving another scholarship or fee reimbursement?', 'ನೀವು ಇನ್ನೊಂದು ವಿದ್ಯಾರ್ಥಿವೇತನ ಅಥವಾ ಶುಲ್ಕ ಮರುಪಾವತಿ ಪಡೆಯುತ್ತಿದ್ದೀರಾ?', 'PM-USP does not permit certain overlapping benefits.'],
   pmKisanExcluded: ['Does a PM-KISAN exclusion apply to your farmer family?', 'ನಿಮ್ಮ ರೈತ ಕುಟುಂಬಕ್ಕೆ PM-KISAN ಹೊರತಾಗಿಸುವ ಷರತ್ತು ಅನ್ವಯಿಸುತ್ತದೆಯೇ?', 'The official scheme excludes specified higher-income and institutional categories.'],
   udidAvailable: ['Do you have a UDID card or enrolment number?', 'ನಿಮ್ಮ ಬಳಿ UDID ಕಾರ್ಡ್ ಅಥವಾ ನೋಂದಣಿ ಸಂಖ್ಯೆ ಇದೆಯೇ?', 'Niramaya requires UDID identification or enrolment.'],
@@ -17,6 +23,11 @@ const questions = {
 const yes = value => String(value ?? '').toLowerCase() === 'yes';
 const no = value => String(value ?? '').toLowerCase() === 'no';
 const contains = (value, pattern) => pattern.test(String(value ?? ''));
+const answered = value => yes(value) ? true : no(value) ? false : null;
+const studyYear = value => ({
+  first: 1, second: 2, third: 3, fourth: 4, fifth: 5
+})[String(value ?? '').trim().toLowerCase().split(/\s+/)[0]] ??
+  Number(String(value ?? '').trim().match(/^(?:year\s*)?(\d+)(?:st|nd|rd|th)?(?:\s+year)?$/i)?.[1] || 0);
 
 function condition(key, label, value) {
   return { key, label, value };
@@ -25,11 +36,26 @@ function condition(key, label, value) {
 function explicitConditions(record, account, answers) {
   const d = account.details ?? {};
   switch (record.slug) {
+    case 'aicte-pragati-technical-degree':
+    case 'aicte-pragati-technical-diploma': {
+      const year = studyYear(d.yearOfStudy);
+      const incomeKnown = d.annualIncome !== undefined && d.annualIncome !== '';
+      const income = incomeKnown ? Number(d.annualIncome) : null;
+      return [
+        condition('pragatiEntry', 'First year or second-year lateral entry.', year === 1 ? true : year > 2 ? false : answered(answers.pragatiEntry)),
+        condition('pragatiApprovedCourse', 'Technical course at an AICTE-approved institution.', answered(answers.pragatiApprovedCourse)),
+        condition('pragatiFamilyLimit', 'Within the two-girls-per-family limit.', answered(answers.pragatiFamilyLimit)),
+        condition('pragatiIncome', 'Annual family income is ₹8 lakh or less and supported by a valid government certificate.',
+          income > 800000 ? false : income !== null && yes(d.incomeCertificate) ? true : answered(answers.pragatiIncome)),
+        condition('pragatiGap', 'The gap between the qualifying exam and admission is at most two years.', answered(answers.pragatiGap)),
+        condition('pragatiOtherAid', 'You receive no conflicting financial assistance.', yes(answers.pragatiOtherAid) ? false : no(answers.pragatiOtherAid) ? true : null)
+      ];
+    }
     case 'pm-usp-csss':
       return [
         condition(null, 'You are a student.', account.categories.includes('student')),
         condition(null, 'Your family income is ₹4,50,000 or less.', d.annualIncome ? Number(d.annualIncome) <= 450000 : null),
-        condition(null, 'You are in the first year of an undergraduate course.', d.yearOfStudy ? contains(d.yearOfStudy, /^(1|first)$/i) && contains(d.educationLevel, /undergraduate|bachelor|degree/i) : null),
+        condition(null, 'You are in the first year of an undergraduate course.', studyYear(d.yearOfStudy) ? studyYear(d.yearOfStudy) === 1 && contains(d.educationLevel, /undergraduate|bachelor|degree/i) : null),
         condition('boardTop80', questions.boardTop80[0], yes(answers.boardTop80) ? true : no(answers.boardTop80) ? false : null),
         condition('recognizedInstitution', questions.recognizedInstitution[0], yes(answers.recognizedInstitution) ? true : no(answers.recognizedInstitution) ? false : null),
         condition('receivesOtherScholarship', 'You are not receiving a conflicting scholarship benefit.', yes(answers.receivesOtherScholarship) ? false : no(answers.receivesOtherScholarship) ? true : null)
@@ -95,9 +121,11 @@ function educationMatches(slug, details) {
   const level = String(details.educationLevel ?? details.education ?? '').toLowerCase();
   if (!level) return true;
   if (level === 'pre-primary education' || level === 'not currently enrolled' && details.studyStatus === 'never') return false;
+  if (slug === 'aicte-pragati-technical-degree') return /undergraduate|bachelor|integrated degree|professional education/.test(level);
+  if (slug === 'aicte-pragati-technical-diploma') return /^diploma$|polytechnic|technical diploma/.test(level);
   const postgraduate = ['chevening-india', 'national-scholarship-postgraduate-studies'].includes(slug);
-  const college = ['reliance-foundation-ug', 'pm-usp-csss', 'ffe-wsp-scholarship', 'aicte-pragati-technical-degree',
-    'aicte-pragati-technical-diploma', 'aicte-saksham-technical-degree', 'aicte-saksham-technical-diploma',
+  const college = ['reliance-foundation-ug', 'pm-usp-csss', 'ffe-wsp-scholarship',
+    'aicte-saksham-technical-degree', 'aicte-saksham-technical-diploma',
     'aicte-swanath-technical-degree', 'aicte-swanath-technical-diploma', 'pm-yasasvi-top-class-college',
     'top-class-education-sc-students', 'top-class-education-students-with-disabilities',
     'post-matric-students-with-disabilities', 'workers-education-assistance-post-matric'].includes(slug);
@@ -114,15 +142,18 @@ const tagAliases = {
   'self-employed': ['entrepreneur'], senior: ['senior-citizen'], woman: ['women']
 };
 
-function availability(record, today) {
-  if (record.application_status === 'closed' || record.deadline && record.deadline < today) return 'closed';
-  if (record.application_status === 'open') return 'open';
-  if (record.deadline && record.deadline >= today) return 'open';
+export function availability(record, today) {
+  if (['closed', 'discontinued'].includes(record.application_status) || record.deadline && record.deadline < today) return 'closed';
+  if (record.opens_on > today || record.application_status === 'upcoming') return 'upcoming';
+  if (record.application_type === 'renewal-only' || record.application_status === 'renewal-only') return 'renewal-only';
+  const daysSinceVerification = (Date.parse(today) - Date.parse(record.last_verified_on)) / 86_400_000;
+  if (record.application_status === 'open' && (record.deadline || record.rolling_confirmed === 'true' || record.rolling_confirmed === true) &&
+      daysSinceVerification >= 0 && daysSinceVerification <= 30 && /^https:\/\//i.test(record.source_url ?? '')) return 'open';
   return 'verify';
 }
 
-export function matchOpportunities(account, records, { mode = 'all', answers = {}, today = new Date().toISOString().slice(0, 10) } = {}) {
-  const filtered = records.filter(record => (mode === 'all' || record.kind === mode) && relevant(record, account));
+export function matchOpportunities(account, records, { mode = 'all', answers = {}, today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date()) } = {}) {
+  const filtered = records.filter(record => (mode === 'all' || record.kind === mode) && relevant(record, account) && availability(record, today) === 'open');
   const results = [];
   const needed = new Set();
   for (const record of filtered) {
@@ -134,7 +165,7 @@ export function matchOpportunities(account, records, { mode = 'all', answers = {
       reasons = conditions.filter(item => item.value === true).map(item => item.label);
       const failed = conditions.filter(item => item.value === false);
       missing = conditions.filter(item => item.value === null);
-      if (!failed.length && availability(record, today) !== 'closed') {
+      if (!failed.length) {
         for (const item of missing) if (item.key) needed.add(item.key);
       }
       status = failed.length ? 'future' : missing.length ? 'may-qualify' : 'meets';
@@ -142,12 +173,11 @@ export function matchOpportunities(account, records, { mode = 'all', answers = {
     } else {
       reasons = ['This verified opportunity matches your profile categories, but its complete official rules are not yet encoded for an automated decision.'];
     }
-    results.push({ ...record, eligibility_status: status, availability: availability(record, today), reasons,
+    if (status === 'future') continue;
+    results.push({ ...record, eligibility_status: status, availability: 'open', reasons,
       missing: missing.map(item => item.label), rule_based: Boolean(conditions) });
   }
   const order = { meets: 0, 'may-qualify': 1, 'information-needed': 2, future: 3 };
-  const availabilityOrder = { open: 0, verify: 1, closed: 2 };
-  results.sort((a, b) => order[a.eligibility_status] - order[b.eligibility_status] ||
-    availabilityOrder[a.availability] - availabilityOrder[b.availability] || a.title.localeCompare(b.title));
+  results.sort((a, b) => order[a.eligibility_status] - order[b.eligibility_status] || a.title.localeCompare(b.title));
   return { results, questions: [...needed].map(key => ({ key, en: questions[key][0], kn: questions[key][1], reason: questions[key][2] })) };
 }

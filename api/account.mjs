@@ -21,7 +21,8 @@ import { accountHasAccess, exposeAccessPolicy } from '../account-access.mjs';
 const derive = promisify(scrypt);
 const app = express();
 const protectedDetails = [...academicReviewKeys, ...Object.values(certificateReferences)];
-const profileInput = details => Object.fromEntries(Object.entries(details).filter(([key]) => !protectedDetails.includes(key) && key !== 'profileReviewRequired'));
+const profileInput = details => Object.fromEntries(Object.entries(details).filter(([key]) =>
+  !protectedDetails.includes(key) && !['profileReviewRequired', 'profileSavedSteps'].includes(key)));
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 const cookieName = isProduction ? '__Host-cme_session' : 'cme_session';
 const oauthCookie = isProduction ? '__Host-cme_oauth' : 'cme_oauth';
@@ -275,8 +276,11 @@ app.get(['/api/account', '/'], async (req, res) => {
   if (!accountHasAccess(account)) return res.status(403).json({ error: 'verification_required' });
   if (reminders) {
     const upcoming = await connectDatabase()`
-      SELECT slug, title, kind, reminder_on::text FROM public.upcoming_application_reminders
-      WHERE account_id = ${account.id} ORDER BY reminder_on, title, kind LIMIT 100
+      SELECT r.slug, r.title, r.kind, r.reminder_on::text FROM public.upcoming_application_reminders r
+      JOIN public.opportunities o ON o.slug = r.slug
+      WHERE r.account_id = ${account.id} AND o.source_metadata->>'application_status' = 'open'
+        AND o.deadline >= r.reminder_on
+      ORDER BY r.reminder_on, r.title, r.kind LIMIT 100
     `;
     return res.json({ reminders: upcoming });
   }
@@ -375,10 +379,18 @@ async function updateLibrary(req, res) {
     if (reminder !== null && !validDate(reminder)) {
       return res.status(400).json({ error: 'invalid_request' });
     }
-    await sql`
+    const [updated] = await sql`
       UPDATE public.saved_opportunities SET reminder_on = ${reminder}::date
       WHERE account_id = ${account.id} AND slug = ${slug}
+        AND (${reminder}::date IS NULL OR EXISTS (
+          SELECT 1 FROM public.opportunities o WHERE o.slug = ${slug} AND o.published
+            AND o.source_metadata->>'application_status' = 'open'
+            AND o.deadline >= ${reminder}::date
+            AND ${reminder}::date >= (now() AT TIME ZONE 'Asia/Kolkata')::date
+        ))
+      RETURNING slug
     `;
+    if (!updated && reminder !== null) return res.status(400).json({ error: 'invalid_request' });
     return res.json({ updated: true });
   }
   if (action === 'remove') {
@@ -453,9 +465,14 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
         SELECT id, email FROM public.app_accounts
         WHERE email = ${email} AND email_verified_at IS NOT NULL AND profile_owner_id IS NULL
       `;
-      if (account) await sendAccountEmail(account, 'reset').catch(error => {
-        console.error('Account reset mail failed:', error.providerStatus ?? error.name);
-      });
+      if (account) {
+        try {
+          await sendAccountEmail(account, 'reset');
+        } catch (error) {
+          console.error('Account reset mail failed:', error.providerStatus ?? error.name);
+          if ((await readAccount(req))?.id === account.id) return res.status(503).json({ error: 'email_delivery_failed' });
+        }
+      }
     }
     return res.json({ accepted: true });
   }
@@ -474,6 +491,33 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
       return res.status(400).json({ error: 'bad_email_link' });
     }
     if (action === 'reset-password') res.clearCookie(cookieName, cookie);
+    return res.json({ accepted: true });
+  }
+  if (action === 'change-password') {
+    const owner = await readAccount(req);
+    if (!owner) return res.status(401).json({ error: 'sign_in_required' });
+    if (typeof password !== 'string' || password.length < 12 || password.length > 128 || password !== confirmPassword) {
+      return res.status(400).json({ error: 'invalid_registration' });
+    }
+    const sql = connectDatabase();
+    const [previous] = await sql`SELECT password_hash FROM public.app_accounts WHERE id = ${owner.id}`;
+    if (!previous || !await verifyAccountPassword(owner.id, req.body.currentPassword)) {
+      return res.status(403).json({ error: 'invalid_credentials' });
+    }
+    const salt = randomBytes(16).toString('hex');
+    const encoded = salt + ':' + await passwordHash(password, salt);
+    const [changed] = await sql`
+      WITH changed AS (
+        UPDATE public.app_accounts SET password_hash = ${encoded}
+        WHERE id = ${owner.id} AND password_hash = ${previous.password_hash} RETURNING id
+      ), revoked AS (
+        DELETE FROM public.app_sessions USING changed WHERE account_id = changed.id
+      ), cleared AS (
+        DELETE FROM public.account_email_tokens USING changed WHERE account_id = changed.id AND purpose = 'reset'
+      ) SELECT id FROM changed
+    `;
+    if (!changed) return res.status(409).json({ error: 'invalid_credentials' });
+    res.clearCookie(cookieName, cookie);
     return res.json({ accepted: true });
   }
   if (action === 'guide') {
@@ -537,6 +581,10 @@ app.post(['/api/account', '/'], limit, async (req, res) => {
     if (!details?.educationHistory || Object.keys(details).some(key => !academicReviewKeys.includes(key)) ||
         (hasStudy && confirmed !== true) || (!hasStudy && Object.keys(details).length > 1)) {
       return res.status(400).json({ error: 'invalid_request' });
+    }
+    const today = localCalendarDate();
+    if (details.academicReviewOn && details.academicReviewOn < today) {
+      return res.status(400).json({ error: 'past_reminder_date' });
     }
     if (hasStudy && !details.academicReviewOn && details.academicProgressStatus) {
       const nextYear = new Date();
@@ -651,8 +699,21 @@ app.put(['/api/account', '/'], async (req, res) => {
     if (!updated) return res.status(422).json({ error: 'invalid_request' });
     return res.json({ updated: true });
   }
-  if (req.body?.action === 'profile-draft') {
-    const { name, state, district, categories: selected = [], details = {} } = req.body;
+  const step = req.body?.action === 'profile-step' ? req.body.step : undefined;
+  const partial = req.body?.action === 'profile-step' || req.body?.action === 'profile-finish';
+  if (req.body?.action === 'profile-step' && (typeof step !== 'string' || !/^[a-zA-Z]{1,40}$/.test(step))) {
+    return res.status(400).json({ error: 'invalid_request' });
+  }
+  if (partial && (!req.body.details || typeof req.body.details !== 'object' || Array.isArray(req.body.details))) {
+    return res.status(400).json({ error: 'invalid_request' });
+  }
+  const currentDetails = current.details ?? {};
+  const profile = partial ? {
+    name: current.name, state: current.state ?? '', district: current.district ?? '', categories: current.categories,
+    ...req.body, details: { ...currentDetails, ...req.body.details }
+  } : req.body;
+  if (step || req.body?.action === 'profile-draft') {
+    const { name, state, district, categories: selected = [], details = {} } = profile;
     if ((typeof name !== 'string') || name.length > 100 || typeof state !== 'string' || state.length > 80 ||
         typeof district !== 'string' || district.length > 80 || !Array.isArray(selected) || selected.length > categories.size ||
         !selected.every(category => categories.has(category)) || !details || typeof details !== 'object' || Array.isArray(details)) {
@@ -662,21 +723,30 @@ app.put(['/api/account', '/'], async (req, res) => {
     if (details.dateOfBirth && !validDateOfBirth(details.dateOfBirth)) return res.status(400).json({ error: 'invalid_date_of_birth', field: 'dateOfBirth' });
     const normalized = profileDetails(profileInput(details));
     if (!normalized) return res.status(400).json({ error: 'invalid_request' });
-    const educationIssue = educationIssues(normalized, ageFromDateOfBirth(normalized.dateOfBirth), { draft: true })[0];
+    const educationIssue = (!step || step === 'studyStatus')
+      ? educationIssues(normalized, ageFromDateOfBirth(normalized.dateOfBirth), { draft: true })[0] : null;
     if (educationIssue) return res.status(400).json({ error: educationIssue.code, field: educationIssue.field });
-    if (profileCompletion(current) < 100) normalized.profileReviewRequired = 'yes';
+    if (step || profileCompletion(current) < 100) normalized.profileReviewRequired = 'yes';
+    const savedSteps = new Set((currentDetails.profileSavedSteps ?? '').split('|').filter(Boolean));
+    if (step) savedSteps.add(step);
+    if (savedSteps.size) normalized.profileSavedSteps = [...savedSteps].slice(0, 20).join('|');
     const [account] = await connectDatabase()`
       UPDATE public.app_accounts SET name = ${name.trim() || current.name}, state = ${state.trim()}, district = ${district.trim()},
         categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb ||
           COALESCE((SELECT jsonb_object_agg(key, value) FROM jsonb_each(details) WHERE key = ANY(${protectedDetails}::text[])), '{}'::jsonb),
         profile_updated_at = now()
-      WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at, details,
+      WHERE id = ${current.id} AND (${partial} = false OR
+        (details = ${JSON.stringify(currentDetails)}::jsonb AND name = ${current.name}
+          AND state IS NOT DISTINCT FROM ${current.state} AND district IS NOT DISTINCT FROM ${current.district}
+          AND categories = ${current.categories}::text[]))
+      RETURNING id, email, name, state, district, categories, email_verified_at, details,
         google_subject IS NOT NULL AS google_linked,
         EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
     `;
+    if (!account) return res.status(409).json({ error: 'profile_changed' });
     return res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : exposeAccessPolicy({ ...account, admin: isAdmin(account), shared_device: owner.shared_device }) });
   }
-  const { name, state, district, categories: selected, details = current.details } = req.body ?? {};
+  const { name, state, district, categories: selected, details = current.details } = profile ?? {};
   if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
       typeof state !== 'string' || state.length > 80 || typeof district !== 'string' || district.length > 80 ||
       !Array.isArray(selected) || !selected.length || selected.length > categories.size || !selected.every(category => categories.has(category)) ||
@@ -694,11 +764,16 @@ app.put(['/api/account', '/'], async (req, res) => {
       categories = ${[...new Set(selected)]}, details = ${JSON.stringify(normalized)}::jsonb ||
         COALESCE((SELECT jsonb_object_agg(key, value) FROM jsonb_each(details) WHERE key = ANY(${protectedDetails}::text[])), '{}'::jsonb),
       profile_updated_at = now()
-    WHERE id = ${current.id} RETURNING id, email, name, state, district, categories, email_verified_at, details,
+    WHERE id = ${current.id} AND (${partial} = false OR
+      (details = ${JSON.stringify(currentDetails)}::jsonb AND name = ${current.name}
+        AND state IS NOT DISTINCT FROM ${current.state} AND district IS NOT DISTINCT FROM ${current.district}
+        AND categories = ${current.categories}::text[]))
+    RETURNING id, email, name, state, district, categories, email_verified_at, details,
       google_subject IS NOT NULL AS google_linked,
       EXISTS (SELECT 1 FROM public.profile_photos p WHERE p.account_id = app_accounts.id) AS has_profile_photo
   `;
-  res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : account ? exposeAccessPolicy({ ...account, admin: isAdmin(account), shared_device: owner.shared_device }) : null });
+  if (!account) return res.status(409).json({ error: 'profile_changed' });
+  res.json({ account: current.profile_owner_id ? profileAccount(account, owner) : exposeAccessPolicy({ ...account, admin: isAdmin(account), shared_device: owner.shared_device }) });
 });
 
 app.use((error, req, res, next) => {

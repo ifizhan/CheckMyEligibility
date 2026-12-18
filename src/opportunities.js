@@ -5,6 +5,7 @@ import { documents } from './documents.js';
 import { documentPlanUrl } from './document-planning.js';
 import { daadDeadlines } from './daad-eligibility.js';
 import { applicationStatuses } from './application-status.js';
+import { localCalendarDate } from './profile-fields.js';
 import { enableLocalNotifications, localNotificationsAvailable, localNotificationsEnabled, sendLocalNotificationTest, syncLocalNotifications } from './local-notifications.js';
 
 const copy = {
@@ -265,10 +266,20 @@ export function bindCatalog(language, account, library = false, initialKind = ''
         add(details, 'legend', t.reminder);
         const input = add(details, 'input', '');
         input.type = 'date';
-        input.min = '2000-01-01';
+        input.min = localCalendarDate();
+        if (record.deadline) input.max = record.deadline;
         input.setAttribute('aria-label', t.reminder + ' — ' + record.title);
         input.value = entry.reminder_on ?? '';
-        input.onchange = () => mutate(input, { action: 'reminder', slug: record.slug, reminder: input.value || null });
+        input.onchange = () => {
+          input.min = localCalendarDate();
+          if (input.validity.rangeUnderflow || input.validity.rangeOverflow) {
+            status.textContent = language === 'kn' ? 'ಇಂದಿನಿಂದ ಅರ್ಜಿಯ ಕೊನೆಯ ದಿನದವರೆಗಿನ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆಮಾಡಿ.' :
+              'Choose a reminder date from today through the application deadline.';
+            input.reportValidity();
+            return;
+          }
+          mutate(input, { action: 'reminder', slug: record.slug, reminder: input.value || null });
+        };
         if (Object.hasOwn(documents, record.slug)) {
           const checklist = add(card, 'fieldset', '');
           checklist.className = 'category-grid';

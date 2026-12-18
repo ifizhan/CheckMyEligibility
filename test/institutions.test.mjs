@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import directory from '../datasets/karnataka-institutions.json' with { type: 'json' };
 import lgd from '../datasets/lgd-locations.json' with { type: 'json' };
 import schools from '../datasets/karnataka-schools.json' with { type: 'json' };
+import cbseSchools from '../datasets/karnataka-schools-saras.json' with { type: 'json' };
 import { institutionCourse, searchInstitutions } from '../src/institution-directory.js';
 
 test('Karnataka institution search prioritizes the district and filters verified course groups', () => {
@@ -21,6 +22,12 @@ test('Karnataka institution search prioritizes the district and filters verified
   assert.deepEqual(searchInstitutions(directory.entries, { course, state: 'Kerala' }), []);
   const districts = new Set(lgd.districts.filter(([, , state]) => state === '29').map(([, name]) => name));
   assert.deepEqual(new Set(directory.entries.map(row => row[2]).filter(Boolean)), districts);
+});
+
+test('school search includes the verified Mountain View listing and spelling variants', () => {
+  const results = searchInstitutions(cbseSchools.entries, { course: 'school', query: 'Mountain View' });
+  assert.equal(results.length, 2);
+  assert.equal(results.find(row => row[0] === 'saras-830530')[2], 'Chikkamagaluru');
 });
 
 test('regional school listings support board and district search', () => {

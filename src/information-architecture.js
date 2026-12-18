@@ -124,8 +124,7 @@ export async function bindFeaturedOpportunity(language, profileId) {
     if (!response.ok) throw new Error('Eligibility unavailable');
     const { results } = await response.json();
     const match = results.find(item => item.availability === 'open' && item.eligibility_status === 'meets')
-      ?? results.find(item => item.availability === 'open' && item.eligibility_status === 'may-qualify')
-      ?? results.find(item => item.availability !== 'closed' && item.eligibility_status !== 'future');
+      ?? results.find(item => item.availability === 'open' && item.eligibility_status === 'may-qualify');
     panel.replaceChildren();
     if (!match) {
       add('p', kn ? 'ಪ್ರಸ್ತುತ ಹೊಂದುವ ಅವಕಾಶ ಸಿಗಲಿಲ್ಲ.' : 'There’s no current match to feature for this profile.');
@@ -206,6 +205,6 @@ export function activityHub(language) {
     <div class="sources hub-grid activity-grid">
       ${card(t.saved, t.savedHelp, '#library/saved', t.open, 'saved')}${card(t.applications, t.applicationsHelp, '#library/applications', t.open, 'activity')}
       ${card(t.documents, t.documentsHelp, '#docs', t.open, 'documents')}${card(t.reminders, t.remindersHelp, '#library/calendar', t.open, 'calendar')}
-      ${card(t.future, t.futureHelp, '#find-benefits', t.open, 'explore')}
+      ${card(t.future, t.futureHelp, '#explore', t.open, 'explore')}
     </div></section>`;
 }

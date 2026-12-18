@@ -89,12 +89,14 @@ function summaryValue(label, content) {
   return `<div><dt>${label}</dt><dd>${escape(content || 'Not provided')}</dd></div>`;
 }
 
-function certificateActions(field, category, language) {
+function certificateActions(field, category, language, requirement = null) {
   const kn = language === 'kn';
-  return `<details class="profile-field profile-certificate" data-certificate-field="${field}" hidden>
-    <summary>${kn ? 'ಈ ದಾಖಲೆಯನ್ನು ನಿರ್ವಹಿಸಿ' : 'Manage this certificate'}</summary>
+  return `<details class="profile-field profile-certificate" data-certificate-field="${field}"${requirement ? ` data-certificate-value="${requirement.value}"` : ''} hidden>
+    <summary>${requirement?.label || (kn ? 'ಈ ದಾಖಲೆಯನ್ನು ನಿರ್ವಹಿಸಿ' : 'Manage this certificate')}</summary>
     <div class="source-links">
-      <a href="#docs/category=${category}&action=upload" data-profile-document>${kn ? 'ದಾಖಲೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' : 'Upload document'}</a>
+      <label>${kn ? 'ದಾಖಲೆ ಆಯ್ಕೆಮಾಡಿ' : 'Choose a document'} <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-certificate-file></label>
+      <button type="button" class="secondary-action" data-upload-certificate="${category}"${requirement ? ` data-document-stage="${requirement.stage}" data-document-name="${requirement.label}"` : ''}>${kn ? 'ದಾಖಲೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' : 'Upload document'}</button>
+      <span role="status" data-certificate-status></span>
       <a href="#docs/category=${category}" data-profile-document>${kn ? 'ನನ್ನ ದಾಖಲೆಗಳಿಂದ ಆಯ್ಕೆಮಾಡಿ' : 'Select from My Documents'}</a>
       <button type="button" class="secondary-action" data-upload-later>${kn ? 'ನಂತರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' : 'Upload later'}</button>
     </div></details>`;
@@ -129,7 +131,7 @@ export function profilePanel(account, language, onboarding = false) {
       ['parent', 'legal-guardian', 'authorized-carer', 'other'])}
       ${select(account, 'birthCertificate', language === 'kn' ? 'ಜನನ ಪ್ರಮಾಣಪತ್ರ ಲಭ್ಯವಿದೆಯೇ?' : 'Birth certificate available?', ['yes', 'no', 'not-sure'])}
       ${certificateActions('birthCertificate', 'birth', language)}</div>` +
-    `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ *' : 'Preferred language *'}</span><select name="preferredLanguage" required><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') === 'en' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>`;
+    `<label class="profile-field"><span>${language === 'kn' ? 'ಆದ್ಯತೆಯ ಭಾಷೆ *' : 'Preferred language *'}</span><select name="preferredLanguage" required><option value="">${language === 'kn' ? 'ಆಯ್ಕೆಮಾಡಿ' : 'Select'}</option><option value="en"${value(account, 'preferredLanguage') !== 'kn' ? ' selected' : ''}>English</option><option value="kn"${value(account, 'preferredLanguage') === 'kn' ? ' selected' : ''}>ಕನ್ನಡ</option></select></label>`;
 
   const location = `<label class="profile-field"><span>${language === 'kn' ? 'ದೇಶ' : 'Country'} *</span><input name="country" value="India" readonly required></label>` +
     locationField('state', language === 'kn' ? 'ಪ್ರಸ್ತುತ ರಾಜ್ಯ ಅಥವಾ ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶ *' : 'State or Union Territory *', escape(account.state), language, true) +
@@ -142,7 +144,9 @@ export function profilePanel(account, language, onboarding = false) {
     input(account, 'pinCode', language === 'kn' ? 'ಪಿನ್ ಕೋಡ್' : 'PIN code', 'inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6"') +
     select(account, 'residenceType', language === 'kn' ? 'ವಾಸಸ್ಥಳದ ಪ್ರಕಾರ' : 'Residence type', ['Rural', 'Urban', 'Prefer not to disclose']);
 
-  const education = educationForm(account, language, { input, select, escape });
+  const education = educationForm(account, language, { input, select, escape }) +
+    certificateActions('qualificationCode', 'marksheet', language, { value: 'class-10', stage: 'sslc', label: language === 'kn' ? 'ಎಸ್‌ಎಸ್‌ಎಲ್‌ಸಿ ಅಂಕಪಟ್ಟಿ' : 'SSLC marks card' }) +
+    certificateActions('qualificationCode', 'marksheet', language, { value: 'class-12', stage: 'puc2', label: language === 'kn' ? 'ದ್ವಿತೀಯ ಪಿಯುಸಿ ಅಂಕಪಟ್ಟಿ' : 'Class 12 or Second PUC marks card' });
 
   const eligibility = `<p class="profile-help">${t.optional}</p>` +
     select(account, 'socialCategory', language === 'kn' ? 'ಕೇಂದ್ರ ಸಾಮಾಜಿಕ ವರ್ಗ' : 'Central social category', ['General', 'EWS', 'OBC', 'SC', 'ST', 'Prefer not to disclose']) +
@@ -291,7 +295,9 @@ export function bindProfileEditor(form, account, language, words) {
   const stepCount = form.querySelector('#profile-step-count');
   const stepProgress = form.querySelector('#profile-step-progress');
   let stepIndex = 0;
+  let savingStep = false;
   const wizardRoute = location.hash;
+  const stepKey = section => section.querySelector('input[name], select[name]')?.name ?? 'review';
 
   function relevantSections() { return wizardSections.filter(section => section.dataset.relevant !== 'false'); }
   function showWizardStep(requested = stepIndex, moveFocus = false) {
@@ -311,7 +317,8 @@ export function bindProfileEditor(form, account, language, words) {
     }
     stepTitle.textContent = current.querySelector('h2')?.textContent ?? '';
     stepCount.textContent = ` ${position}/${sections.length}`; stepProgress.value = Math.round(position * 100 / sections.length);
-    previousStep.disabled = stepIndex === 0; nextStep.hidden = stepIndex === sections.length - 1; complete.hidden = stepIndex !== sections.length - 1;
+    previousStep.disabled = savingStep || stepIndex === 0;
+    nextStep.hidden = stepIndex === sections.length - 1; complete.hidden = stepIndex !== sections.length - 1;
     if (!moveFocus) return;
     stepTitle.focus();
   }
@@ -324,10 +331,11 @@ export function bindProfileEditor(form, account, language, words) {
     return control?.closest('.profile-section');
   }
   form.guidanceFields = () => validateProfilePayload(collectProfile(form, account.details)).map(({ field }) =>
-    field === 'occupationTypes' ? form.querySelector('#occupation-search') : form.elements.namedItem(field));
+    field === 'occupationTypes' ? form.querySelector('#occupation-search') : form.elements.namedItem(visibleEducationField(form, field)));
   function stepError(section) {
     const error = validateProfilePayload(collectProfile(form, account.details)).find(item => fieldSection(item.field) === section);
-    return error ? [error.field, words[error.code] ?? words.invalid_request] : null;
+    if (!error) return null;
+    return [visibleEducationField(form, error.field), words[error.code] ?? words.invalid_request];
   }
 
   function updateAge() {
@@ -344,6 +352,7 @@ export function bindProfileEditor(form, account, language, words) {
     for (const label of form.querySelectorAll('.occupation-option')) {
       const input = label.querySelector('input');
       input.disabled = !occupationAllowed(input.value, years);
+      if (input.disabled && input.value === 'government-employee') input.checked = false;
       if (input.value === 'infant' && years === 0) {
         input.checked = !form.querySelector('[name=occupationChoice][value=not-yet-school]').checked;
       }
@@ -406,6 +415,7 @@ export function bindProfileEditor(form, account, language, words) {
     updateSections();
   });
   birth.addEventListener('change', () => { updateAge(); updateSections(); });
+  birth.addEventListener('input', updateAge);
   domicileSame.addEventListener('change', () => { if (domicileSame.value === 'yes') domicileState.value = currentState.value; });
   currentState.addEventListener('change', () => { if (domicileSame.value === 'yes') domicileState.value = currentState.value; });
   benefitStatus.addEventListener('change', updateBenefitPanel);
@@ -422,11 +432,11 @@ export function bindProfileEditor(form, account, language, words) {
   for (const panel of form.querySelectorAll('[data-certificate-field]')) {
     const field = form.elements.namedItem(panel.dataset.certificateField);
     const sync = () => {
-      panel.hidden = !['yes', 'expired'].includes(field.value);
+      panel.hidden = field.disabled || !(panel.dataset.certificateValue ? field.value === panel.dataset.certificateValue : ['yes', 'expired'].includes(field.value));
       if (panel.hidden) panel.open = false;
     };
     panel.querySelector('[data-upload-later]').onclick = () => { panel.open = false; panel.querySelector('summary').focus(); };
-    field.addEventListener('change', sync);
+    form.addEventListener('change', sync);
     sync();
   }
   if (wizard) {
@@ -435,12 +445,37 @@ export function bindProfileEditor(form, account, language, words) {
       const spoken = document.querySelector('#enable-spoken-setup').checked;
       form.elements.namedItem('spokenInstructions').value = spoken ? 'yes' : 'no';
       form.elements.namedItem('voiceAssistance').value = spoken ? 'yes' : (form.elements.namedItem('voiceAssistance').value || 'no');
-      const resumeAt = Math.max(0, relevantSections().findIndex(section => stepError(section)));
+      const savedSteps = new Set(String(form.profileDetails?.profileSavedSteps ?? '').split('|'));
+      const sections = relevantSections();
+      const firstError = sections.findIndex(section => stepError(section));
+      const lastSaved = sections.findLastIndex(section => savedSteps.has(stepKey(section)));
+      const nextSaved = lastSaved < 0 ? sections.length - 1 : lastSaved + 1;
+      const resumeAt = firstError < 0 ? nextSaved : Math.min(firstError, nextSaved);
       for (let i = 0; i < resumeAt; i++) pushAppView({ cmeWizard: { id: account.id, step: i } });
       openStep(resumeAt);
     };
     previousStep.onclick = () => history.state?.cmeWizard?.step === stepIndex ? history.back() : openStep(stepIndex - 1, false);
-    nextStep.onclick = () => { const error = stepError(relevantSections()[stepIndex]); if (error) { focusProfileField(form, ...error); if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(error[1], language); return; } openStep(stepIndex + 1); };
+    nextStep.onclick = async () => {
+      if (savingStep) return;
+      const section = relevantSections()[stepIndex];
+      const error = stepError(section);
+      if (error) {
+        focusProfileField(form, ...error);
+        if (form.elements.namedItem('spokenInstructions').value === 'yes') speak(error[1], language);
+        return;
+      }
+      savingStep = true;
+      const index = stepIndex;
+      previousStep.disabled = nextStep.disabled = true;
+      try {
+        const saved = await form.saveProfilePage(section, stepKey(section));
+        if (saved && form.isConnected && stepIndex === index && !form.hidden) openStep(index + 1);
+      } finally {
+        savingStep = false;
+        nextStep.disabled = false;
+        if (form.isConnected && !form.hidden) previousStep.disabled = stepIndex === 0;
+      }
+    };
     form.addEventListener('cme-history', () => {
       if (location.hash !== wizardRoute) return;
       const saved = history.state?.cmeWizard;
@@ -714,13 +749,17 @@ export function collectProfile(form, existingDetails = {}) {
   return { name: data.get('name'), state: data.get('state'), district: data.get('district'), categories: [...categories], details };
 }
 
+function visibleEducationField(form, field) {
+  return field === 'educationLevel' && form.elements.namedItem(field)?.closest('label')?.hidden ? 'schoolClass' : field;
+}
+
 export function focusProfileField(form, field, message) {
   form.querySelectorAll('.profile-field-error').forEach(node => node.classList.remove('profile-field-error'));
   form.querySelectorAll('[aria-invalid=true]').forEach(node => {
     node.removeAttribute('aria-invalid');
     node.removeAttribute('aria-errormessage');
   });
-  const named = form.elements.namedItem(field);
+  const named = form.elements.namedItem(visibleEducationField(form, field));
   const control = named instanceof RadioNodeList ? named[0] : named;
   const target = control || (field === 'occupationTypes' ? form.querySelector('[name="occupationChoice"]') : null);
   const wrapper = target?.closest('.profile-field, fieldset') ?? target;

@@ -20,6 +20,7 @@ const copy = {
   start: ["Let's finish your profile so I can find scholarships and government schemes that fit you.", 'ನಿಮಗೆ ಹೊಂದುವ ವಿದ್ಯಾರ್ಥಿವೇತನ ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಲು ಮೊದಲು ಪ್ರೊಫೈಲ್ ಪೂರ್ಣಗೊಳಿಸೋಣ.', 'Complete my profile', 'ಪ್ರೊಫೈಲ್ ಪೂರ್ಣಗೊಳಿಸಿ'],
   field: ['Fill in the highlighted field, then continue.', 'ಗುರುತಿಸಿದ ಮಾಹಿತಿಯನ್ನು ತುಂಬಿ, ನಂತರ ಮುಂದುವರಿಯಿರಿ.', 'Go to this field', 'ಈ ಮಾಹಿತಿಗೆ ಹೋಗಿ'],
   education: ['Choose your current education level. I’ll show the questions that apply to you.', 'ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಶಿಕ್ಷಣ ಹಂತವನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಅದಕ್ಕೆ ಹೊಂದುವ ಪ್ರಶ್ನೆಗಳು ಕಾಣುತ್ತವೆ.', 'Choose education level', 'ಶಿಕ್ಷಣ ಹಂತ ಆಯ್ಕೆಮಾಡಿ'],
+  schoolClass: ['Choose the class you are in now.', 'ನೀವು ಈಗ ಓದುತ್ತಿರುವ ತರಗತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.', 'Choose your class', 'ನಿಮ್ಮ ತರಗತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ'],
   edit: ['Open your profile to update any details that have changed.', 'ಬದಲಾಗಿರುವ ಮಾಹಿತಿಯನ್ನು ಸರಿಪಡಿಸಲು ಪ್ರೊಫೈಲ್ ತೆರೆಯಿರಿ.', 'Edit my profile', 'ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ'],
   next: ['This step is ready. Tap Next to continue.', 'ಈ ಹಂತ ಸಿದ್ಧವಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಮುಂದೆ ಒತ್ತಿ.', 'Go to the next step', 'ಮುಂದಿನ ಹಂತಕ್ಕೆ ಹೋಗಿ'],
   complete: ['Review your answers and save your profile when you’re ready.', 'ನಿಮ್ಮ ಉತ್ತರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಸಿದ್ಧವಾದಾಗ ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ.', 'Review and save profile', 'ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಉಳಿಸಿ'],
@@ -80,7 +81,8 @@ export function guidanceSteps(language, route, account, root = document) {
   if (isGuidanceTarget(profile)) {
     const fields = [...new Set(profile.guidanceFields?.() ?? [])].filter(isGuidanceTarget);
     const next = [step('next'), step('complete')].filter(item => item.target);
-    return fields.length ? [...fields.map(field => step(field.name === 'educationLevel' ? 'education' : 'field', null, field)), step('draft')] : next;
+    const fieldSteps = { educationLevel: 'education', schoolClass: 'schoolClass' };
+    return fields.length ? [...fields.map(field => step(fieldSteps[field.name] ?? 'field', null, field)), step('draft')] : next;
   }
   if (base === '#onboarding') return [step('start', '#onboarding')];
   if (base === '#profile') return profileCompletion(account) < 100

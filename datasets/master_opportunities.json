@@ -46,15 +46,16 @@
     "summary": "Income support for eligible landholding farmer families, including in Karnataka, subject to the official exclusions and verification.",
     "summary_kn": "ಅಧಿಕೃತ ಷರತ್ತುಗಳನ್ನು ಪೂರೈಸುವ ಕೃಷಿ ಭೂಮಿ ಹೊಂದಿರುವ ರೈತ ಕುಟುಂಬಗಳಿಗೆ ಆದಾಯ ನೆರವು. ಕರ್ನಾಟಕದ ಅರ್ಹ ಕುಟುಂಬಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ.",
     "source_url": "https://www.pmkisan.gov.in/",
-    "last_verified_on": "2026-11-29",
+    "last_verified_on": "2026-12-18",
     "international": false,
     "category_tags": [
       "farmer"
     ],
     "dataset": "farmer_schemes",
     "cycle": null,
-    "application_status": null,
+    "application_status": "open",
     "deadline": null,
+    "rolling_confirmed": true,
     "karnataka_applicable": true
   },
   {

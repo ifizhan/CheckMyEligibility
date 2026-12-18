@@ -17,7 +17,7 @@ let screeningActive = false;
 const prohibited = /\b(?:bank\s*(?:account|statement|pass\s*book)|pass\s*book|ifsc|micr|cvv|debit\s*card|credit\s*card|one.time.password|net\s*banking|aadhaar\s*(?:card|letter)|unique identification authority of india)\b|\b(?:password|otp)\s*:\s*\S|\b[A-Z]{4}0[A-Z0-9]{6}\b|ಬ್ಯಾಂಕ್\s*(?:ಖಾತೆ|ಪಾಸ್\s*ಬುಕ್|ಸ್ಟೇಟ್ಮೆಂಟ್)|ಆಧಾರ್\s*ಕಾರ್ಡ್/iu;
 const documentLabels = {
   marksheet: /mark\s*(?:sheet|card|statement)|academic transcript|grade\s*(?:sheet|card)|ಅಂಕಪಟ್ಟಿ/iu,
-  income: /income\s*certificate|ಆದಾಯ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
+  income: /income\s*(?:and\s*caste\s*)?certificat(?:e|ion)|certificate\s+of\s+(?:annual\s+|family\s+)?income|caste\s+(?:and|&)\s+income|ಆದಾಯ\s*ಪ್ರಮಾಣ\s*ಪತ್ರ|ಆದಾಯ.{0,32}ಜಾತಿ.{0,20}ಪ್ರಮಾಣ/iu,
   bonafide: /bona\s*fide|ಬೋನಾಫೈಡ್/iu,
   domicile: /domicile|residence\s*certificate|ನಿವಾಸ\s*ಪ್ರಮಾಣಪತ್ರ/iu,
   admission: /admission|fee\s*receipt|ದಾಖಲಾತಿ|ಪ್ರವೇಶ/iu,
@@ -66,7 +66,11 @@ export function suggestDocumentMetadata(text, category) {
 export function screeningVerdict(text, category) {
   const normalized = text.normalize('NFKC').replace(/\s+/g, ' ');
   if (prohibited.test(normalized)) return 'prohibited';
-  if (normalized.length < 30 || !documentLabels[category]?.test(normalized)) return 'unreadable';
+  if (normalized.length < 30) return 'unreadable';
+  if (!documentLabels[category]?.test(normalized)) {
+    const strongTypes = ['birth', 'marksheet', 'degree', 'income'];
+    return strongTypes.some(type => type !== category && documentLabels[type].test(normalized)) ? 'document_mismatch' : 'document_uncertain';
+  }
   return 'passed';
 }
 
@@ -104,7 +108,7 @@ async function localOcr() {
   }
 }
 
-export async function screenDocument(bytes, type, category) {
+export async function screenDocument(bytes, type, category, confirmType = false) {
   if (!validateFile(bytes, type)) return { error: 'invalid_file' };
   if (screeningActive) return { error: 'screening_busy' };
   screeningActive = true;
@@ -126,7 +130,8 @@ export async function screenDocument(bytes, type, category) {
         const { text, confidence } = await read(canvas);
         const verdict = screeningVerdict(text, category);
         if (verdict === 'prohibited') return { error: verdict };
-        if (verdict !== 'passed' || confidence < 50) return { error: 'unreadable' };
+        if (confidence < 50) return { error: 'unreadable' };
+        if (verdict !== 'passed' && !(confirmType && verdict === 'document_uncertain')) return { error: verdict };
         const output = type === 'image/png' ? canvas.toBuffer('image/png') : canvas.toBuffer('image/jpeg', 88);
         return output.length <= maxDocumentBytes ? { bytes: output, suggested: suggestDocumentMetadata(text, category) } : { error: 'invalid_file' };
       }
@@ -141,12 +146,13 @@ export async function screenDocument(bytes, type, category) {
         const { text, confidence } = await read(await pdfCanvas(page));
         const pageText = layer + ' ' + text;
         if (screeningVerdict(pageText, category) === 'prohibited') return { error: 'prohibited' };
-        if (text.trim().length < 25 || confidence < 50) return { error: 'unreadable' };
+        if (layer.trim().length < 25 && (text.trim().length < 25 || confidence < 50)) return { error: 'unreadable' };
         combined += ' ' + pageText;
         page.cleanup();
       }
       const verdict = screeningVerdict(combined, category);
-      return verdict === 'passed' ? { bytes, suggested: suggestDocumentMetadata(combined, category) } : { error: verdict };
+      return verdict === 'passed' || (confirmType && verdict === 'document_uncertain')
+        ? { bytes, suggested: suggestDocumentMetadata(combined, category) } : { error: verdict };
     };
     return await Promise.race([
       evaluate(),

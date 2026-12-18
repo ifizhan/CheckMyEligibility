@@ -31,6 +31,14 @@ export function classesFor(level, board) {
   return schoolLevels.get(level) ?? [];
 }
 
+export function educationLevelForClass(value, board) {
+  const year = Number(value);
+  if (!Number.isInteger(year) || year < 1 || year > 12) return '';
+  if (year >= 11) return board === 'karnataka' ? 'PUC or Class 11-12' : 'Higher secondary education';
+  if (year >= (board === 'karnataka' ? 8 : 9)) return 'Secondary education';
+  return year >= 6 ? 'Upper primary education' : 'Primary education';
+}
+
 export function levelMatchesActivity(level, activities) {
   if (!level || level === 'Not currently enrolled') return true;
   if (activities.some(key => ['preschool-child', 'anganwadi-child'].includes(key))) return level === 'Pre-primary education';

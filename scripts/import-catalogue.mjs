@@ -58,11 +58,13 @@ if (process.argv.includes('--import')) {
     INSERT INTO public.opportunities
       (slug, kind, title, provider, summary, summary_kn, source_url, last_verified_on, international, category_tags, deadline, source_metadata, published)
     SELECT slug, kind, title, provider, summary, summary_kn, source_url, last_verified_on, international, category_tags, deadline,
-      jsonb_build_object('cycle', cycle, 'application_status', application_status, 'karnataka_applicable', karnataka_applicable, 'collection_method', 'manual-review'), true
+      jsonb_build_object('cycle', cycle, 'application_status', application_status, 'opens_on', opens_on,
+        'application_type', application_type, 'rolling_confirmed', rolling_confirmed,
+        'karnataka_applicable', karnataka_applicable, 'collection_method', 'manual-review'), true
     FROM jsonb_to_recordset(${JSON.stringify(records)}::jsonb) AS r(
       slug text, kind text, title text, provider text, summary text, summary_kn text,
       source_url text, last_verified_on date, international boolean, category_tags text[],
-      deadline date, cycle text, application_status text, karnataka_applicable boolean)
+      deadline date, cycle text, application_status text, opens_on date, application_type text, rolling_confirmed boolean, karnataka_applicable boolean)
     ON CONFLICT (slug) DO UPDATE SET
       kind = EXCLUDED.kind,
       title = EXCLUDED.title,

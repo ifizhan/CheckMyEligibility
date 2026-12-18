@@ -16,7 +16,8 @@ const words = {
     details: 'View official details', apply: 'Help me apply', save: 'Save', saved: 'Saved', reminder: 'Set reminder', listen: 'Listen', stop: 'Stop',
     applyHelp: 'How to apply', applyText: 'Review the official page, prepare the listed documents, and submit only through the provider’s official process. The provider makes the final decision.',
     documents: 'Documents to prepare', documentsUnknown: 'Check the official source for the complete document list.', disclaimer: 'This is a pre-check, not guaranteed approval. The official provider makes the final decision.',
-    empty: 'No currently available verified opportunities match yet. We will keep closed and unconfirmed relevant opportunities separate so you can review them safely.',
+    empty: 'No open opportunities match this profile in the current catalogue.',
+    openMatches: 'Open opportunities for your profile', checkDetails: 'Check a few details below to see which opportunities you qualify for.',
     found: 'We found verified opportunities that match your information.', chooseNext: 'These opportunities match your information. Select Help Me Apply to check documents and application steps.', track: 'Track this application', officialStep: 'Open the official application page or use the official office process shown by the provider.', saveStep: 'Save this opportunity, set a reminder, or start tracking it.'
   },
   kn: {
@@ -29,7 +30,8 @@ const words = {
     details: 'ಅಧಿಕೃತ ವಿವರ ನೋಡಿ', apply: 'ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಸಹಾಯ', save: 'ಉಳಿಸಿ', saved: 'ಉಳಿಸಲಾಗಿದೆ', reminder: 'ಜ್ಞಾಪನೆ ಹೊಂದಿಸಿ', listen: 'ಕೇಳಿ', stop: 'ನಿಲ್ಲಿಸಿ',
     applyHelp: 'ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನ', applyText: 'ಅಧಿಕೃತ ಪುಟ ನೋಡಿ, ಅಗತ್ಯ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ ಮತ್ತು ಅಧಿಕೃತ ವಿಧಾನದಲ್ಲೇ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ. ಅಂತಿಮ ನಿರ್ಧಾರವನ್ನು ಒದಗಿಸುವ ಸಂಸ್ಥೆ ಮಾಡುತ್ತದೆ.',
     documents: 'ಸಿದ್ಧಪಡಿಸಬೇಕಾದ ದಾಖಲೆಗಳು', documentsUnknown: 'ಸಂಪೂರ್ಣ ದಾಖಲೆಗಳ ಪಟ್ಟಿಗೆ ಅಧಿಕೃತ ಮೂಲ ನೋಡಿ.', disclaimer: 'ಇದು ಪ್ರಾಥಮಿಕ ಪರಿಶೀಲನೆ ಮಾತ್ರ; ಅನುಮೋದನೆಯ ಖಾತರಿಯಲ್ಲ. ಅಂತಿಮ ನಿರ್ಧಾರವನ್ನು ಅಧಿಕೃತ ಸಂಸ್ಥೆ ಮಾಡುತ್ತದೆ.',
-    empty: 'ಈಗ ಲಭ್ಯವಿರುವ ಹೊಂದಾಣಿಕೆಯ ಪರಿಶೀಲಿತ ಅವಕಾಶಗಳು ಸಿಗಲಿಲ್ಲ. ಮುಚ್ಚಿದ ಮತ್ತು ದಿನಾಂಕ ದೃಢಪಡದ ಅವಕಾಶಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ತೋರಿಸುತ್ತೇವೆ.',
+    empty: 'ಈಗಿನ ಪಟ್ಟಿಯಲ್ಲಿ ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದುವ ತೆರೆದ ಅವಕಾಶಗಳು ಸಿಗಲಿಲ್ಲ.',
+    openMatches: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದುವ ತೆರೆದ ಅವಕಾಶಗಳು', checkDetails: 'ನೀವು ಯಾವುದಕ್ಕೆ ಅರ್ಹರು ಎಂದು ತಿಳಿಯಲು ಕೆಳಗಿನ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
     found: 'ನಿಮ್ಮ ಮಾಹಿತಿಗೆ ಹೊಂದುವ ಪರಿಶೀಲಿತ ಅವಕಾಶಗಳು ಸಿಕ್ಕಿವೆ.', chooseNext: 'ಈ ಅವಕಾಶಗಳು ನಿಮ್ಮ ಮಾಹಿತಿಗೆ ಹೊಂದುತ್ತವೆ. ದಾಖಲೆಗಳು ಮತ್ತು ಅರ್ಜಿ ಹಂತಗಳಿಗೆ ಅರ್ಜಿ ಸಹಾಯ ಆಯ್ಕೆಮಾಡಿ.', track: 'ಈ ಅರ್ಜಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ', officialStep: 'ಅಧಿಕೃತ ಅರ್ಜಿ ಪುಟ ತೆರೆಯಿರಿ ಅಥವಾ ಪೂರೈಕೆದಾರ ತಿಳಿಸಿದ ಅಧಿಕೃತ ಕಚೇರಿ ವಿಧಾನ ಬಳಸಿ.', saveStep: 'ಈ ಅವಕಾಶ ಉಳಿಸಿ, ಜ್ಞಾಪನೆ ಇಡಿ ಅಥವಾ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಪ್ರಾರಂಭಿಸಿ.'
   }
 };
@@ -116,7 +118,7 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     for (const [value, label] of [['yes', t.yes], ['no', t.no]]) {
       const button = add(actions, 'button', label);
       button.className = value === 'yes' ? 'action' : 'secondary-action';
-      button.onclick = () => { answers[question.key] = value; run(); };
+      button.onclick = () => { answers[question.key] = value; run(true); };
     }
     const skip = add(actions, 'button', t.skip);
     skip.className = 'secondary-action';
@@ -157,12 +159,16 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     }
   }
   function paint(records) {
+    const seen = new Set();
+    records = records.filter(record => {
+      if (record.availability !== 'open' || record.eligibility_status === 'future' || seen.has(record.slug)) return false;
+      seen.add(record.slug);
+      return true;
+    });
     output.replaceChildren();
-    const openMatches = records.filter(record => record.availability === 'open' && record.eligibility_status === 'meets');
-    const scholarshipCount = openMatches.filter(record => record.kind === 'scholarship').length;
-    const schemeCount = openMatches.filter(record => record.kind === 'scheme').length;
     const summary = add(output, 'section', ''); summary.className = 'benefit-summary';
-    add(summary, 'h2', openMatches.length ? t.found : t.empty); add(summary, 'p', `${scholarshipCount} ${language === 'kn' ? 'ವಿದ್ಯಾರ್ಥಿವೇತನ' : 'scholarship(s)'} · ${schemeCount} ${language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆ' : 'government benefit(s)'}`);
+    add(summary, 'h2', records.length ? t.openMatches : t.empty);
+    if (records.some(record => record.eligibility_status !== 'meets')) add(summary, 'p', t.checkDetails);
     if (!records.length) {
       add(output, 'p', language === 'kn' ? 'ಈ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದುವ ಅವಕಾಶಗಳು ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಎಲ್ಲ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ.' :
         'We found no matches for this profile in the current catalogue. Check your profile details or browse all opportunities.');
@@ -172,30 +178,27 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
       add(actions, 'a', language === 'kn' ? 'ಎಲ್ಲ ಅವಕಾಶಗಳನ್ನು ನೋಡಿ' : 'Browse all opportunities').href = '#explore';
     }
     const groups = [
-      [record => record.availability === 'open' && record.eligibility_status === 'meets', t.meets],
-      [record => record.availability === 'open' && ['may-qualify', 'information-needed'].includes(record.eligibility_status), t.may],
-      [record => record.eligibility_status === 'future' && record.availability !== 'closed', t.future],
-      [record => record.availability === 'closed', t.closedGroup],
-      [record => record.availability === 'verify' && record.eligibility_status !== 'future', t.unknownDates]
+      ['meets', t.meets],
+      ['may-qualify', t.may],
+      ['information-needed', t.information]
     ];
     const kindGroups = [
-      ['scholarship', scholarshipCount, language === 'kn' ? 'ನೀವು ಅರ್ಹರಾಗಿರುವ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು' : 'Scholarships you qualify for'],
-      ['scheme', schemeCount, language === 'kn' ? 'ನೀವು ಅರ್ಹರಾಗಿರುವ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Government schemes you qualify for']
+      ['scholarship', language === 'kn' ? 'ತೆರೆದ ವಿದ್ಯಾರ್ಥಿವೇತನಗಳು' : 'Open scholarships'],
+      ['scheme', language === 'kn' ? 'ತೆರೆದ ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Open government schemes']
     ];
-    for (const [kind, count, heading] of kindGroups) {
-      if (mode !== 'all' && mode !== kind) continue;
+    for (const [kind, heading] of kindGroups) {
+      const matches = records.filter(record => record.kind === kind);
+      if (!matches.length) continue;
       const category = add(output, 'section', '');
       category.className = 'benefit-kind';
-      add(category, 'h2', heading + ' · ' + count);
-      const seen = new Set();
-      for (const [matches, group] of groups) {
-        const items = records.filter(record => record.kind === kind && !seen.has(record.slug) && matches(record));
-        if (group === t.meets) items.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+      add(category, 'h2', heading + ' · ' + matches.length);
+      for (const [status, group] of groups) {
+        const items = matches.filter(record => record.eligibility_status === status)
+          .sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
         if (!items.length) continue;
-        items.forEach(record => seen.add(record.slug));
         const section = add(category, 'section', '');
         section.className = 'benefit-result-group';
-        add(section, 'h3', group);
+        add(section, 'h3', group + ' · ' + items.length);
         const grid = add(section, 'div', '');
         grid.className = 'sources';
         for (const record of items) paintCard(grid, record);
@@ -214,6 +217,13 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     add(card, 'p', record.provider);
     add(card, 'p', language === 'kn' ? record.summary_kn || record.summary : record.summary);
     add(card, 'p', t.verified + ': ' + record.last_verified_on + (record.deadline ? ' · ' + t.deadline + ': ' + record.deadline : ''));
+    if (record.deadline) {
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+      const days = Math.round((Date.parse(record.deadline) - Date.parse(today)) / 86_400_000);
+      if (days >= 0) add(card, 'p', language === 'kn'
+        ? (days === 0 ? 'ಇಂದು ಕೊನೆಯ ದಿನ' : `${days} ದಿನಗಳು ಉಳಿದಿವೆ`)
+        : (days === 0 ? 'Closes today' : `${days} ${days === 1 ? 'day' : 'days'} left${days <= 7 ? ' · Closing soon' : ''}`));
+    }
     const explanation = add(card, 'details', '');
     explanation.className = 'eligibility-explanation';
     explanation.open = true;
@@ -290,6 +300,7 @@ export function bindBenefits(language, autoRun = false, spoken = false, profileI
     date.type = 'date';
     date.required = true;
     date.min = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    if (record.deadline) date.max = record.deadline;
     const actions = add(form, 'div', '');
     actions.className = 'source-links';
     const save = add(actions, 'button', t.reminder);

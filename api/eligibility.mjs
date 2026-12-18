@@ -28,7 +28,8 @@ app.post(['/api/eligibility', '/'], async (req, res) => {
     const records = await connectDatabase()`
       SELECT slug, kind, title, provider, summary, summary_kn, source_url, last_verified_on::text,
         deadline::text, international, category_tags, source_metadata->>'cycle' AS cycle,
-        source_metadata->>'application_status' AS application_status
+        source_metadata->>'application_status' AS application_status, source_metadata->>'opens_on' AS opens_on,
+        source_metadata->>'application_type' AS application_type, source_metadata->>'rolling_confirmed' AS rolling_confirmed
       FROM public.opportunities
       WHERE published AND last_verified_on <= CURRENT_DATE
       ORDER BY title

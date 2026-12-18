@@ -38,6 +38,29 @@ test('a managed newborn can save a profile without a personal mobile or educatio
     await expect(page.locator('.profile-education')).toBeHidden();
     await expect(page.locator('[name=occupationChoice][value=farmer]')).toBeHidden();
     await page.locator('[data-certificate-field=birthCertificate] summary').click();
+    await expect(page.locator('[data-certificate-field=birthCertificate] input[type=file]')).toBeVisible();
+    const documentId = randomUUID();
+    let posted = false;
+    await page.route('**/api/documents?**', async route => {
+      const url = new URL(route.request().url());
+      if (route.request().method() !== 'POST') return route.continue();
+      expect(url.searchParams.get('profile_id')).toBe(child.id);
+      if (url.searchParams.get('view') === 'select') {
+        expect(route.request().postDataJSON()).toEqual({ id: documentId });
+        return route.fulfill({ json: { selected: documentId } });
+      }
+      expect(route.request().headers()['x-document-category']).toBe('birth');
+      expect(route.request().headers()['x-guardian-confirmed']).toBe('1');
+      posted = true;
+      return route.fulfill({ status: 201, json: { id: documentId } });
+    });
+    await page.locator('[data-certificate-field=birthCertificate] input[type=file]').setInputFiles({
+      name: 'synthetic-birth.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test fixture')
+    });
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('[data-upload-certificate=birth]').click();
+    await expect(page.locator('[data-certificate-field=birthCertificate] [data-certificate-status]')).toContainText('Saved and linked');
+    expect(posted).toBe(true);
     await expect(page.getByRole('link', { name: 'Select from My Documents', exact: true }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Upload later' }).first().click();
     await page.locator('#complete-profile').click();

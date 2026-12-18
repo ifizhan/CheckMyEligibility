@@ -1,11 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ageDisplay, ageFromDateOfBirth, profileCompletion, profileDetails, validateProfilePayload, validDateOfBirth } from '../src/profile-fields.js';
+import { ageDisplay, ageFromDateOfBirth, occupationAllowed, occupationIssue, profileCompletion, profileDetails, validateProfilePayload, validDateOfBirth } from '../src/profile-fields.js';
 import { educationContext, qualificationsFor, suggestedQualification } from '../src/education-profile.js';
 import { occupationOptions } from '../src/profile-master-data.js';
 import { profilePanel } from '../src/profile-ui.js';
 import { validateLGDProfileLocation } from '../db/locations.mjs';
+
+test('a 15-year-old can select School Student but cannot also select Government Employee', () => {
+  assert.equal(occupationAllowed('school-student', 15), true);
+  assert.equal(occupationAllowed('government-employee', 15), false);
+  assert.equal(occupationIssue(['school-student', 'government-employee'], 15), 'age_occupation_mismatch');
+  assert.equal(occupationAllowed('government-employee', 18), true);
+});
 
 test('profile validation accepts structured values and rejects unsafe or invalid values', () => {
   const valid = profileDetails({

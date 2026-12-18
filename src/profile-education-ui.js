@@ -1,4 +1,4 @@
-import { ageEducationFit, educationContext, levelMatchesActivity, qualificationsFor, studyStatusFor, suggestedQualification } from './education-profile.js';
+import { ageEducationFit, educationContext, educationLevelForClass, levelMatchesActivity, qualificationsFor, studyStatusFor, suggestedQualification } from './education-profile.js';
 import { degreesByLevel, educationLevels, specializationsByDegree } from './profile-master-data.js';
 import { institutionField } from './institution-directory.js';
 
@@ -57,8 +57,8 @@ export function educationForm(account, language, { input, select, escape }) {
       `<label class="profile-field inline-check" id="unusual-education-choice"><input type="checkbox" id="show-unusual-education"${details.educationReview === 'yes' ? ' checked' : ''}>
         ${copy('Show other education levels for unusual circumstances', 'ವಿಶೇಷ ಸಂದರ್ಭಗಳಿಗೆ ಬೇರೆ ಶಿಕ್ಷಣ ಮಟ್ಟಗಳನ್ನು ತೋರಿಸಿ')}</label>
       <input type="hidden" name="educationReview" value="${details.educationReview === 'yes' ? 'yes' : 'no'}">`) +
-    group('school', field('schoolBoard', copy('School or examination board', 'ಶಾಲೆ ಅಥವಾ ಪರೀಕ್ಷಾ ಮಂಡಳಿ'), ['karnataka', 'other-state', 'cbse', 'cisce', 'nios', 'other', 'not-sure']) +
-      field('schoolClass', copy('Current class', 'ಪ್ರಸ್ತುತ ತರಗತಿ'))) +
+    group('school-class', field('schoolClass', copy('Which class are you in?', 'ನೀವು ಯಾವ ತರಗತಿಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೀರಿ?'))) +
+    group('school', field('schoolBoard', copy('School board', 'ಶಾಲಾ ಮಂಡಳಿ'), ['karnataka', 'other-state', 'cbse', 'cisce', 'nios', 'other', 'not-sure'])) +
     group('other-board', input(account, 'schoolBoardName', copy('Name of the board', 'ಮಂಡಳಿಯ ಹೆಸರು'), 'maxlength="80"')) +
     group('senior-school', field('pucStream', copy('Stream', 'ಅಧ್ಯಯನ ವಿಭಾಗ'), ['arts', 'commerce', 'science', 'vocational', 'other']) +
       input(account, 'subjects', copy('Subject combination', 'ವಿಷಯ ಸಂಯೋಜನೆ'), 'maxlength="120"')) +
@@ -100,6 +100,7 @@ export function bindEducation(form, account, language) {
   const status = field('studyStatus');
   const qualification = field('qualificationCode');
   const board = field('schoolBoard');
+  const schoolClass = field('schoolClass');
   const grade = field('gradingFormat');
   const section = education.closest('.profile-section');
   const unusual = form.querySelector('#show-unusual-education');
@@ -114,9 +115,14 @@ export function bindEducation(form, account, language) {
   if (!field('academicStructure').value && saved.semester) field('academicStructure').value = 'semester';
   function options(select, choices, display, fallback = '') {
     const value = select.value || fallback;
-    select.replaceChildren(new Option(pick('Select', 'ಆಯ್ಕೆಮಾಡಿ'), ''),
-      ...choices.map(key => new Option(display(key), key)));
+    const entries = choices.map(key => [key, display(key)]);
+    if (select.options.length !== entries.length + 1 ||
+        entries.some(([key, text], i) => select.options[i + 1].value !== key || select.options[i + 1].text !== text)) {
+      select.replaceChildren(new Option(pick('Select', 'ಆಯ್ಕೆಮಾಡಿ'), ''),
+        ...entries.map(([key, text]) => new Option(text, key)));
+    }
     if (choices.includes(value)) select.value = value;
+    else select.value = '';
   }
   function show(name, visible) {
     const group = section.querySelector(`[data-education-group="${name}"]`);
@@ -130,6 +136,9 @@ export function bindEducation(form, account, language) {
   }
   function sync(age) {
     const activities = new FormData(form).getAll('occupationChoice');
+    const directClass = status.value === 'current' && activities.includes('school-student');
+    education.closest('label').hidden = directClass;
+    if (directClass) education.value = educationLevelForClass(schoolClass.value || schoolClass.dataset.initial, board.value);
     if (!levelMatchesActivity(education.value, activities) || ageEducationFit(education.value, age) === 'blocked') education.value = '';
     const details = { studyStatus: status.value, educationLevel: education.value, schoolBoard: board.value, schoolClass: field('schoolClass').value };
     const context = educationContext(details, age);
@@ -141,13 +150,16 @@ export function bindEducation(form, account, language) {
       option.disabled = fit === 'blocked' || !levelMatchesActivity(option.value, activities);
       option.hidden = option.value === 'Not currently enrolled' || option.disabled || fit === 'review' && !unusual.checked && !option.selected;
     }
-    unusual.parentElement.hidden = ![...education.options].some(option => !option.disabled && ageEducationFit(option.value, age) === 'review');
+    unusual.parentElement.hidden = directClass || ![...education.options].some(option => !option.disabled && ageEducationFit(option.value, age) === 'review');
     field('educationReview').value = unusual.checked ? 'yes' : 'no';
     show('current', active && context.current);
-    show('school', context.school);
+    show('school-class', active && (directClass || context.school));
+    show('school', active && (directClass || context.school));
     show('other-board', context.school && ['other-state', 'other'].includes(board.value));
     show('senior-school', context.seniorSchool);
-    const levels = context.classes.map(String);
+    const levels = directClass
+      ? Array.from({ length: 12 }, (_, i) => String(i + 1)).filter(value => ageEducationFit(educationLevelForClass(value, board.value), age) !== 'blocked')
+      : context.classes.map(String);
     options(field('schoolClass'), levels, value => context.seniorSchool && (board.value === 'karnataka' || education.value === 'PUC or Class 11-12')
       ? (value === '11' ? pick('First PUC (Class 11)', 'ಪ್ರಥಮ ಪಿಯುಸಿ (11ನೇ ತರಗತಿ)') : pick('Second PUC (Class 12)', 'ದ್ವಿತೀಯ ಪಿಯುಸಿ (12ನೇ ತರಗತಿ)'))
       : pick(`Class ${value}`, `${value}ನೇ ತರಗತಿ`), field('schoolClass').dataset.initial);
@@ -165,6 +177,10 @@ export function bindEducation(form, account, language) {
     show('semester', context.higher && field('academicStructure').value === 'semester');
     show('trimester', context.higher && ['trimester', 'other'].includes(field('academicStructure').value));
     show('institution', context.current && Boolean(details.educationLevel));
+    form.querySelector('label[for="profile-institution"]').textContent = context.school
+      ? pick('School name', 'ಶಾಲೆಯ ಹೆಸರು') : pick('Institution name', 'ಸಂಸ್ಥೆಯ ಹೆಸರು');
+    form.querySelector('#show-institutions').textContent = context.school
+      ? pick('Choose a school', 'ಶಾಲೆ ಆಯ್ಕೆಮಾಡಿ') : pick('Browse institutions', 'ಸಂಸ್ಥೆ ಹುಡುಕಿ');
     show('school-year', context.school || context.higher);
     const formats = [...context.formats];
     if (board.value === 'cbse' && context.school) [formats[0], formats[1]] = [formats[1], formats[0]];

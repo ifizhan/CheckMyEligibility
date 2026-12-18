@@ -24,7 +24,7 @@ export function proactiveGuidance(language, route, account) {
       <button class="secondary-action" id="pause-next-step" type="button" hidden>${t.pause}</button>
       <button class="secondary-action" id="skip-next-step" type="button" hidden>${t.skip}</button>
       <button class="secondary-action" id="dismiss-next-step" type="button">${t.dismiss}</button>
-    </div><div id="guidance-spotlight" hidden></div></aside>`;
+    </div></aside>`;
 }
 
 export function bindProactiveGuidance(language, account, route) {
@@ -40,7 +40,6 @@ export function bindProactiveGuidance(language, account, route) {
   const pause = select('pause-next-step');
   const skip = select('skip-next-step');
   const dismiss = select('dismiss-next-step');
-  const spotlight = select('guidance-spotlight');
   const main = document.querySelector('main');
   const listeners = new AbortController();
   const stateKey = 'cme-guidance';
@@ -74,52 +73,22 @@ export function bindProactiveGuidance(language, account, route) {
     return steps.filter(step => step.target || step.href || !step.label);
   }
 
-  function positionSpotlight() {
-    if (!highlighted) return;
-    const rect = highlighted.getBoundingClientRect();
-    const header = document.querySelector('.utility-header')?.getBoundingClientRect().bottom ?? 0;
-    const navigation = document.querySelector('.header-navigation nav');
-    const lower = navigation && getComputedStyle(navigation).position === 'fixed'
-      ? Math.min(navigation.getBoundingClientRect().top, window.innerHeight) : window.innerHeight;
-    if (rect.bottom <= header || rect.top >= lower) {
-      spotlight.style.visibility = 'hidden';
-      return;
-    }
-    spotlight.style.visibility = '';
-    const above = rect.top - spotlight.offsetHeight - 8;
-    spotlight.style.top = (above > header ? above : rect.bottom + 8) + 'px';
-    spotlight.style.left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - spotlight.offsetWidth - 8)) + 'px';
-    if (Number.parseFloat(spotlight.style.top) + spotlight.offsetHeight > lower) spotlight.style.visibility = 'hidden';
-  }
-
   function clearHighlight() {
-    if (highlighted) {
-      highlighted.classList.remove('guided-target');
-      const other = (highlighted.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== spotlight.id);
-      if (other.length) highlighted.setAttribute('aria-describedby', other.join(' '));
-      else highlighted.removeAttribute('aria-describedby');
-    }
+    highlighted?.classList.remove('guided-target');
     highlighted = undefined;
-    spotlight.hidden = true;
   }
 
   function highlight(target, scroll) {
     if (highlighted !== target) {
       clearHighlight();
-      if (!target) return;
       highlighted = target;
-      highlighted.classList.add('guided-target');
-      highlighted.setAttribute('aria-describedby', [highlighted.getAttribute('aria-describedby'), spotlight.id].filter(Boolean).join(' '));
-      spotlight.hidden = false;
+      highlighted?.classList.add('guided-target');
     }
-    if (!target) return;
-    spotlight.textContent = chosen.message;
-    if (scroll) {
+    if (target && scroll) {
       if (!target.matches('a, button, input, select, textarea, summary, [tabindex]')) target.tabIndex = -1;
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
-    positionSpotlight();
   }
 
   function say(item, force = false) {
@@ -211,8 +180,6 @@ export function bindProactiveGuidance(language, account, route) {
     if (!event.target.closest('#profile-form')) schedule();
   }, { signal: listeners.signal });
   main?.addEventListener('change', schedule, { signal: listeners.signal });
-  window.addEventListener('scroll', positionSpotlight, { passive: true, signal: listeners.signal });
-  window.addEventListener('resize', positionSpotlight, { signal: listeners.signal });
   const observer = new MutationObserver(schedule);
   if (main) observer.observe(main, { childList: true, subtree: true, attributes: true,
     attributeFilter: ['hidden', 'open', 'disabled', 'aria-expanded', 'aria-busy', 'data-guide-status', 'data-guide-review', 'data-guide-official', 'type'] });

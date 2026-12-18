@@ -33,13 +33,13 @@ export function searchInstitutions(entries, { query = '', district = '', taluk =
   const preferred = districtName(district);
   const nearbyTaluk = normalize(taluk);
   const names = new Set();
-  return entries.filter(([, name, region, taluk, courses, , , affiliation]) => {
-    if (course && !courses.split(',').includes(course)) return false;
+  return entries.filter(([, name, region, taluk, courses, , , affiliation, aliases]) => {
+    if (course && ![].concat(course).some(key => courses.split(',').includes(key))) return false;
     if (board && affiliation && board !== affiliation) return false;
     if (!term) return true;
     const title = normalize(name);
     const acronym = title.split(' ').filter(word => !['of', 'the', 'and'].includes(word)).map(word => word[0]).join('');
-    const haystack = [title, normalize(region), normalize(taluk), acronym].join(' ');
+    const haystack = [title, normalize(region), normalize(taluk), acronym, normalize(aliases)].join(' ');
     return words.every(word => haystack.includes(word));
   }).sort((a, b) => {
     const sameDistrict = row => Boolean(preferred && districtName(row[2]) === preferred);
@@ -77,6 +77,9 @@ export function bindInstitutionDirectory(form, language) {
   const field = name => form.elements.namedItem(name);
   const box = form.querySelector('#institution-picker');
   const input = field('institution');
+  const institutionState = field('institutionState');
+  const institutionDistrict = field('institutionDistrict');
+  const institutionStatus = field('institutionStatus');
   const open = box.querySelector('#show-institutions');
   const panel = box.querySelector('#institution-options');
   const status = box.querySelector('#institution-status');
@@ -104,9 +107,11 @@ export function bindInstitutionDirectory(form, language) {
     if (!data) {
       status.textContent = pick('Loading institutions…', 'ಸಂಸ್ಥೆಗಳ ಪಟ್ಟಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ…');
       try {
-        request ??= Promise.all([import('../datasets/karnataka-institutions.json'), import('../datasets/karnataka-schools.json')]);
-        const [colleges, schools] = (await request).map(module => module.default);
-        data = { sources: { ...colleges.sources, ...schools.sources }, entries: [...colleges.entries, ...schools.entries] };
+        request ??= Promise.all([import('../datasets/karnataka-institutions.json'), import('../datasets/karnataka-schools.json'),
+          import('../datasets/karnataka-schools-saras.json')]);
+        const directories = (await request).map(module => module.default);
+        data = { sources: Object.assign({}, ...directories.map(directory => directory.sources)),
+          entries: directories.flatMap(directory => directory.entries) };
       } catch {
         request = undefined;
         status.textContent = pick('Directory unavailable. Enter the institution name manually.', 'ಪಟ್ಟಿ ಲಭ್ಯವಿಲ್ಲ. ಸಂಸ್ಥೆಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.');
@@ -123,7 +128,12 @@ export function bindInstitutionDirectory(form, language) {
         specialization: field('specialization').value, type: field('institutionType').disabled ? '' : field('institutionType').value })
     };
     const schoolBoard = field('schoolBoard');
-    if (options.course === 'school' && !['', 'not-sure'].includes(schoolBoard.value)) options.board = schoolBoard.value;
+    // A school search can correct a board that was selected earlier.
+    const school = !field('schoolClass').disabled;
+    if (school) {
+      if (options.course === 'puc') options.course = ['school', 'puc'];
+      if (institutionStatus.value !== 'directory') options.state = '';
+    }
     const matches = searchInstitutions(data.entries, options);
     status.textContent = matches.length ? pick('Choose an institution. Search by name, district, taluk or abbreviation.', 'ಸಂಸ್ಥೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಹೆಸರು, ಜಿಲ್ಲೆ, ತಾಲೂಕು ಅಥವಾ ಸಂಕ್ಷಿಪ್ತ ಹೆಸರಿನಿಂದ ಹುಡುಕಿ.')
       : pick('No matching entry in this directory. You can enter the name manually.', 'ಸರಿಹೊಂದುವ ಸಂಸ್ಥೆ ಪಟ್ಟಿಯಲ್ಲಿಲ್ಲ. ಹೆಸರನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಬಹುದು.');
@@ -131,8 +141,8 @@ export function bindInstitutionDirectory(form, language) {
     officialSource.replaceChildren();
     if (!matches.length) {
       const source = document.createElement('a');
-      const schoolSource = options.board === 'karnataka' ? 'https://sts.karnataka.gov.in/KMS/front/loadindexhome.htm' : 'https://kys.udiseplus.gov.in/';
-      const href = options.course === 'school' ? schoolSource : options.course === 'iti' ? 'https://www.ncvtmis.gov.in/Pages/ITI/Search.aspx'
+      const schoolSource = schoolBoard.value === 'karnataka' ? 'https://sts.karnataka.gov.in/KMS/front/loadindexhome.htm' : 'https://kys.udiseplus.gov.in/';
+      const href = school ? schoolSource : options.course === 'iti' ? 'https://www.ncvtmis.gov.in/Pages/ITI/Search.aspx'
         : 'https://dashboard.aishe.gov.in/hedirectory/';
       Object.assign(source, { href, textContent: pick('Search the official directory', 'ಅಧಿಕೃತ ಪಟ್ಟಿಯನ್ನು ಹುಡುಕಿ'), target: '_blank', rel: 'noopener noreferrer' });
       officialSource.append(source);
@@ -143,14 +153,14 @@ export function bindInstitutionDirectory(form, language) {
       const item = document.createElement('li');
       const option = document.createElement('button');
       Object.assign(option, { type: 'button', className: 'secondary-action',
-        textContent: [name, taluk, district].filter(Boolean).join(' · ') });
+        textContent: [name, ...new Set([taluk, district, 'Karnataka'].filter(Boolean))].join(' · ') });
       option.onclick = () => {
         input.value = selectedName = name;
-        field('institutionStatus').value = 'directory';
-        field('institutionState').value = 'Karnataka';
-        field('institutionDistrict').value = district || field('institutionDistrict').value;
+        institutionStatus.value = 'directory';
+        institutionState.value = 'Karnataka';
+        institutionDistrict.value = district;
         field('institutionType').value = type;
-        if (affiliation && !schoolBoard.disabled && ['', 'not-sure'].includes(schoolBoard.value)) {
+        if (affiliation && !schoolBoard.disabled) {
           schoolBoard.value = affiliation;
           schoolBoard.dispatchEvent(new Event('change', { bubbles: true }));
         }
@@ -166,14 +176,20 @@ export function bindInstitutionDirectory(form, language) {
   open.onclick = () => panel.hidden ? paint() : visible(false);
   box.querySelector('#close-institutions').onclick = () => { visible(false); open.focus(); };
   box.querySelector('#institution-manual').onclick = () => {
-    field('institutionStatus').value = 'not-listed-manual';
+    institutionStatus.value = 'not-listed-manual';
+    institutionState.value ||= field('state').value;
     provenance.textContent = pick('Enter the institution name as it appears on your documents.', 'ದಾಖಲೆಯಲ್ಲಿರುವಂತೆ ಸಂಸ್ಥೆಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.');
     input.focus();
     visible(false);
   };
-  input.onfocus = () => { paint(); };
   input.oninput = () => {
-    field('institutionStatus').value = 'not-listed-manual';
+    if (institutionStatus.value === 'directory' && input.value !== selectedName) {
+      institutionState.value = '';
+      institutionDistrict.value = '';
+    }
+    selectedName = '';
+    institutionStatus.value = 'not-listed-manual';
+    institutionState.value ||= field('state').value;
     provenance.replaceChildren();
     paint();
   };

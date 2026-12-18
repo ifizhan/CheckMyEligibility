@@ -224,7 +224,7 @@ app.post(paths, uploadLimit, express.raw({ type: Object.keys(documentTypes), lim
     SELECT id FROM public.vault_documents WHERE account_id = ${account.id} AND content_hash = ${hash} AND state <> 'deleting'
   `;
   if (duplicate) return res.status(409).json({ error: 'duplicate_document', id: duplicate.id });
-  const screened = await screenDocument(req.body, type, info.category);
+  const screened = await screenDocument(req.body, type, info.category, req.get('x-document-type-confirmed') === '1');
   if (screened.error) return res.status(screened.error === 'screening_busy' ? 429 : 422).json({ error: screened.error });
   const storage = await privateStorage();
   const id = randomUUID();
@@ -243,7 +243,19 @@ app.post(paths, uploadLimit, express.raw({ type: Object.keys(documentTypes), lim
   }
   try {
     await storage.upload(path, screened.bytes, type);
-    await sql`UPDATE public.vault_documents SET state = 'ready' WHERE id = ${id} AND account_id = ${account.id}`;
+    const reference = Object.hasOwn(certificateReferences, info.category) ? certificateReferences[info.category] : null;
+    await sql`
+      WITH ready AS (
+        UPDATE public.vault_documents SET state = 'ready' WHERE id = ${id} AND account_id = ${account.id} RETURNING id
+      )
+      UPDATE public.app_accounts
+      SET details = coalesce(details, '{}'::jsonb) || jsonb_build_object(${reference}::text, (SELECT id::text FROM ready))
+      WHERE id = ${account.id} AND ${reference}::text IS NOT NULL AND EXISTS (SELECT 1 FROM ready)
+        AND NOT EXISTS (
+          SELECT 1 FROM public.vault_documents d WHERE d.id::text = (details ->> ${reference}::text)
+            AND d.category = ${info.category} AND d.state = 'ready'
+        )
+    `;
   } catch (error) {
     try {
       await storage.remove(path);

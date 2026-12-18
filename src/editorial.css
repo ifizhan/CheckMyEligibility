@@ -323,6 +323,11 @@ html { scroll-padding-block-start: calc(var(--utility-height, 64px) + .5rem); }
 }
 #scam .scam-hero p, .guide-hero p { color: var(--sand); }
 .scam-hero .editorial-label { margin-block: 0 .6rem; }
+#scam .scam-hero, #scam #analyze, .home-scam-check[href="#scam"] .home-scam-symbol {
+  background: #952830;
+  color: #fff;
+}
+#scam #analyze:hover { background: #741d24; color: #fff; }
 .scam-hero, .guide-hero { grid-template-columns: minmax(0, 1fr) auto; }
 #scan-progress { margin-block-start: var(--space-md); }
 #scan-progress[hidden] { display: none; }

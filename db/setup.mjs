@@ -217,7 +217,8 @@ try {
       WHERE o.published AND o.last_verified_on <= CURRENT_DATE
         AND event.reminder_on >= (now() AT TIME ZONE 'Asia/Kolkata')::date
         AND (event.kind = 'personal' OR s.status IN ('saved', 'preparing', 'documents-pending', 'ready'))
-        AND (event.kind = 'personal' OR o.source_metadata->>'application_status' IS DISTINCT FROM 'closed')
+        AND o.source_metadata->>'application_status' = 'open'
+        AND o.deadline >= event.reminder_on
     `;
     await sql`
       CREATE TABLE IF NOT EXISTS public.opportunity_source_checks (

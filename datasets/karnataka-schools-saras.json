@@ -1,0 +1,10 @@
+{
+  "sources": {
+    "saras-830530": ["CBSE SARAS school record", "https://saras.cbse.gov.in/SARAS/AffiliatedList/AfflicationDetails/830530"],
+    "saras-831692": ["CBSE SARAS school record", "https://saras.cbse.gov.in/SARAS/AffiliatedList/AfflicationDetails/831692"]
+  },
+  "entries": [
+    ["saras-830530", "Mountain View Public School", "Chikkamagaluru", "Chikkamagaluru", "school", "School", "saras-830530", "cbse"],
+    ["saras-831692", "JNM Mountian View School", "Vijayanagara", "Kudligi", "school", "School", "saras-831692", "cbse", "JNM Mountain View School"]
+  ]
+}

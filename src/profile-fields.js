@@ -128,7 +128,7 @@ export function occupationAllowed(type, age) {
   if (type === 'infant') return false;
   if (age === null) return true;
   if (age < 14 && (adultOccupationKeys.has(type) || collegeKeys.has(type))) return false;
-  if (age < 18 && type === 'construction-worker') return false;
+  if (age < 18 && ['construction-worker', 'government-employee'].includes(type)) return false;
   return age < 14 || !['preschool-child', 'not-yet-school', 'anganwadi-child'].includes(type);
 }
 
